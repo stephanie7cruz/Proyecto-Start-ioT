@@ -26,18 +26,30 @@ function iniciarSesion() {
     let correo = document.getElementById("correoInicio").value.trim();
     let clave = document.getElementById("claveInicio").value.trim();
     let usuario = JSON.parse(localStorage.getItem(correo));
-    
+
     if (usuario && atob(usuario.clave) === clave) {
-          // ✅ Guardar al usuario autenticado en sesión
-          localStorage.setItem("usuario", JSON.stringify(usuario));
+        // ✅ Guardar al usuario autenticado en sesión
+        localStorage.setItem("usuario", JSON.stringify(usuario));
         showMessage("¡Inicio de sesión exitoso!");
         var modal = bootstrap.Modal.getInstance(document.getElementById("modalInicioSesion1"));
         modal.hide();
-       
+
+        // puesto para recargar la pagina al iniciar session
+        window.location.reload();
+        // se puede mejorar esta logica, es momentanea
     } else {
         document.getElementById("errorInicio").textContent = "Correo o contraseña incorrectos.";
     }
 }
+// Cargar automáticamente los datos del usuario al iniciar la sección
+window.onload = function () {
+    const userData = JSON.parse(localStorage.getItem('usuario'));
+    if (userData) {
+        document.getElementById('nombre').value = userData.nombre || '';
+        document.getElementById('email').value = userData.correo || '';
+        document.getElementById('telefono').value = userData.telefono || '';
+    }
+};
 
 // Verificar si un usuario existe
 function usuarioExiste(correo) {
@@ -50,7 +62,7 @@ function registrarUsuario() {
     let telefono = document.getElementById("telefonoLogin").value.trim();
     let correo = document.getElementById("correoRegistro").value.trim();
     let clave = document.getElementById("claveRegistro2").value.trim();
-    
+
     let errorMensajes = {
         nombre: document.getElementById("errorRegistro"),
         telefono: document.getElementById("errorRegistroTelefono"),
@@ -81,10 +93,24 @@ function registrarUsuario() {
         return;
     }
 
-    localStorage.setItem(correo, JSON.stringify({ nombre, telefono, clave: btoa(clave) }));
+    // Guardar el usuario con el correo como clave y dentro del objeto
+    localStorage.setItem(correo, JSON.stringify({
+        nombre,
+        telefono,
+        correo, // Guardar el correo dentro del objeto también
+        clave: btoa(clave)
+    }));
+
     showMessage("¡Registro exitoso!");
     console.log("Usuario registrado correctamente");
+
+    // ✅ Iniciar sesión automáticamente después de registrarse
+    document.getElementById("correoInicio").value = correo;
+    document.getElementById("claveInicio").value = clave;
+    iniciarSesion();
+
 }
+
 
 // Recuperar contraseña
 function recuperarClave() {
@@ -102,79 +128,79 @@ function recuperarClave() {
 }
 
 
-       // Validaciones  en tiempo real
+// Validaciones  en tiempo real
 
-       document.addEventListener("DOMContentLoaded", function () {
-        setTimeout(() => {
-            console.log("⚡ DOM completamente cargado, agregando eventos...");
-    
-            function agregarEvento(id, evento, callback) {
-                let elemento = document.getElementById(id);
-                if (elemento) {
-                    elemento.addEventListener(evento, callback);
-                } else {
-                    console.warn(`⚠ El elemento con ID '${id}' no existe en el DOM.`);
-                }
+document.addEventListener("DOMContentLoaded", function () {
+    setTimeout(() => {
+        console.log("⚡ DOM completamente cargado, agregando eventos...");
+
+        function agregarEvento(id, evento, callback) {
+            let elemento = document.getElementById(id);
+            if (elemento) {
+                elemento.addEventListener(evento, callback);
+            } else {
+                console.warn(`⚠ El elemento con ID '${id}' no existe en el DOM.`);
             }
-    
-            agregarEvento("correoRegistro", "blur", function () {
-                let correo = this.value.trim();
-                let emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
-                let errorMensaje = document.getElementById("errorRegistroCorreo");
-    
-                if (!emailRegex.test(correo)) {
-                    errorMensaje.textContent = "Correo inválido. Debe contener @ y un dominio válido.";
-                    errorMensaje.style.color = "red";
-                } else {
-                    errorMensaje.textContent = "";
-                }
-            });
-    
-            agregarEvento("telefonoLogin", "blur", function () {
-                let telefono = this.value.trim();
-                let errorMensaje = document.getElementById("errorRegistroTelefono");
-    
-                if (telefono.length !== 10 || !/^\d+$/.test(telefono)) {
-                    errorMensaje.textContent = "Ingresa un número de celular válido (10 dígitos).";
-                    errorMensaje.style.color = "red";
-                } else {
-                    errorMensaje.textContent = "";
-                }
-            });
-    
-            agregarEvento("claveRegistro2", "input", function () {
-                let clave = this.value.trim();
-                let errorMensaje = document.getElementById("errorRegistroContra");
-    
-                let claveRegex = /^(?=.*[A-Z])(?=.*\d).{6,}$/;
-    
-                if (!claveRegex.test(clave)) {
-                    errorMensaje.textContent = "La contraseña debe tener al menos 6 caracteres, una mayúscula y un número.";
-                    errorMensaje.style.color = "red";
-                } else {
-                    errorMensaje.textContent = "";
-                }
-            });
-    
-            agregarEvento("nombreCompleto", "input", function () {
-                let nombre = this.value.trim();
-                let errorMensaje = document.getElementById("errorRegistro");
-    
-                let nombreRegex = /^(?=[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]{6,})\b[a-zA-ZáéíóúÁÉÍÓÚñÑ]{3,}\s+[a-zA-ZáéíóúÁÉÍÓÚñÑ]{3,}\b/;
-    
-                if (!nombreRegex.test(nombre)) {
-                    errorMensaje.textContent = "Escribe el nombre completo.";
-                    errorMensaje.style.color = "red";
-                } else {
-                    errorMensaje.textContent = "";
-                }
-            });
-    
-        }, 100); // Espera 100ms para asegurarse de que el DOM está cargado
-    });
-    
-    
-    
+        }
+
+        agregarEvento("correoRegistro", "blur", function () {
+            let correo = this.value.trim();
+            let emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+            let errorMensaje = document.getElementById("errorRegistroCorreo");
+
+            if (!emailRegex.test(correo)) {
+                errorMensaje.textContent = "Correo inválido. Debe contener @ y un dominio válido.";
+                errorMensaje.style.color = "red";
+            } else {
+                errorMensaje.textContent = "";
+            }
+        });
+
+        agregarEvento("telefonoLogin", "blur", function () {
+            let telefono = this.value.trim();
+            let errorMensaje = document.getElementById("errorRegistroTelefono");
+
+            if (telefono.length !== 10 || !/^\d+$/.test(telefono)) {
+                errorMensaje.textContent = "Ingresa un número de celular válido (10 dígitos).";
+                errorMensaje.style.color = "red";
+            } else {
+                errorMensaje.textContent = "";
+            }
+        });
+
+        agregarEvento("claveRegistro2", "input", function () {
+            let clave = this.value.trim();
+            let errorMensaje = document.getElementById("errorRegistroContra");
+
+            let claveRegex = /^(?=.*[A-Z])(?=.*\d).{6,}$/;
+
+            if (!claveRegex.test(clave)) {
+                errorMensaje.textContent = "La contraseña debe tener al menos 6 caracteres, una mayúscula y un número.";
+                errorMensaje.style.color = "red";
+            } else {
+                errorMensaje.textContent = "";
+            }
+        });
+
+        agregarEvento("nombreCompleto", "input", function () {
+            let nombre = this.value.trim();
+            let errorMensaje = document.getElementById("errorRegistro");
+
+            let nombreRegex = /^(?=[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]{6,})\b[a-zA-ZáéíóúÁÉÍÓÚñÑ]{3,}\s+[a-zA-ZáéíóúÁÉÍÓÚñÑ]{3,}\b/;
+
+            if (!nombreRegex.test(nombre)) {
+                errorMensaje.textContent = "Escribe el nombre completo.";
+                errorMensaje.style.color = "red";
+            } else {
+                errorMensaje.textContent = "";
+            }
+        });
+
+    }, 100); // Espera 100ms para asegurarse de que el DOM está cargado
+});
+
+
+
 
 
 
