@@ -1,0 +1,24 @@
+@use './variables' as *;
+
+@mixin transition {
+  transition: $transition;
+}
+
+@mixin card {
+  background-color: var(--bg-card);
+  border-radius: $border-radius;
+  box-shadow: $box-shadow;
+  border: 1px solid var(--border);
+  transition: $transition;
+}
+
+@mixin button($bg, $color: white) {
+  background: $bg;
+  color: $color;
+  border: none;
+  border-radius: 50px;
+  padding: 12px 28px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: $transition;
+}
