@@ -2,17 +2,17 @@
   <div class="container header-container">
     <!-- LOGO -->
     <div class="logo">
-      <i class="fas fa-map-marker-alt"></i> Start<span>Io</span>
+      <i class="fas fa-robot"></i> Start<span>AI</span>
     </div>
 
     <!-- NAV -->
     <nav [class.active]="menuOpen">
       <ul>
-        <li><a routerLink="/inicio" (click)="closeMenu()">Inicio</a></li>
-        <li><a routerLink="/catalogo" (click)="closeMenu()">Catálogo</a></li>
-        <li><a routerLink="/servicios" (click)="closeMenu()">Servicios</a></li>
-        <li><a routerLink="/testimonios" (click)="closeMenu()">Testimonios</a></li>
-        <li><a routerLink="/contacto" (click)="closeMenu()">Contacto</a></li>
+        <li><a routerLink="/" (click)="closeMenu()">Inicio</a></li>
+        <li><a routerLink="/products" (click)="closeMenu()">Catálogo</a></li>
+        <li><a routerLink="/" fragment="servicios" (click)="closeMenu()">Servicios</a></li>
+        <li><a routerLink="/" fragment="testimonios" (click)="closeMenu()">Testimonios</a></li>
+        <li><a routerLink="/billing" (click)="closeMenu()">Contacto</a></li>
       </ul>
     </nav>
 
@@ -23,49 +23,54 @@
         <i class="fa-solid" [ngClass]="themeService.isDarkTheme() ? 'fa-sun' : 'fa-moon'"></i>
       </button>
 
-      <!-- CARRITO -->
-      <div class="cart-icon" (click)="toggleCartPreview($event)">
-        <i class="fa-solid fa-cart-shopping"></i>
-        <span class="cart-count">{{ cartCount }}</span>
+      <!-- PROPUESTA -->
+      <div class="proposal-icon" (click)="toggleProposalPreview($event)">
+        <i class="fa-solid fa-file-signature"></i>
+        <span class="proposal-count">{{ proposalCount }}</span>
 
-        <!-- PREVIEW DEL CARRITO -->
-        <div class="cart-preview" [ngClass]="{ active: cartOpen }" (click)="$event.stopPropagation()">
-          <ng-container *ngIf="cartItems.length; else emptyCart">
-            <div class="cart-items">
-              <div class="cart-item" *ngFor="let item of cartItems">
-                <img [src]="item.image || 'assets/img/placeholder.png'" alt="Producto" />
-                <div class="cart-item-info">
-                  <div class="cart-item-name">{{ item.name }}</div>
-                  <div class="cart-item-price">{{ item.price | currency }}</div>
+        <!-- PREVIEW DE LA PROPUESTA -->
+        <div class="proposal-preview" [class.active]="proposalOpen" (click)="$event.stopPropagation()">
+          <ng-container *ngIf="proposalService.proposalItems().length; else emptyProposal">
+            <div class="proposal-items">
+              <div class="proposal-item" *ngFor="let item of proposalService.proposalItems()">
+                <img [src]="item.image || 'assets/img/placeholder.png'" alt="Módulo" />
+                <div class="proposal-item-info">
+                  <div class="proposal-item-name">{{ item.name }}</div>
+                  <div class="proposal-item-price">{{ item.price | number:'1.0-0':'es-CO' }} COP</div>
                 </div>
-                <button class="cart-item-remove" (click)="removeItem(item)">
+                <button class="proposal-item-remove" (click)="removeItem(item)">
                   <i class="fa-solid fa-xmark"></i>
                 </button>
               </div>
             </div>
 
-            <div class="cart-total">
-              <span>Total:</span>
-              <span>{{ total | currency }}</span>
+            <div class="proposal-total">
+              <span>Inversión estimada:</span>
+              <span>{{ total | number:'1.0-0':'es-CO' }} COP</span>
             </div>
           </ng-container>
 
-          <ng-template #emptyCart>
-            <div class="empty-cart">
-              <p>Carrito vacío</p>
-              <p>Total: $0.00</p>
+          <ng-template #emptyProposal>
+            <div class="empty-proposal">
+              <p>Propuesta vacía</p>
+              <p>Inversión: $0</p>
             </div>
           </ng-template>
 
-          <div class="cart-actions">
-            <button class="btn btn-outline" (click)="openCartModal($event)">Ver Carrito</button>
-            <button class="btn btn-primary">Comprar</button>
+          <div class="proposal-actions">
+            <button class="btn btn-outline" (click)="openProposalModal($event)">Ver Inversión Estimada</button>
+            <button class="btn btn-primary" routerLink="/billing">Solicitar Implementación</button>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL -->
-  <app-car-modal *ngIf="showModal" (close)="closeCartModal()"></app-car-modal>
+  <!-- MODAL DE PROPUESTA -->
+  <app-car-modal
+    *ngIf="showModal"
+    [items]="proposalService.proposalItems()"
+    (close)="closeProposalModal()"
+    (removeItemEvent)="removeItem($event)">
+  </app-car-modal>
 </header>

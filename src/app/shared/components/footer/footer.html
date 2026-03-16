@@ -1,1 +1,80 @@
-<p>footer works!</p>
+<footer class="footer">
+  <div class="footer-main">
+    <div class="container">
+      <div class="footer-grid">
+        <!-- Brand -->
+        <div class="footer-brand">
+          <a routerLink="/" class="footer-logo">
+            <i class="fas fa-robot"></i>
+            Start<span>AI</span>
+          </a>
+          <p class="footer-tagline">Soluciones B2B de software empresarial e inteligencia artificial para transformar tu operación.</p>
+          <div class="footer-social">
+            <a href="#" class="social-link" aria-label="LinkedIn" title="LinkedIn">
+              <i class="fab fa-linkedin-in"></i>
+            </a>
+            <a href="#" class="social-link" aria-label="Twitter" title="Twitter / X">
+              <i class="fab fa-x-twitter"></i>
+            </a>
+            <a href="#" class="social-link" aria-label="Instagram" title="Instagram">
+              <i class="fab fa-instagram"></i>
+            </a>
+            <a href="#" class="social-link" aria-label="YouTube" title="YouTube">
+              <i class="fab fa-youtube"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Enlaces -->
+        <div class="footer-links">
+          <h4>Navegación</h4>
+          <ul>
+            <li><a routerLink="/">Inicio</a></li>
+            <li><a routerLink="/products">Catálogo</a></li>
+            <li><a routerLink="/" fragment="servicios">Servicios</a></li>
+            <li><a routerLink="/" fragment="testimonios">Testimonios</a></li>
+            <li><a routerLink="/billing">Contacto</a></li>
+          </ul>
+        </div>
+
+        <!-- Soluciones -->
+        <div class="footer-links">
+          <h4>Soluciones</h4>
+          <ul>
+            <li><a routerLink="/products">Planes y Módulos</a></li>
+            <li><a routerLink="/billing">Solicitar Propuesta</a></li>
+            <li><a routerLink="/" fragment="servicios">Metodología</a></li>
+          </ul>
+        </div>
+
+        <!-- Contacto -->
+        <div class="footer-contact">
+          <h4>Contacto</h4>
+          <ul class="contact-list">
+            <li>
+              <i class="fas fa-envelope"></i>
+              <a href="mailto:contacto&#64;startai.com">contacto&#64;startai.com</a>
+            </li>
+            <li>
+              <i class="fab fa-whatsapp"></i>
+              <a href="https://wa.me/573001234567" target="_blank" rel="noopener">+57 300 123 4567</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-bottom">
+    <div class="container">
+      <div class="footer-bottom-content">
+        <p class="copyright">&copy; {{ currentYear }} Start AI. Todos los derechos reservados.</p>
+        <div class="footer-legal">
+          <a routerLink="/" fragment="privacidad">Política de Privacidad</a>
+          <span class="separator">·</span>
+          <a routerLink="/" fragment="terminos">Términos de Uso</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>

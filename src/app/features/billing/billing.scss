@@ -96,6 +96,25 @@
     margin-bottom: 0.5rem;
     font-weight: 600;
     color: var(--text);
+
+    .required {
+        color: var(--accent);
+    }
+}
+
+.empty-modules {
+    color: var(--text-muted);
+    padding: 1rem 0;
+    font-size: 0.9rem;
+
+    a {
+        color: var(--primary);
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
 }
 
 .form-input {
@@ -113,6 +132,11 @@
     outline: none;
     border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.form-textarea {
+    resize: vertical;
+    min-height: 80px;
 }
 
 .form-select {

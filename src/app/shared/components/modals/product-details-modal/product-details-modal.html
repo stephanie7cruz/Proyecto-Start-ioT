@@ -1,0 +1,61 @@
+<div class="product-details-modal" [class.active]="isOpen && product" (click)="onBackdropClick($event)">
+  <div class="product-details-modal-content" (click)="$event.stopPropagation()" *ngIf="product">
+    <button class="product-details-modal-close" (click)="onClose()" type="button" aria-label="Cerrar">
+      <i class="fas fa-times"></i>
+    </button>
+
+    <div class="product-details-hero">
+      <div class="product-details-hero-icon">
+        <i class="fas fa-{{ getProductIcon(product.category) }}"></i>
+      </div>
+      <div class="product-details-hero-text">
+        <h2 class="product-details-modal-title">{{ product.name }}</h2>
+        <span class="product-details-badge" *ngIf="product.badge">{{ product.badge }}</span>
+        <span class="product-details-category">
+          <i class="fas fa-tag"></i> {{ getCategoryName(product.category) }}
+        </span>
+      </div>
+    </div>
+
+    <div class="product-details-grid">
+      <div class="product-details-main">
+        <section class="product-details-benefits">
+          <h3><i class="fas fa-check-circle"></i> ¿Por qué integrarlo en tu operación?</h3>
+          <ul class="benefits-list">
+            <li *ngFor="let benefit of getDefaultBenefits(product)">
+              <i class="fas fa-check"></i>
+              <span>{{ benefit }}</span>
+            </li>
+          </ul>
+        </section>
+
+        <section class="product-details-description">
+          <h3><i class="fas fa-align-left"></i> Descripción</h3>
+          <p>{{ product.description }}</p>
+        </section>
+      </div>
+
+      <div class="product-details-sidebar">
+        <section class="product-details-pricing">
+          <h3>Inversión</h3>
+          <div class="product-details-price" *ngIf="product.isSubscription && product.setupFee && product.monthlyFee; else singlePrice">
+            <span class="price-main">{{ product.setupFee | number:'1.0-0':'es-CO' }} COP</span>
+            <span class="price-label">Implementación única</span>
+            <span class="price-secondary">+ {{ product.monthlyFee | number:'1.0-0':'es-CO' }} COP/mes</span>
+          </div>
+          <ng-template #singlePrice>
+            <span class="price-main">{{ product.price | number:'1.0-0':'es-CO' }} COP</span>
+            <span class="price-label">Pago único</span>
+          </ng-template>
+        </section>
+
+        <div class="product-details-modal-actions">
+          <button class="btn btn-primary btn-add-cart" (click)="onAddToCart()">
+            <i class="fas fa-file-signature"></i> Agregar a la propuesta
+          </button>
+          <button class="btn btn-ghost" (click)="onClose()">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

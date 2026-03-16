@@ -1,68 +1,62 @@
 import { Component, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { CarModalComponent } from '../../components/modals/car-modal/car-modal';
 import { ThemeService } from '../../../../core/services/theme.service';
-
-interface CartItem {
-  name: string;
-  price: number;
-  image: string;
-}
+import { ProposalService } from '../../../core/services/proposal.service';
 
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [CommonModule, CarModalComponent],
+  imports: [CommonModule, RouterLink, CarModalComponent],
   templateUrl: './header.html',
   styleUrls: ['./header.scss']
 })
 export class HeaderComponent {
   menuOpen = false;
-  cartOpen = false;
+  proposalOpen = false;
   showModal = false;
 
-  cartItems: CartItem[] = [
-    { name: 'Camiseta Angular', price: 120000, image: '' },
-    { name: 'Gorra StartIO', price: 80000, image: '' }
-  ];
+  constructor(
+    public themeService: ThemeService,
+    public proposalService: ProposalService
+  ) {}
 
-  constructor(public themeService: ThemeService) {}
-
-  get cartCount(): number {
-    return this.cartItems.length;
+  get proposalCount(): number {
+    return this.proposalService.itemCount();
   }
 
   get total(): number {
-    return this.cartItems.reduce((acc, item) => acc + item.price, 0);
+    return this.proposalService.total();
   }
 
   toggleTheme() {
     this.themeService.toggleTheme();
   }
 
-  toggleCartPreview(event: MouseEvent) {
+  toggleProposalPreview(event: MouseEvent) {
     event.stopPropagation();
-    this.cartOpen = !this.cartOpen;
+    this.proposalOpen = !this.proposalOpen;
   }
 
-  openCartModal(event: MouseEvent) {
-    event.stopPropagation(); // evita que cierre el preview al hacer clic
+  openProposalModal(event: MouseEvent) {
+    event.stopPropagation();
     this.showModal = true;
-    this.cartOpen = false;
+    this.proposalOpen = false;
   }
 
-  closeCartModal() {
+  closeProposalModal() {
     this.showModal = false;
   }
 
-  removeItem(item: CartItem) {
-    this.cartItems = this.cartItems.filter(i => i !== item);
+  removeItem(item: { name: string }) {
+    this.proposalService.removeByName(item.name);
   }
 
   @HostListener('document:click')
-  closeCartOnOutsideClick() {
-    if (this.cartOpen) {
-      this.cartOpen = false;
+  closeOnOutsideClick() {
+    if (this.proposalOpen) {
+      this.proposalOpen = false;
     }
   }
 

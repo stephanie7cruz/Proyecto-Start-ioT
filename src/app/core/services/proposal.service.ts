@@ -1,0 +1,74 @@
+import { Injectable, signal, computed } from '@angular/core';
+
+export interface ProposalItem {
+  name: string;
+  price: number;
+  image: string;
+  quantity: number;
+  category?: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ProposalService {
+  private items = signal<ProposalItem[]>([]);
+
+  readonly proposalItems = this.items.asReadonly();
+  readonly itemCount = computed(() => this.items().length);
+  readonly subtotal = computed(() =>
+    this.items().reduce((acc, item) => acc + item.price * item.quantity, 0)
+  );
+  readonly hasSetupFee = computed(() =>
+    this.items().some(item => item.name === 'NEXUS')
+  );
+  readonly setupFee = computed(() =>
+    this.hasSetupFee() ? 1500000 : 0
+  );
+  readonly taxes = computed(() =>
+    Math.round((this.subtotal() + this.setupFee()) * 0.19)
+  );
+  readonly total = computed(() =>
+    this.subtotal() + this.setupFee() + this.taxes()
+  );
+
+  addItem(item: Omit<ProposalItem, 'quantity'>): void {
+    const current = this.items();
+    const existing = current.find(i => i.name === item.name);
+    if (existing) {
+      this.updateQuantity(existing, existing.quantity + 1);
+    } else {
+      this.items.set([...current, { ...item, quantity: 1 }]);
+    }
+  }
+
+  updateQuantity(item: ProposalItem, quantity: number): void {
+    if (quantity < 1) {
+      this.removeByName(item.name);
+      return;
+    }
+    this.items.update(list =>
+      list.map(i => (i.name === item.name ? { ...i, quantity } : i))
+    );
+  }
+
+  removeItem(item: ProposalItem): void {
+    this.removeByName(item.name);
+  }
+
+  removeByName(name: string): void {
+    this.items.update(list => list.filter(i => i.name !== name));
+  }
+
+  increment(item: ProposalItem): void {
+    this.updateQuantity(item, item.quantity + 1);
+  }
+
+  decrement(item: ProposalItem): void {
+    if (item.quantity > 1) {
+      this.updateQuantity(item, item.quantity - 1);
+    }
+  }
+
+  clear(): void {
+    this.items.set([]);
+  }
+}

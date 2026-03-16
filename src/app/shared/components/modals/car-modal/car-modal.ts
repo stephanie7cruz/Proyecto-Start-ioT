@@ -1,46 +1,55 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-
-interface CartItem {
-  name: string;
-  category?: string;
-  price: number;
-  image: string;
-  quantity: number;
-}
+import { RouterLink } from '@angular/router';
+import { ProposalService, type ProposalItem } from '../../../../core/services/proposal.service';
 
 @Component({
   selector: 'app-car-modal',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './car-modal.html',
   styleUrls: ['./car-modal.scss']
 })
 export class CarModalComponent {
-  @Input() items: CartItem[] = [];
+  @Input() items: ProposalItem[] = [];
   @Output() close = new EventEmitter<void>();
+  @Output() removeItemEvent = new EventEmitter<ProposalItem>();
 
-  subtotal = 229.97;
-  shipping = 9.99;
-  taxes = 27.6;
+  constructor(public proposalService: ProposalService) {}
+
+  get subtotal(): number {
+    return this.proposalService.subtotal();
+  }
+
+  get hasSetupFee(): boolean {
+    return this.proposalService.hasSetupFee();
+  }
+
+  get setupFee(): number {
+    return this.proposalService.setupFee();
+  }
+
+  get taxes(): number {
+    return this.proposalService.taxes();
+  }
 
   get total(): number {
-    return this.subtotal + this.shipping + this.taxes;
+    return this.proposalService.total();
   }
 
   closeModal() {
     this.close.emit();
   }
 
-  increment(item: CartItem) {
-    item.quantity++;
+  increment(item: ProposalItem) {
+    this.proposalService.increment(item);
   }
 
-  decrement(item: CartItem) {
-    if (item.quantity > 1) item.quantity--;
+  decrement(item: ProposalItem) {
+    this.proposalService.decrement(item);
   }
 
-  removeItem(item: CartItem) {
-    this.items = this.items.filter(i => i !== item);
+  removeItem(item: ProposalItem) {
+    this.removeItemEvent.emit(item);
   }
 }

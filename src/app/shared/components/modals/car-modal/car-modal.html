@@ -1,20 +1,20 @@
 <div class="cart-modal active" (click)="closeModal()">
   <div class="cart-modal-content" (click)="$event.stopPropagation()">
     <div class="cart-modal-header">
-      <h2 class="cart-modal-title">Tu Carrito de Compras</h2>
+      <h2 class="cart-modal-title">Tu Propuesta a Medida</h2>
       <button class="cart-modal-close" (click)="closeModal()">
         <i class="fas fa-times"></i>
       </button>
     </div>
 
     <div class="cart-modal-items">
-      <ng-container *ngIf="items.length; else emptyCart">
+      <ng-container *ngIf="items.length; else emptyProposal">
         <div class="cart-modal-item" *ngFor="let item of items">
           <img [src]="item.image || 'assets/img/placeholder.png'" [alt]="item.name" />
           <div class="cart-modal-item-info">
             <div class="cart-modal-item-name">{{ item.name }}</div>
-            <div class="cart-modal-item-category">{{ item.category }}</div>
-            <div class="cart-modal-item-price">{{ item.price | currency }}</div>
+            <div class="cart-modal-item-category">{{ item.category || 'Módulo' }}</div>
+            <div class="cart-modal-item-price">{{ item.price | number:'1.0-0':'es-CO' }} COP</div>
             <div class="cart-modal-item-quantity">
               <button class="quantity-btn" (click)="decrement(item)">-</button>
               <input type="text" class="quantity-input" [value]="item.quantity" readonly />
@@ -27,38 +27,40 @@
         </div>
       </ng-container>
 
-      <ng-template #emptyCart>
+      <ng-template #emptyProposal>
         <div class="empty-cart">
-          <i class="fas fa-shopping-cart"></i>
-          <p>Tu carrito está vacío</p>
+          <i class="fas fa-file-signature"></i>
+          <p>Tu propuesta está vacía.</p>
+          <p class="empty-cart-hint">Selecciona los módulos que tu operación necesita.</p>
         </div>
       </ng-template>
     </div>
 
     <div class="cart-modal-summary">
+      <h3 class="cart-modal-summary-title">Resumen de Inversión</h3>
       <div class="cart-modal-totals">
         <div class="cart-modal-row">
           <span>Subtotal</span>
-          <span>{{ subtotal | currency }}</span>
+          <span>{{ subtotal | number:'1.0-0':'es-CO' }} COP</span>
         </div>
-        <div class="cart-modal-row">
-          <span>Envío</span>
-          <span>{{ shipping | currency }}</span>
+        <div class="cart-modal-row" *ngIf="hasSetupFee">
+          <span>Costo de Implementación</span>
+          <span>{{ setupFee | number:'1.0-0':'es-CO' }} COP</span>
         </div>
         <div class="cart-modal-row">
           <span>Impuestos</span>
-          <span>{{ taxes | currency }}</span>
+          <span>{{ taxes | number:'1.0-0':'es-CO' }} COP</span>
         </div>
         <div class="cart-modal-row cart-modal-total">
           <span>Total</span>
-          <span>{{ total | currency }}</span>
+          <span>{{ total | number:'1.0-0':'es-CO' }} COP</span>
         </div>
       </div>
     </div>
 
     <div class="cart-modal-actions">
-      <button class="btn btn-outline" (click)="closeModal()">Seguir Comprando</button>
-      <button class="btn btn-primary">Proceder al Pago</button>
+      <button class="btn btn-outline" (click)="closeModal()">Agregar más módulos</button>
+      <a routerLink="/billing" class="btn btn-primary" (click)="closeModal()">Solicitar Análisis y Cotización</a>
     </div>
   </div>
 </div>

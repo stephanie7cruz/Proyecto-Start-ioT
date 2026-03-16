@@ -200,6 +200,29 @@
     color: var(--text-muted);
 }
 
+.product-badge {
+    display: inline-block;
+    background-color: var(--accent);
+    color: white;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.product-pricing {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 1rem 0;
+}
+
+.price-monthly {
+    font-size: 1rem;
+    color: var(--text-muted);
+}
+
 .price {
     font-size: 1.5rem;
     font-weight: bold;

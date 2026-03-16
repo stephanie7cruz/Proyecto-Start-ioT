@@ -1,13 +1,26 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZonelessChangeDetection } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withInMemoryScrolling } from '@angular/router';
+import { registerLocaleData } from '@angular/common';
+import localeEsCo from '@angular/common/locales/es-CO';
 
 import { routes } from './app.routes';
 import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 
-export const appConfig: ApplicationConfig = {
+registerLocaleData(localeEsCo, 'es-CO');
+
+/** Configuración base compartida (sin providers específicos de cliente o servidor) */
+export const baseConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
-    provideRouter(routes), provideClientHydration(withEventReplay())
+    provideRouter(routes, withInMemoryScrolling({ anchorScrolling: 'enabled' }))
+  ]
+};
+
+/** Configuración para el navegador: base + hidratación */
+export const appConfig: ApplicationConfig = {
+  providers: [
+    ...baseConfig.providers,
+    provideClientHydration(withEventReplay())
   ]
 };
