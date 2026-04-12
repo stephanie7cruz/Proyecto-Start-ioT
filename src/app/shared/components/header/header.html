@@ -18,11 +18,6 @@
 
     <!-- ACCIONES -->
     <div class="header-actions">
-      <!-- BOTÓN TEMA -->
-      <button class="theme-toggle" (click)="toggleTheme()">
-        <i class="fa-solid" [ngClass]="themeService.isDarkTheme() ? 'fa-sun' : 'fa-moon'"></i>
-      </button>
-
       <!-- PROPUESTA -->
       <div class="proposal-icon" (click)="toggleProposalPreview($event)">
         <i class="fa-solid fa-file-signature"></i>
@@ -74,3 +69,8 @@
     (removeItemEvent)="removeItem($event)">
   </app-car-modal>
 </header>
+
+<!-- Theme toggle fijo en esquina inferior izquierda -->
+<button class="theme-toggle-fixed" (click)="toggleTheme()" aria-label="Cambiar tema">
+  <i class="fa-solid" [ngClass]="themeService.isDarkTheme() ? 'fa-sun' : 'fa-moon'"></i>
+</button>

@@ -151,10 +151,10 @@
     <p>Tu solicitud ha sido ingresada a nuestro Pipeline. Un arquitecto de soluciones de Start AI revisará tus requerimientos y te contactará vía correo o WhatsApp para agendar tu diagnóstico.</p>
 
     <div class="tracking-info">
-      <h3 style="color: white;">Tu solicitud está en proceso</h3>
-      <p style="color: rgba(255,255,255,0.9);">Número de referencia:</p>
+      <h3 class="tracking-info-title">Tu solicitud está en proceso</h3>
+      <p class="tracking-info-text">Número de referencia:</p>
       <div class="tracking-number">{{ requestNumber }}</div>
-      <p style="color: rgba(255,255,255,0.9);">Te contactaremos a <strong>{{ email }}</strong></p>
+      <p class="tracking-info-text">Te contactaremos a <strong>{{ email }}</strong></p>
     </div>
 
     <div class="order-details">
@@ -165,7 +165,7 @@
       <div class="order-details-row"><span>Contacto:</span><span>{{ fullName }}</span></div>
     </div>
 
-    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+    <div class="confirmation-actions">
       <a routerLink="/products" class="btn btn-outline">Explorar más módulos</a>
       <a routerLink="/" class="btn btn-primary">Volver al Inicio</a>
     </div>

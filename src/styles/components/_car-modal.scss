@@ -1,0 +1,329 @@
+@use '../mixins' as *;
+
+/* Modal de propuesta */
+.cart-modal {
+  @include modal-overlay;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.cart-modal.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.cart-modal-content {
+  @include modal-content;
+  width: 100%;
+  max-width: 920px;
+  max-height: calc(100vh - 2rem);
+  padding: 0;
+  position: relative;
+  transform: scale(0.95);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  display: flex;
+  flex-direction: column;
+}
+
+.cart-modal.active .cart-modal-content {
+  transform: scale(1);
+}
+
+.cart-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+  color: white;
+  flex-shrink: 0;
+}
+
+.cart-modal-title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin: 0;
+  color: white;
+  letter-spacing: -0.02em;
+}
+
+.cart-modal-close {
+  background: var(--white-alpha-20);
+  border: none;
+  font-size: 1rem;
+  color: white;
+  cursor: pointer;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s, opacity 0.2s;
+  opacity: 0.9;
+}
+
+.cart-modal-close:hover {
+  background: rgba(255, 255, 255, 0.3);
+  opacity: 1;
+}
+
+/* Área scrollable: solo los ítems */
+.cart-modal-items {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  padding: 1rem 1.5rem;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cart-modal-item {
+  display: flex;
+  align-items: center;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+  gap: 1rem;
+}
+
+.cart-modal-item:last-child {
+  border-bottom: none;
+}
+
+.cart-modal-item img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: var(--border-radius-sm);
+  flex-shrink: 0;
+}
+
+.cart-modal-item-info {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.cart-modal-item-name {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.cart-modal-item-category {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin-bottom: 0.35rem;
+}
+
+.cart-modal-item-price {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.cart-modal-item-quantity {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.quantity-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.quantity-btn:hover {
+  background-color: var(--primary);
+  color: white;
+  border-color: var(--primary);
+}
+
+.quantity-input {
+  width: 50px;
+  text-align: center;
+  padding: 0.25rem;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background-color: var(--bg-card);
+  color: var(--text);
+}
+
+.cart-modal-item-remove {
+  background: var(--danger-alpha-10);
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s;
+  padding: 0.5rem;
+  border-radius: var(--border-radius-sm);
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cart-modal-item-remove:hover {
+  color: var(--danger);
+  background-color: var(--danger-alpha-15);
+}
+
+/* Footer fijo: resumen + acciones */
+.cart-modal-summary {
+  background-color: var(--bg);
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.cart-modal-summary-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin: 0 0 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.cart-modal-totals {
+  margin-bottom: 0;
+}
+
+.cart-modal-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.cart-modal-total {
+  font-weight: 700;
+  font-size: 1.15rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.75rem;
+  margin-top: 0.5rem;
+  color: var(--accent);
+}
+
+.cart-modal-actions {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  background-color: var(--bg-card);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.cart-modal-actions .btn,
+.cart-modal-actions a.btn {
+  flex: 1;
+  padding: 0.75rem 1rem;
+  text-align: center;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+/* Estado vacío */
+.empty-cart {
+  text-align: center;
+  padding: 3rem 1.5rem;
+  color: var(--text-muted);
+}
+
+.empty-cart i {
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+  color: var(--border);
+  opacity: 0.7;
+}
+
+.empty-cart p {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.empty-cart-hint {
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+  color: var(--text-muted);
+  opacity: 0.9;
+}
+
+/* Scrollbar personalizada para el área de ítems */
+.cart-modal-items::-webkit-scrollbar {
+  width: 6px;
+}
+
+.cart-modal-items::-webkit-scrollbar-track {
+  background: var(--bg);
+  border-radius: 3px;
+}
+
+.cart-modal-items::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+
+.cart-modal-items::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+@media (max-width: 768px) {
+  .cart-modal {
+    align-items: flex-start;
+    padding-top: 2rem;
+  }
+
+  .cart-modal-content {
+    max-height: calc(100vh - 2rem);
+  }
+
+  .cart-modal-header {
+    padding: 1rem;
+  }
+
+  .cart-modal-items {
+    padding: 1rem;
+  }
+
+  .cart-modal-item {
+    flex-wrap: wrap;
+  }
+
+  .cart-modal-item img {
+    width: 56px;
+    height: 56px;
+  }
+
+  .cart-modal-summary,
+  .cart-modal-actions {
+    padding: 1rem;
+  }
+
+  .cart-modal-actions {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 480px) {
+  .cart-modal-title {
+    font-size: 1.2rem;
+  }
+}
