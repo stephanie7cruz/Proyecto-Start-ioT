@@ -1,18 +1,25 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideZonelessChangeDetection, LOCALE_ID } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { registerLocaleData } from '@angular/common';
+import localeEsCo from '@angular/common/locales/es-CO';
 
-import { CarModal } from './car-modal';
+import { CarModalComponent } from './car-modal';
 
-describe('CarModal', () => {
-  let component: CarModal;
-  let fixture: ComponentFixture<CarModal>;
+registerLocaleData(localeEsCo, 'es-CO');
+
+describe('CarModalComponent', () => {
+  let component: CarModalComponent;
+  let fixture: ComponentFixture<CarModalComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CarModal]
+      imports: [CarModalComponent],
+      providers: [provideZonelessChangeDetection(), provideRouter([]), { provide: LOCALE_ID, useValue: 'es-CO' }]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(CarModal);
+    fixture = TestBed.createComponent(CarModalComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

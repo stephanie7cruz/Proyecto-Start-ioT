@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { provideRouter } from '@angular/router';
 
 import { Billing } from './billing';
 
@@ -8,7 +10,8 @@ describe('Billing', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Billing]
+      imports: [Billing],
+      providers: [provideZonelessChangeDetection(), provideRouter([])]
     })
     .compileComponents();
 
