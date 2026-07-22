@@ -1,7 +1,11 @@
 <section class="checkout" *ngIf="currentStep === 1">
   <div class="container">
-    <h1>Detalles de tu Operación</h1>
-    <p>Déjanos conocer tu ecosistema actual para que un arquitecto de Start AI construya tu propuesta técnica y comercial.</p>
+    <h1>Solicita tu Cotización Personalizada</h1>
+    <p class="billing-process-info">
+      <i class="fas fa-info-circle"></i>
+      Completa tus datos y un arquitecto de soluciones te contactará en menos de 24h para agendar tu diagnóstico gratuito.
+      Después de la reunión, recibirás una propuesta personalizada con alcance, inversión y plan de implementación.
+    </p>
 
     <div class="checkout-steps">
       <div class="step" [class.active]="isStep1()">
@@ -41,29 +45,54 @@
               placeholder="contacto@empresa.com"
               required
               email>
+            <span class="form-hint">Aquí te enviaremos la propuesta y el enlace para agendar tu diagnóstico.</span>
           </div>
           <div class="form-group">
             <label class="form-label" for="phone">Teléfono (WhatsApp) <span class="required">*</span></label>
-            <input
-              type="tel"
-              id="phone"
-              class="form-input"
-              [(ngModel)]="phone"
-              name="phone"
-              placeholder="+57 300 123 4567"
-              required
-              pattern="[0-9+\s\-()]{10,}">
+            <div class="phone-input-group">
+              <select
+                class="form-select phone-code-select"
+                [(ngModel)]="country"
+                name="country"
+                aria-label="País y código telefónico"
+                required>
+                <option *ngFor="let c of countries" [value]="c.name">{{ c.dialCode ? c.dialCode + ' ' : '' }}{{ c.name }}</option>
+              </select>
+              <input
+                type="tel"
+                id="phone"
+                class="form-input"
+                [(ngModel)]="phoneLocal"
+                name="phone"
+                placeholder="300 123 4567"
+                required
+                pattern="[0-9\s\-()]{7,}">
+            </div>
+            <span class="form-hint">Te escribiremos por WhatsApp a este número para coordinar tu diagnóstico gratuito.</span>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="company">Empresa <span class="required">*</span></label>
-            <input
-              type="text"
-              id="company"
-              class="form-input"
-              [(ngModel)]="company"
-              name="company"
-              placeholder="Razón social de la empresa"
-              required>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="company">Empresa <span class="required">*</span></label>
+              <input
+                type="text"
+                id="company"
+                class="form-input"
+                [(ngModel)]="company"
+                name="company"
+                placeholder="Razón social de la empresa"
+                required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="city">Ciudad</label>
+              <input
+                type="text"
+                id="city"
+                class="form-input"
+                [(ngModel)]="city"
+                name="city"
+                placeholder="Ej: Bogotá">
+              <span class="form-hint">Nos ayuda a coordinar horarios y, si aplica, visitas presenciales.</span>
+            </div>
           </div>
           <div class="form-group">
             <label class="form-label" for="industry">Industria <span class="required">*</span></label>
@@ -84,17 +113,7 @@
               <option value="logistica">Logística</option>
               <option value="otro">Otro</option>
             </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="estimatedBudget">Presupuesto Estimado de Inversión (COP) (Opcional)</label>
-            <input
-              type="number"
-              id="estimatedBudget"
-              class="form-input"
-              [(ngModel)]="estimatedBudget"
-              name="estimatedBudget"
-              placeholder="Ej: 5000000"
-              min="0">
+            <span class="form-hint">Nos permite mostrarte casos de éxito y métricas relevantes para tu sector.</span>
           </div>
           <div class="form-group">
             <label class="form-label" for="mainChallenge">Describe tu principal reto operativo actual <span class="required">*</span></label>
@@ -106,14 +125,18 @@
               rows="3"
               placeholder="Cuéntanos sobre los desafíos que enfrenta tu operación..."
               required></textarea>
+            <span class="form-hint">Mientras más detalle nos des, más precisa será tu propuesta.</span>
           </div>
           <button
             type="button"
             class="btn btn-primary"
-            [disabled]="!isFormValid()"
+            [disabled]="!isFormValid() || submitting"
             (click)="submitRequest()">
-            Solicitar Propuesta y Diagnóstico
+            <span *ngIf="submitting" class="btn-spinner"></span>
+            <span *ngIf="!submitting">Enviar solicitud de diagnóstico</span>
+            <span *ngIf="submitting">Enviando solicitud...</span>
           </button>
+          <p class="billing-process-note">Al enviar, aceptas ser contactado por nuestro equipo comercial.</p>
         </form>
       </div>
 
@@ -121,7 +144,7 @@
         <h3>Módulos Seleccionados para Implementación</h3>
         <div class="order-items" *ngIf="orderItems.length; else emptyModules">
           <div class="order-item" *ngFor="let item of orderItems">
-            <img [src]="item.image || 'assets/img/placeholder.png'" [alt]="item.name" />
+            <div class="order-item-icon"><i class="fas fa-{{ getItemIcon(item.category) }}"></i></div>
             <div class="order-item-info">
               <div class="order-item-name">{{ item.name }}</div>
               <div class="order-item-quantity">Cantidad: {{ item.quantity }}</div>
@@ -143,6 +166,20 @@
   </div>
 </section>
 
+<!-- Toast Notification -->
+<div *ngIf="toastMessage" class="toast toast--{{ toastType }}" (click)="closeToast()">
+  <div class="toast-icon">
+    <i class="fas" [class.fa-check-circle]="toastType === 'success'" [class.fa-exclamation-circle]="toastType === 'error'"></i>
+  </div>
+  <div class="toast-content">
+    <div class="toast-title">{{ toastType === 'success' ? 'Éxito' : 'Error' }}</div>
+    <div class="toast-message">{{ toastMessage }}</div>
+  </div>
+  <button class="toast-close" (click)="$event.stopPropagation(); closeToast()">
+    <i class="fas fa-times"></i>
+  </button>
+</div>
+
 <!-- Confirmación -->
 <section class="confirmation" *ngIf="currentStep === 2">
   <div class="container">
@@ -163,6 +200,18 @@
       <div class="order-details-row"><span>Fecha:</span><span>{{ requestDate }}</span></div>
       <div class="order-details-row"><span>Empresa:</span><span>{{ company }}</span></div>
       <div class="order-details-row"><span>Contacto:</span><span>{{ fullName }}</span></div>
+    </div>
+
+    <div class="order-details" *ngIf="confirmedItems.length">
+      <h3>Resumen de lo Cotizado</h3>
+      <div class="order-details-row" *ngFor="let item of confirmedItems">
+        <span>{{ item.name }} (x{{ item.quantity }})</span>
+        <span>${{ (item.price * item.quantity) | number:'1.0-0':'es-CO' }} COP</span>
+      </div>
+      <div class="order-details-row order-total">
+        <span>Inversión Estimada</span>
+        <span>${{ confirmedTotal | number:'1.0-0':'es-CO' }} COP</span>
+      </div>
     </div>
 
     <div class="confirmation-actions">

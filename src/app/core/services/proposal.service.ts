@@ -6,6 +6,22 @@ export interface ProposalItem {
   image: string;
   quantity: number;
   category?: string;
+  idCatalogo?: string;
+}
+
+// Mapea el nombre visible de la categoría (ej. "Sistemas Integrales") a un
+// ícono representativo. Se usa en el mini-carrito, el modal del carrito y el
+// resumen de checkout para mostrar una insignia consistente en vez de la
+// imagen del producto (los productos son módulos de software, no tienen foto).
+const CATEGORY_ICONS: Record<string, string> = {
+  'Sistemas Integrales': 'robot',
+  'Gestión y Operación': 'project-diagram',
+  'Finanzas y Cotización': 'file-invoice-dollar',
+  'Automatización e IA': 'microchip'
+};
+
+export function getCategoryIcon(category?: string): string {
+  return (category && CATEGORY_ICONS[category]) || 'cube';
 }
 
 @Injectable({ providedIn: 'root' })

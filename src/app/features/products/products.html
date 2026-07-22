@@ -15,7 +15,7 @@
           <i class="fas fa-sliders-h"></i>
           Filtrar Productos
         </h2>
-        <span class="catalog-count">{{ filteredProducts.length }} productos</span>
+        <span class="catalog-count">{{ filteredProducts().length }} productos</span>
       </div>
     </div>
 
@@ -64,10 +64,11 @@
     </div>
 
     <div class="catalog-grid">
-      <div class="product-card" *ngFor="let product of filteredProducts" [class.product-card-subscription]="product.isSubscription">
+      <div class="product-card" *ngFor="let product of filteredProducts()" [class.product-card-subscription]="product.isSubscription">
         <div class="product-image">
           <i class="fas fa-{{ getProductIcon(product.category) }}"></i>
           <span *ngIf="product.badge" class="product-badge">{{ product.badge }}</span>
+          <span *ngIf="product.enPromocion" class="product-promo-ribbon">-{{ product.descuentoPct }}%</span>
         </div>
 
         <div class="product-info">
@@ -84,17 +85,41 @@
           </div>
 
           <div class="product-pricing" *ngIf="product.isSubscription; else singlePrice">
+            <span class="price-original" *ngIf="product.enPromocion">${{ formatPrice(product.precioOriginal) }} COP</span>
             <span class="price">Implementación: ${{ formatPrice(product.setupFee) }} COP</span>
             <span class="price-monthly">+ ${{ formatPrice(product.monthlyFee) }} COP/mes</span>
           </div>
           <ng-template #singlePrice>
+            <span class="price-original" *ngIf="product.enPromocion">${{ formatPrice(product.precioOriginal) }} COP</span>
             <span class="price">${{ formatPrice(product.price) }} COP</span>
           </ng-template>
 
           <div class="product-actions">
             <button class="btn btn-outline" (click)="viewProductDetails(product)">Ver Detalles</button>
-            <button class="btn btn-primary" (click)="addToProposal(product)">Agregar a la propuesta</button>
+            <button class="btn btn-primary" (click)="addToProposal(product)" [class.added]="lastAddedProduct === product.name">
+              <i class="fas" [class.fa-check]="lastAddedProduct === product.name" [class.fa-plus]="lastAddedProduct !== product.name"></i>
+              <span>{{ lastAddedProduct === product.name ? 'Agregado' : 'Incluir en mi propuesta' }}</span>
+            </button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="combos-section" *ngIf="combos().length">
+      <h2 class="catalog-filters-title"><i class="fas fa-boxes"></i> Combos y Paquetes</h2>
+      <div class="combos-grid">
+        <div class="combo-card" *ngFor="let combo of combos()">
+          <div class="combo-card-badge">-{{ combo.descuentoPct }}%</div>
+          <h3>{{ combo.nombre }}</h3>
+          <p class="combo-card-items">{{ combo.productoIds.length }} módulos incluidos</p>
+          <div class="combo-card-prices">
+            <span class="price-original">${{ formatPrice(combo.precioOriginal) }} COP</span>
+            <span class="price">${{ formatPrice(combo.precioCombo) }} COP</span>
+          </div>
+          <button class="btn btn-primary" (click)="addComboToProposal(combo)">
+            <i class="fas" [class.fa-check]="lastAddedProduct === combo.nombre" [class.fa-plus]="lastAddedProduct !== combo.nombre"></i>
+            <span>{{ lastAddedProduct === combo.nombre ? 'Agregado' : 'Agregar combo completo' }}</span>
+          </button>
         </div>
       </div>
     </div>

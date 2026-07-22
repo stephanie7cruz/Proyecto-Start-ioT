@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { ProposalService, type ProposalItem } from '../../../../core/services/proposal.service';
+import { ProposalService, type ProposalItem, getCategoryIcon } from '../../../../core/services/proposal.service';
 
 @Component({
   selector: 'app-car-modal',
@@ -51,5 +51,9 @@ export class CarModalComponent {
 
   removeItem(item: ProposalItem) {
     this.removeItemEvent.emit(item);
+  }
+
+  getItemIcon(category?: string): string {
+    return getCategoryIcon(category);
   }
 }

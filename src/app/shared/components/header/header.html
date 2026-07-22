@@ -10,7 +10,8 @@
       <ul>
         <li><a routerLink="/" (click)="closeMenu()">Inicio</a></li>
         <li><a routerLink="/products" (click)="closeMenu()">Catálogo</a></li>
-        <li><a routerLink="/" fragment="servicios" (click)="closeMenu()">Servicios</a></li>
+        <li><a routerLink="/" fragment="como-funciona" (click)="closeMenu()">Cómo funciona</a></li>
+        <li><a routerLink="/" fragment="servicios" (click)="closeMenu()">Metodología</a></li>
         <li><a routerLink="/" fragment="testimonios" (click)="closeMenu()">Testimonios</a></li>
         <li><a routerLink="/billing" (click)="closeMenu()">Contacto</a></li>
       </ul>
@@ -19,19 +20,19 @@
     <!-- ACCIONES -->
     <div class="header-actions">
       <!-- PROPUESTA -->
-      <div class="proposal-icon" (click)="toggleProposalPreview($event)">
+      <div class="proposal-icon" (click)="toggleProposalPreview($event)" title="Propuesta comercial">
         <i class="fa-solid fa-file-signature"></i>
-        <span class="proposal-count">{{ proposalCount }}</span>
+        <span class="proposal-count" *ngIf="proposalCount > 0">{{ proposalCount }}</span>
 
         <!-- PREVIEW DE LA PROPUESTA -->
         <div class="proposal-preview" [class.active]="proposalOpen" (click)="$event.stopPropagation()">
           <ng-container *ngIf="proposalService.proposalItems().length; else emptyProposal">
             <div class="proposal-items">
               <div class="proposal-item" *ngFor="let item of proposalService.proposalItems()">
-                <img [src]="item.image || 'assets/img/placeholder.png'" alt="Módulo" />
+                <div class="proposal-item-icon"><i class="fas fa-{{ getItemIcon(item.category) }}"></i></div>
                 <div class="proposal-item-info">
                   <div class="proposal-item-name">{{ item.name }}</div>
-                  <div class="proposal-item-price">{{ item.price | number:'1.0-0':'es-CO' }} COP</div>
+                  <div class="proposal-item-price">${{ (item.price * item.quantity) | number:'1.0-0':'es-CO' }} COP</div>
                 </div>
                 <button class="proposal-item-remove" (click)="removeItem(item)">
                   <i class="fa-solid fa-xmark"></i>
@@ -41,7 +42,7 @@
 
             <div class="proposal-total">
               <span>Inversión estimada:</span>
-              <span>{{ total | number:'1.0-0':'es-CO' }} COP</span>
+              <span>${{ total | number:'1.0-0':'es-CO' }} COP</span>
             </div>
           </ng-container>
 
@@ -54,7 +55,7 @@
 
           <div class="proposal-actions">
             <button class="btn btn-outline" (click)="openProposalModal($event)">Ver Inversión Estimada</button>
-            <button class="btn btn-primary" routerLink="/billing">Solicitar Implementación</button>
+            <button class="btn btn-primary" routerLink="/billing">Solicitar Cotización Personalizada</button>
           </div>
         </div>
       </div>

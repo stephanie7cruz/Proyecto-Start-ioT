@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CarModalComponent } from '../../components/modals/car-modal/car-modal';
 import { ThemeService } from '../../../../core/services/theme.service';
-import { ProposalService } from '../../../core/services/proposal.service';
+import { ProposalService, getCategoryIcon } from '../../../core/services/proposal.service';
 
 @Component({
   selector: 'app-header',
@@ -51,6 +51,10 @@ export class HeaderComponent {
 
   removeItem(item: { name: string }) {
     this.proposalService.removeByName(item.name);
+  }
+
+  getItemIcon(category?: string): string {
+    return getCategoryIcon(category);
   }
 
   @HostListener('document:click')

@@ -9,51 +9,109 @@
         <i class="fas fa-{{ getProductIcon(product.category) }}"></i>
       </div>
       <div class="product-details-hero-text">
+        <div class="product-details-hero-meta">
+          <span class="product-details-badge" *ngIf="product.badge">{{ product.badge }}</span>
+          <span class="product-details-category">
+            <i class="fas fa-tag"></i> {{ getCategoryName(product.category) }}
+          </span>
+        </div>
         <h2 class="product-details-modal-title">{{ product.name }}</h2>
-        <span class="product-details-badge" *ngIf="product.badge">{{ product.badge }}</span>
-        <span class="product-details-category">
-          <i class="fas fa-tag"></i> {{ getCategoryName(product.category) }}
-        </span>
+        <p class="product-details-hero-desc">{{ product.longDescription || product.description }}</p>
       </div>
     </div>
 
-    <div class="product-details-grid">
+    <div class="product-details-body">
       <div class="product-details-main">
-        <section class="product-details-benefits">
-          <h3><i class="fas fa-check-circle"></i> ¿Por qué integrarlo en tu operación?</h3>
-          <ul class="benefits-list">
-            <li *ngFor="let benefit of getDefaultBenefits(product)">
-              <i class="fas fa-check"></i>
-              <span>{{ benefit }}</span>
-            </li>
-          </ul>
+        <section class="product-details-section">
+          <h3 class="product-details-section-title">
+            <i class="fas fa-project-diagram"></i>
+            Flujo operativo
+          </h3>
+          <div class="flow-diagram flow-diagram--horizontal">
+            <div class="flow-step" *ngFor="let step of getFlowSteps(product); let i = index">
+              <div class="flow-step-indicator">
+                <div class="flow-step-number">{{ i + 1 }}</div>
+                <div class="flow-step-line" *ngIf="i < getFlowSteps(product).length - 1"></div>
+              </div>
+              <div class="flow-step-content">
+                <div class="flow-step-title">{{ step.title }}</div>
+                <div class="flow-step-desc">{{ step.desc }}</div>
+              </div>
+            </div>
+          </div>
         </section>
 
-        <section class="product-details-description">
-          <h3><i class="fas fa-align-left"></i> Descripción</h3>
-          <p>{{ product.description }}</p>
-        </section>
+        <div class="product-details-secondary-grid">
+          <section class="product-details-section">
+            <h3 class="product-details-section-title">
+              <i class="fas fa-check-circle"></i>
+              Beneficios clave
+            </h3>
+            <ul class="benefits-list">
+              <li *ngFor="let benefit of getDefaultBenefits(product)">
+                <i class="fas fa-check"></i>
+                <span>{{ benefit }}</span>
+              </li>
+            </ul>
+          </section>
+
+          <section class="product-details-section">
+            <h3 class="product-details-section-title">
+              <i class="fas fa-box-open"></i>
+              ¿Qué incluye?
+            </h3>
+            <ul class="deliverables-list">
+              <li *ngFor="let d of getDeliverables(product)">
+                <span class="deliverable-bullet"></span>
+                <span>{{ d }}</span>
+              </li>
+            </ul>
+          </section>
+        </div>
       </div>
 
       <div class="product-details-sidebar">
-        <section class="product-details-pricing">
-          <h3>Inversión</h3>
-          <div class="product-details-price" *ngIf="product.isSubscription && product.setupFee && product.monthlyFee; else singlePrice">
-            <span class="price-main">{{ product.setupFee | number:'1.0-0':'es-CO' }} COP</span>
-            <span class="price-label">Implementación única</span>
-            <span class="price-secondary">+ {{ product.monthlyFee | number:'1.0-0':'es-CO' }} COP/mes</span>
-          </div>
-          <ng-template #singlePrice>
-            <span class="price-main">{{ product.price | number:'1.0-0':'es-CO' }} COP</span>
-            <span class="price-label">Pago único</span>
-          </ng-template>
-        </section>
+        <div class="sidebar-sticky">
+          <section class="product-details-pricing">
+            <h3 class="sidebar-section-title">Inversión</h3>
+            <span *ngIf="product.enPromocion" class="product-details-promo-badge">-{{ product.descuentoPct }}%</span>
+            <div class="price-original" *ngIf="product.enPromocion">{{ product.precioOriginal | number:'1.0-0':'es-CO' }} COP</div>
+            <div class="product-details-price" *ngIf="product.isSubscription && product.setupFee && product.monthlyFee; else singlePrice">
+              <div class="price-main">{{ product.setupFee | number:'1.0-0':'es-CO' }} COP</div>
+              <div class="price-label">Implementación única</div>
+              <div class="price-secondary">+ {{ product.monthlyFee | number:'1.0-0':'es-CO' }} COP/mes</div>
+            </div>
+            <ng-template #singlePrice>
+              <div class="price-main">{{ product.price | number:'1.0-0':'es-CO' }} COP</div>
+              <div class="price-label">Pago único</div>
+            </ng-template>
+          </section>
 
-        <div class="product-details-modal-actions">
-          <button class="btn btn-primary btn-add-cart" (click)="onAddToCart()">
-            <i class="fas fa-file-signature"></i> Agregar a la propuesta
-          </button>
-          <button class="btn btn-ghost" (click)="onClose()">Cerrar</button>
+          <section class="product-details-metrics">
+            <h3 class="sidebar-section-title">
+              <i class="fas fa-chart-line"></i>
+              Métricas esperadas
+            </h3>
+            <div class="metrics-list">
+              <div class="metric-item" *ngFor="let m of getMetrics(product)">
+                <span class="metric-value">{{ m.value }}</span>
+                <span class="metric-label">{{ m.label }}</span>
+              </div>
+            </div>
+          </section>
+
+          <div class="product-details-modal-actions">
+            <button class="btn btn-primary btn-add-cart" (click)="onAddToCart()">
+              <i class="fas fa-file-signature"></i>
+              Incluir en mi propuesta
+            </button>
+            <button class="btn btn-ghost" (click)="onClose()">Cerrar</button>
+          </div>
+
+          <p class="modal-proposal-hint">
+            <i class="fas fa-info-circle"></i>
+            Precio referencial, sujeto a diagnóstico gratuito.
+          </p>
         </div>
       </div>
     </div>

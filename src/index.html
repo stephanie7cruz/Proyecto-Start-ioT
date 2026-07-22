@@ -7,6 +7,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<script>
+  // Aplica el tema guardado ANTES del primer paint, para evitar el destello
+  // blanco al recargar (theme.service.ts lo aplicaba vía JS después de que
+  // Angular arrancaba, ya tarde para el primer render).
+  (function () {
+    try {
+      if (localStorage.getItem('dark-theme') === 'true') {
+        document.documentElement.classList.add('dark-theme-preload');
+      }
+    } catch (e) {}
+  })();
+</script>
+<style>
+  /* Mientras Angular no ha arrancado, refleja el tema guardado con los
+     mismos colores base que usa _theme.scss para dark-theme, evitando el
+     flash blanco. Se limpia solo al aplicar la clase real en <body>. */
+  html.dark-theme-preload, html.dark-theme-preload body {
+    background-color: #0f172a;
+  }
+</style>
 
 </head>
 <body>
