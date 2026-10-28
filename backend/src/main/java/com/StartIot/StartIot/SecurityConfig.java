@@ -1,5 +1,6 @@
 package com.StartIot.StartIot;
 
+import org.springframework.security.config.Customizer;
 import com.StartIot.StartIot.service.UsuariosService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -34,6 +35,7 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http //reglas de autorizacion
                 .csrf(AbstractHttpConfigurer::disable)
+                .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/usuarios/login","/usuarios/crear","/usuarios/traer","/productos/traer").permitAll()//cualquier persona puede entrar a esa ruta
                         .anyRequest().authenticated())
