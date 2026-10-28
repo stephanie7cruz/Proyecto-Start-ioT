@@ -1,0 +1,67 @@
+<div class="cart-modal active" (click)="closeModal()">
+  <div class="cart-modal-content" (click)="$event.stopPropagation()">
+    <div class="cart-modal-header">
+      <h2 class="cart-modal-title">Tu Propuesta a Medida</h2>
+      <button class="cart-modal-close" (click)="closeModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="cart-modal-items">
+      <ng-container *ngIf="items.length; else emptyProposal">
+        <div class="cart-modal-item" *ngFor="let item of items">
+          <div class="cart-modal-item-icon"><i class="fas fa-{{ getItemIcon(item.category) }}"></i></div>
+          <div class="cart-modal-item-info">
+            <div class="cart-modal-item-name">{{ item.name }}</div>
+            <div class="cart-modal-item-category">{{ item.category || 'Módulo' }}</div>
+            <div class="cart-modal-item-price">${{ (item.price * item.quantity) | number:'1.0-0':'es-CO' }} COP</div>
+            <div class="cart-modal-item-quantity">
+              <button class="quantity-btn" (click)="decrement(item)">-</button>
+              <input type="text" class="quantity-input" [value]="item.quantity" readonly />
+              <button class="quantity-btn" (click)="increment(item)">+</button>
+            </div>
+          </div>
+          <button class="cart-modal-item-remove" (click)="removeItem(item)">
+            <i class="fas fa-trash"></i>
+          </button>
+        </div>
+      </ng-container>
+
+      <ng-template #emptyProposal>
+        <div class="empty-cart">
+          <i class="fas fa-file-signature"></i>
+          <p>Tu propuesta está vacía.</p>
+          <p class="empty-cart-hint">Explora el catálogo y selecciona los módulos que necesitas para tu operación.</p>
+        </div>
+      </ng-template>
+    </div>
+
+    <div class="cart-modal-summary">
+      <h3 class="cart-modal-summary-title">Resumen de Inversión Referencial</h3>
+      <p class="cart-modal-summary-note">Esta estimación no incluye costo de implementación ni honorarios de acompañamiento.</p>
+      <div class="cart-modal-totals">
+        <div class="cart-modal-row">
+          <span>Subtotal</span>
+          <span>${{ subtotal | number:'1.0-0':'es-CO' }} COP</span>
+        </div>
+        <div class="cart-modal-row" *ngIf="hasSetupFee">
+          <span>Costo de Implementación</span>
+          <span>${{ setupFee | number:'1.0-0':'es-CO' }} COP</span>
+        </div>
+        <div class="cart-modal-row">
+          <span>Impuestos</span>
+          <span>${{ taxes | number:'1.0-0':'es-CO' }} COP</span>
+        </div>
+        <div class="cart-modal-row cart-modal-total">
+          <span>Total</span>
+          <span>${{ total | number:'1.0-0':'es-CO' }} COP</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="cart-modal-actions">
+      <button class="btn btn-outline" (click)="closeModal()">Agregar más módulos</button>
+      <a routerLink="/billing" class="btn btn-primary" (click)="closeModal()">Solicitar Cotización Personalizada</a>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,44 @@
+@use './variables' as *;
+
+@mixin transition {
+  transition: $transition;
+}
+
+@mixin card {
+  background-color: var(--bg-card);
+  border-radius: $border-radius;
+  box-shadow: $box-shadow;
+  border: 1px solid var(--border);
+  transition: $transition;
+}
+
+@mixin button($bg, $color: white) {
+  background: $bg;
+  color: $color;
+  border: none;
+  border-radius: 50px;
+  padding: 12px 28px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: $transition;
+}
+
+@mixin modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  padding: 1rem;
+}
+
+@mixin modal-content {
+  background-color: var(--bg-card);
+  border-radius: var(--border-radius);
+  border: 1px solid var(--border);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}

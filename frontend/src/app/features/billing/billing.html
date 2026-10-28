@@ -1,0 +1,222 @@
+<section class="checkout" *ngIf="currentStep === 1">
+  <div class="container">
+    <h1>Solicita tu Cotización Personalizada</h1>
+    <p class="billing-process-info">
+      <i class="fas fa-info-circle"></i>
+      Completa tus datos y un arquitecto de soluciones te contactará en menos de 24h para agendar tu diagnóstico gratuito.
+      Después de la reunión, recibirás una propuesta personalizada con alcance, inversión y plan de implementación.
+    </p>
+
+    <div class="checkout-steps">
+      <div class="step" [class.active]="isStep1()">
+        <div class="step-icon"><i class="fas fa-clipboard-list"></i></div>
+        <span class="step-label">Contexto Operativo</span>
+      </div>
+      <div class="step" [class.active]="isStep2()">
+        <div class="step-icon"><i class="fas fa-check"></i></div>
+        <span class="step-label">Confirmación</span>
+      </div>
+    </div>
+
+    <div class="checkout-container">
+      <div class="checkout-form">
+        <h2>Información del Lead</h2>
+        <form #leadForm="ngForm">
+          <div class="form-group">
+            <label class="form-label" for="fullName">Nombre Completo <span class="required">*</span></label>
+            <input
+              type="text"
+              id="fullName"
+              class="form-input"
+              [(ngModel)]="fullName"
+              name="fullName"
+              placeholder="Nombre y apellido del responsable"
+              required
+              minlength="2">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="email">Correo Corporativo <span class="required">*</span></label>
+            <input
+              type="email"
+              id="email"
+              class="form-input"
+              [(ngModel)]="email"
+              name="email"
+              placeholder="contacto@empresa.com"
+              required
+              email>
+            <span class="form-hint">Aquí te enviaremos la propuesta y el enlace para agendar tu diagnóstico.</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="phone">Teléfono (WhatsApp) <span class="required">*</span></label>
+            <div class="phone-input-group">
+              <select
+                class="form-select phone-code-select"
+                [(ngModel)]="country"
+                name="country"
+                aria-label="País y código telefónico"
+                required>
+                <option *ngFor="let c of countries" [value]="c.name">{{ c.dialCode ? c.dialCode + ' ' : '' }}{{ c.name }}</option>
+              </select>
+              <input
+                type="tel"
+                id="phone"
+                class="form-input"
+                [(ngModel)]="phoneLocal"
+                name="phone"
+                placeholder="300 123 4567"
+                required
+                pattern="[0-9\s\-()]{7,}">
+            </div>
+            <span class="form-hint">Te escribiremos por WhatsApp a este número para coordinar tu diagnóstico gratuito.</span>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="company">Empresa <span class="required">*</span></label>
+              <input
+                type="text"
+                id="company"
+                class="form-input"
+                [(ngModel)]="company"
+                name="company"
+                placeholder="Razón social de la empresa"
+                required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="city">Ciudad</label>
+              <input
+                type="text"
+                id="city"
+                class="form-input"
+                [(ngModel)]="city"
+                name="city"
+                placeholder="Ej: Bogotá">
+              <span class="form-hint">Nos ayuda a coordinar horarios y, si aplica, visitas presenciales.</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="industry">Industria <span class="required">*</span></label>
+            <select
+              id="industry"
+              class="form-select"
+              [(ngModel)]="industry"
+              name="industry"
+              required>
+              <option value="">Seleccionar</option>
+              <option value="tecnologia-software">Tecnología / Software</option>
+              <option value="retail-comercio">Retail / Comercio</option>
+              <option value="manufactura">Manufactura</option>
+              <option value="servicios">Servicios</option>
+              <option value="salud">Salud</option>
+              <option value="finanzas-banca">Finanzas / Banca</option>
+              <option value="gobierno">Gobierno</option>
+              <option value="logistica">Logística</option>
+              <option value="otro">Otro</option>
+            </select>
+            <span class="form-hint">Nos permite mostrarte casos de éxito y métricas relevantes para tu sector.</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mainChallenge">Describe tu principal reto operativo actual <span class="required">*</span></label>
+            <textarea
+              id="mainChallenge"
+              class="form-input form-textarea"
+              [(ngModel)]="mainChallenge"
+              name="mainChallenge"
+              rows="3"
+              placeholder="Cuéntanos sobre los desafíos que enfrenta tu operación..."
+              required></textarea>
+            <span class="form-hint">Mientras más detalle nos des, más precisa será tu propuesta.</span>
+          </div>
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="!isFormValid() || submitting"
+            (click)="submitRequest()">
+            <span *ngIf="submitting" class="btn-spinner"></span>
+            <span *ngIf="!submitting">Enviar solicitud de diagnóstico</span>
+            <span *ngIf="submitting">Enviando solicitud...</span>
+          </button>
+          <p class="billing-process-note">Al enviar, aceptas ser contactado por nuestro equipo comercial.</p>
+        </form>
+      </div>
+
+      <div class="order-summary">
+        <h3>Módulos Seleccionados para Implementación</h3>
+        <div class="order-items" *ngIf="orderItems.length; else emptyModules">
+          <div class="order-item" *ngFor="let item of orderItems">
+            <div class="order-item-icon"><i class="fas fa-{{ getItemIcon(item.category) }}"></i></div>
+            <div class="order-item-info">
+              <div class="order-item-name">{{ item.name }}</div>
+              <div class="order-item-quantity">Cantidad: {{ item.quantity }}</div>
+            </div>
+            <div class="order-item-price">${{ item.price | number:'1.0-0':'es-CO' }} COP</div>
+          </div>
+        </div>
+        <ng-template #emptyModules>
+          <p class="empty-modules">No hay módulos seleccionados. <a routerLink="/products">Explorar catálogo</a></p>
+        </ng-template>
+        <div class="order-totals" *ngIf="orderItems.length > 0">
+          <div class="order-row"><span>Subtotal</span><span>${{ subtotal | number:'1.0-0':'es-CO' }} COP</span></div>
+          <div class="order-row" *ngIf="hasSetupFee"><span>Costo de Implementación</span><span>${{ setupFee | number:'1.0-0':'es-CO' }} COP</span></div>
+          <div class="order-row"><span>Impuestos</span><span>${{ taxes | number:'1.0-0':'es-CO' }} COP</span></div>
+          <div class="order-row order-total"><span>Inversión Estimada</span><span>${{ total | number:'1.0-0':'es-CO' }} COP</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Toast Notification -->
+<div *ngIf="toastMessage" class="toast toast--{{ toastType }}" (click)="closeToast()">
+  <div class="toast-icon">
+    <i class="fas" [class.fa-check-circle]="toastType === 'success'" [class.fa-exclamation-circle]="toastType === 'error'"></i>
+  </div>
+  <div class="toast-content">
+    <div class="toast-title">{{ toastType === 'success' ? 'Éxito' : 'Error' }}</div>
+    <div class="toast-message">{{ toastMessage }}</div>
+  </div>
+  <button class="toast-close" (click)="$event.stopPropagation(); closeToast()">
+    <i class="fas fa-times"></i>
+  </button>
+</div>
+
+<!-- Confirmación -->
+<section class="confirmation" *ngIf="currentStep === 2">
+  <div class="container">
+    <div class="confirmation-icon"><i class="fas fa-check-circle"></i></div>
+    <h1>¡Solicitud Recibida!</h1>
+    <p>Tu solicitud ha sido ingresada a nuestro Pipeline. Un arquitecto de soluciones de Start AI revisará tus requerimientos y te contactará vía correo o WhatsApp para agendar tu diagnóstico.</p>
+
+    <div class="tracking-info">
+      <h3 class="tracking-info-title">Tu solicitud está en proceso</h3>
+      <p class="tracking-info-text">Número de referencia:</p>
+      <div class="tracking-number">{{ requestNumber }}</div>
+      <p class="tracking-info-text">Te contactaremos a <strong>{{ email }}</strong></p>
+    </div>
+
+    <div class="order-details">
+      <h3>Resumen de la Solicitud</h3>
+      <div class="order-details-row"><span>Número:</span><span>{{ requestNumber }}</span></div>
+      <div class="order-details-row"><span>Fecha:</span><span>{{ requestDate }}</span></div>
+      <div class="order-details-row"><span>Empresa:</span><span>{{ company }}</span></div>
+      <div class="order-details-row"><span>Contacto:</span><span>{{ fullName }}</span></div>
+    </div>
+
+    <div class="order-details" *ngIf="confirmedItems.length">
+      <h3>Resumen de lo Cotizado</h3>
+      <div class="order-details-row" *ngFor="let item of confirmedItems">
+        <span>{{ item.name }} (x{{ item.quantity }})</span>
+        <span>${{ (item.price * item.quantity) | number:'1.0-0':'es-CO' }} COP</span>
+      </div>
+      <div class="order-details-row order-total">
+        <span>Inversión Estimada</span>
+        <span>${{ confirmedTotal | number:'1.0-0':'es-CO' }} COP</span>
+      </div>
+    </div>
+
+    <div class="confirmation-actions">
+      <a routerLink="/products" class="btn btn-outline">Explorar más módulos</a>
+      <a routerLink="/" class="btn btn-primary">Volver al Inicio</a>
+    </div>
+  </div>
+</section>

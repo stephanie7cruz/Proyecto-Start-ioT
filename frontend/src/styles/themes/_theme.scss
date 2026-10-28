@@ -1,0 +1,45 @@
+@use '../variables' as *;
+
+:root {
+  --primary: #{$primary};
+  --primary-dark: #{$primary-dark};
+  --primary-light: #{$primary-light};
+  --secondary: #{$secondary};
+  --accent: #{$accent};
+  --accent-light: #{$accent-light};
+  --danger: #{$danger};
+  --danger-alpha-10: #{rgba(239, 68, 68, 0.1)};
+  --danger-alpha-15: #{rgba(239, 68, 68, 0.15)};
+  --warning: #{$warning};
+  --primary-alpha-10: #{rgba(37, 99, 235, 0.1)};
+  --primary-alpha-15: #{rgba(37, 99, 235, 0.15)};
+  --accent-alpha-10: #{rgba(6, 182, 212, 0.1)};
+  --white-alpha-10: rgba(255, 255, 255, 0.1);
+  --white-alpha-15: rgba(255, 255, 255, 0.15);
+  --white-alpha-20: rgba(255, 255, 255, 0.2);
+  --white-alpha-30: rgba(255, 255, 255, 0.3);
+  --white-alpha-25: rgba(255, 255, 255, 0.25);
+  --black-alpha-05: rgba(0, 0, 0, 0.05);
+  --black-alpha-10: rgba(0, 0, 0, 0.1);
+
+  --bg: #{$bg-light};
+  --bg-card: #{$bg-card-light};
+  --text: #{$text-light};
+  --text-muted: #{$text-muted-light};
+  --border: #{$border-light};
+
+  --border-radius: #{$border-radius};
+  --border-radius-sm: 8px;
+  --border-radius-xs: 6px;
+  --box-shadow: #{$box-shadow};
+  --box-shadow-dark: #{$box-shadow-dark};
+  --transition: #{$transition};
+}
+
+body.dark-theme {
+  --bg: #{$bg-dark};
+  --bg-card: #{$bg-card-dark};
+  --text: #{$text-dark};
+  --text-muted: #{$text-muted-dark};
+  --border: #{$border-dark};
+}

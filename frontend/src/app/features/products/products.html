@@ -1,0 +1,134 @@
+<section class="catalog" id="catalogo">
+  <div class="catalog-hero">
+    <div class="container">
+      <div class="catalog-hero-content">
+        <h1 class="catalog-hero-title">Planes y Módulos de Software</h1>
+        <p class="catalog-hero-subtitle">Soluciones de Start AI diseñadas para escalar tu operación. Automatiza, optimiza y transforma tu negocio con inteligencia artificial.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="container catalog-body">
+    <div class="catalog-toolbar">
+      <div class="catalog-toolbar-left">
+        <h2 class="catalog-filters-title">
+          <i class="fas fa-sliders-h"></i>
+          Filtrar Productos
+        </h2>
+        <span class="catalog-count">{{ filteredProducts().length }} productos</span>
+      </div>
+    </div>
+
+    <div class="catalog-filters">
+      <div class="filter-group">
+        <label for="categoryFilter">Categoría</label>
+        <select id="categoryFilter" class="filter-select" [(ngModel)]="categoryFilter" (change)="filterProducts()">
+          <option value="all">Todas las categorías</option>
+          <option value="sistemas-integrales">Sistemas Integrales</option>
+          <option value="gestion-operacion">Gestión y Operación</option>
+          <option value="finanzas-cotizacion">Finanzas y Cotización</option>
+          <option value="automatizacion-ia">Automatización e IA</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="priceFilter">Precio (COP)</label>
+        <select id="priceFilter" class="filter-select" [(ngModel)]="priceFilter" (change)="filterProducts()">
+          <option value="all">Todos los precios</option>
+          <option value="400000-600000">$400.000 - $600.000</option>
+          <option value="600000-900000">$600.000 - $900.000</option>
+          <option value="900000-1200000">$900.000 - $1.200.000</option>
+          <option value="1200000-1500000">$1.200.000 - $1.500.000</option>
+          <option value="1500000+">Más de $1.500.000</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="ratingFilter">Calificación</label>
+        <select id="ratingFilter" class="filter-select" [(ngModel)]="ratingFilter" (change)="filterProducts()">
+          <option value="all">Todas las calificaciones</option>
+          <option value="5">5 estrellas</option>
+          <option value="4">4+ estrellas</option>
+          <option value="3">3+ estrellas</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label>Rango de precios personalizado (COP)</label>
+        <div class="price-range">
+          <input type="number" [(ngModel)]="minPrice" (input)="filterProducts()" class="price-input" placeholder="Mín" min="0">
+          <span>-</span>
+          <input type="number" [(ngModel)]="maxPrice" (input)="filterProducts()" class="price-input" placeholder="Máx" min="0">
+        </div>
+      </div>
+    </div>
+
+    <div class="catalog-grid">
+      <div class="product-card" *ngFor="let product of filteredProducts()" [class.product-card-subscription]="product.isSubscription">
+        <div class="product-image">
+          <i class="fas fa-{{ getProductIcon(product.category) }}"></i>
+          <span *ngIf="product.badge" class="product-badge">{{ product.badge }}</span>
+          <span *ngIf="product.enPromocion" class="product-promo-ribbon">-{{ product.descuentoPct }}%</span>
+        </div>
+
+        <div class="product-info">
+          <h3>{{ product.name }}</h3>
+          <p>{{ product.description }}</p>
+
+          <div class="product-meta">
+            <div class="product-rating">
+              <i *ngFor="let _ of renderStars(product.rating).full" class="fas fa-star"></i>
+              <i *ngIf="renderStars(product.rating).half" class="fas fa-star-half-alt"></i>
+              <i *ngFor="let _ of renderStars(product.rating).empty" class="far fa-star"></i>
+            </div>
+            <span class="product-category">{{ getCategoryName(product.category) }}</span>
+          </div>
+
+          <div class="product-pricing" *ngIf="product.isSubscription; else singlePrice">
+            <span class="price-original" *ngIf="product.enPromocion">${{ formatPrice(product.precioOriginal) }} COP</span>
+            <span class="price">Implementación: ${{ formatPrice(product.setupFee) }} COP</span>
+            <span class="price-monthly">+ ${{ formatPrice(product.monthlyFee) }} COP/mes</span>
+          </div>
+          <ng-template #singlePrice>
+            <span class="price-original" *ngIf="product.enPromocion">${{ formatPrice(product.precioOriginal) }} COP</span>
+            <span class="price">${{ formatPrice(product.price) }} COP</span>
+          </ng-template>
+
+          <div class="product-actions">
+            <button class="btn btn-outline" (click)="viewProductDetails(product)">Ver Detalles</button>
+            <button class="btn btn-primary" (click)="addToProposal(product)" [class.added]="lastAddedProduct === product.name">
+              <i class="fas" [class.fa-check]="lastAddedProduct === product.name" [class.fa-plus]="lastAddedProduct !== product.name"></i>
+              <span>{{ lastAddedProduct === product.name ? 'Agregado' : 'Incluir en mi propuesta' }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="combos-section" *ngIf="combos().length">
+      <h2 class="catalog-filters-title"><i class="fas fa-boxes"></i> Combos y Paquetes</h2>
+      <div class="combos-grid">
+        <div class="combo-card" *ngFor="let combo of combos()">
+          <div class="combo-card-badge">-{{ combo.descuentoPct }}%</div>
+          <h3>{{ combo.nombre }}</h3>
+          <p class="combo-card-items">{{ combo.productoIds.length }} módulos incluidos</p>
+          <div class="combo-card-prices">
+            <span class="price-original">${{ formatPrice(combo.precioOriginal) }} COP</span>
+            <span class="price">${{ formatPrice(combo.precioCombo) }} COP</span>
+          </div>
+          <button class="btn btn-primary" (click)="addComboToProposal(combo)">
+            <i class="fas" [class.fa-check]="lastAddedProduct === combo.nombre" [class.fa-plus]="lastAddedProduct !== combo.nombre"></i>
+            <span>{{ lastAddedProduct === combo.nombre ? 'Agregado' : 'Agregar combo completo' }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <app-product-details-modal
+    [product]="selectedProduct"
+    [isOpen]="showDetailsModal"
+    (close)="closeDetailsModal()"
+    (addToCart)="onAddToProposalFromModal($event)">
+  </app-product-details-modal>
+</section>
