@@ -60,21 +60,19 @@ export interface CrmNegociosResponse {
 
 @Injectable({ providedIn: 'root' })
 export class CrmService {
-  private readonly baseUrl = environment.crmWebAppUrl;
+  private readonly baseUrl = `${environment.apiUrl}/api`;
 
   constructor(private http: HttpClient) {}
 
   createLead(payload: CrmLeadPayload): Observable<CrmLeadResponse> {
-    const body = JSON.stringify({
-      ...payload,
-      apiKey: environment.crmApiKey
-    });
+    // La apiKey del CRM la agrega el backend; el navegador no la conoce
+    const body = JSON.stringify(payload);
 
     console.log('[CrmService] POST payload:', body);
-    console.log('[CrmService] URL:', this.baseUrl);
+    console.log('[CrmService] URL:', `${this.baseUrl}/leads`);
 
-    return this.http.post(this.baseUrl, body, {
-      headers: { 'Content-Type': 'text/plain' },
+    return this.http.post(`${this.baseUrl}/leads`, body, {
+      headers: { 'Content-Type': 'application/json' },
       responseType: 'text'
     }).pipe(
       tap(res => console.log('[CrmService] Response:', res)),
@@ -110,7 +108,7 @@ export class CrmService {
       });
     }
 
-    return this.http.get<CrmNegociosResponse>(this.baseUrl, { params }).pipe(
+    return this.http.get<CrmNegociosResponse>(`${this.baseUrl}/negocios`, { params }).pipe(
       catchError(err => {
         console.error('[CrmService] Error fetching negocios:', err);
         return throwError(() => ({

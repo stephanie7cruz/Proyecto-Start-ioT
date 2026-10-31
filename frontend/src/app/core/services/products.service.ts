@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
@@ -45,14 +45,12 @@ export interface CatalogoResponse {
 
 @Injectable({ providedIn: 'root' })
 export class ProductsService {
-  private readonly baseUrl = environment.crmWebAppUrl;
+  private readonly baseUrl = `${environment.apiUrl}/api/catalogo`;
 
   constructor(private http: HttpClient) {}
 
   getProductosPublicados(): Observable<CatalogoResponse> {
-    const params = new HttpParams().set('action', 'listarProductosPublicados');
-
-    return this.http.get<CatalogoResponse>(this.baseUrl, { params }).pipe(
+    return this.http.get<CatalogoResponse>(`${this.baseUrl}/servicios`).pipe(
       catchError(err => {
         console.error('[ProductsService] Error fetching catálogo:', err);
         return throwError(() => ({

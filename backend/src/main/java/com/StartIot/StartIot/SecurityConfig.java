@@ -37,7 +37,7 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/usuarios/login","/usuarios/crear","/usuarios/traer","/productos/traer").permitAll()//cualquier persona puede entrar a esa ruta
+                        .requestMatchers("/usuarios/login","/usuarios/crear","/usuarios/traer","/productos/traer","/api/catalogo/**","/api/leads").permitAll()//cualquier persona puede entrar a esa ruta
                         .anyRequest().authenticated())
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS));
