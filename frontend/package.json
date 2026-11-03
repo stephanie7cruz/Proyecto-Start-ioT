@@ -7,7 +7,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "serve:ssr:start-io": "node dist/start-io/server/server.mjs"
+    "serve:ssr:start-io": "node dist/start-io/server/server.mjs",
+    "check:tokens": "node scripts/check-tokens.mjs"
   },
   "private": true,
   "dependencies": {
@@ -30,6 +31,7 @@
     "@angular/build": "^20.0.2",
     "@angular/cli": "^20.0.2",
     "@angular/compiler-cli": "^20.0.0",
+    "@tailwindcss/postcss": "^4.3.4",
     "@types/express": "^5.0.1",
     "@types/jasmine": "~5.1.0",
     "@types/node": "^20.17.19",
@@ -39,6 +41,8 @@
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
+    "postcss": "^8.5.32",
+    "tailwindcss": "^4.3.4",
     "typescript": "~5.8.2"
   }
 }

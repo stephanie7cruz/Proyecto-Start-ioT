@@ -1,0 +1,101 @@
+/*
+ * Capa 1 · Primitivos. Único archivo del front con colores literales.
+ * Fuente: referencia/…/multi_brand_connected_intelligence/DESIGN.md y los code.html de Stitch.
+ * Nadie fuera de /tokens consume estas variables: se usan a través de semantic.css y brands.css.
+ */
+:root {
+  /* Neutros fijos */
+  --p-white: #ffffff;
+  --p-black: #000000;
+
+  /* Navy de la referencia (modo oscuro Start IoT) */
+  --p-navy-1000: #000f21;
+  --p-navy-950: #031427;
+  --p-navy-900: #0b1c30;
+  --p-navy-850: #102034;
+  --p-navy-800: #1b2b3f;
+  --p-navy-750: #26364a;
+
+  /* Texto sobre oscuro (referencia) */
+  --p-ice-100: #d3e4fe;
+  --p-gray-300: #c6c6cd;
+  --p-gray-500: #909097;
+  --p-gray-700: #45464d;
+  --p-periwinkle-300: #bec6e0;
+  --p-periwinkle-900: #283044;
+
+  /* Slate para modo claro */
+  --p-slate-50: #f8fafc;
+  --p-slate-100: #f1f5f9;
+  --p-slate-200: #e2e8f0;
+  --p-slate-300: #cbd5e1;
+  --p-slate-500: #64748b;
+  --p-slate-600: #475569;
+  --p-slate-800: #1e293b;
+  --p-slate-900: #0f172a;
+  --p-slate-950: #020617;
+
+  /* Estados (DESIGN.md › Feedback & Telemetry Status) */
+  --p-green-500: #10b981;
+  --p-green-700: #047857;
+  --p-amber-500: #f59e0b;
+  --p-amber-700: #b45309;
+  --p-red-500: #ef4444;
+  --p-red-700: #b91c1c;
+  --p-sky-400: #38bdf8;
+  --p-sky-700: #0369a1;
+
+  /* Start IoT (paraguas) */
+  --p-siot-magenta-700: #be123c;
+  --p-siot-magenta-600: #cc003c;
+  --p-siot-magenta-500: #e11d48;
+  --p-siot-pink-200: #ffb3b6;
+  --p-siot-cyan-300: #4cd7f6;
+  --p-siot-cyan-700: #0e7490;
+  --p-siot-canvas-light: #ffffff;
+
+  /* Tienda (dropshipping) */
+  --p-shop-lila-400: #c084fc;
+  --p-shop-lila-300: #d8b4fe;
+  --p-shop-lila-200: #e9d5ff;
+  --p-shop-violet-700: #7e22ce;
+  --p-shop-purple-700: #a21caf;
+  --p-shop-fuchsia-500: #f43f5e;
+  --p-shop-fuchsia-700: #be123c;
+  --p-shop-ink-950: #1a0b2e;
+  --p-shop-canvas-dark: #0f0b1a;
+  --p-shop-canvas-light: #fafafc;
+
+  /* Start AI (automatizaciones) */
+  --p-sai-cobalt-600: #2563eb;
+  --p-sai-cobalt-500: #3b82f6;
+  --p-sai-cobalt-300: #93c5fd;
+  --p-sai-cobalt-700: #1d4ed8;
+  --p-sai-cyan-500: #06b6d4;
+  --p-sai-mint-500: #10b981;
+  --p-sai-mint-700: #047857;
+  --p-sai-canvas-dark: #0b1120;
+  --p-sai-canvas-light: #f8fafc;
+
+  /* AgentWallet (fintech) */
+  --p-aw-sky-500: #0ea5e9;
+  --p-aw-sky-400: #38bdf8;
+  --p-aw-sky-300: #7dd3fc;
+  --p-aw-sky-700: #0369a1;
+  --p-aw-teal-600: #0d9488;
+  --p-aw-amber-500: #f59e0b;
+  --p-aw-amber-700: #b45309;
+  --p-aw-canvas-dark: #04151f;
+  --p-aw-canvas-light: #f9fbfc;
+
+  /* DriveFlow (telemetría) */
+  --p-df-blue-500: #3b82f6;
+  --p-df-blue-400: #60a5fa;
+  --p-df-blue-300: #93c5fd;
+  --p-df-blue-700: #1d4ed8;
+  --p-df-slate-600: #475569;
+  --p-df-green-500: #22c55e;
+  --p-df-green-700: #15803d;
+  --p-df-canvas-dark: #020617;
+  --p-df-canvas-light: #f1f5f9;
+}

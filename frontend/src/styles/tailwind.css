@@ -1,0 +1,224 @@
+/*
+ * Punto de entrada del sistema de diseño (Tailwind v4 + tokens).
+ * Fuente: referencia/stitch_start_iot_multi_brand_portal (DESIGN.md + code.html).
+ *
+ * Al portar un code.html de la referencia, traducir sus clases así:
+ *   surface → canvas            surface-container-lowest → sunken     surface-container-low → surface
+ *   surface-container → surface-2  surface-container-high → raised    surface-container-highest → raised-2
+ *   on-surface → fg             on-surface-variant → fg-muted         outline → fg-subtle
+ *   outline-variant → line-strong  secondary-container → brand        on-secondary-container → on-brand
+ *   secondary → brand-text      tertiary → highlight                  primary (avatar) → avatar
+ *   rounded → rounded-xs   rounded-lg → rounded-sm   rounded-xl → rounded-md   rounded-full (tarjetas) → rounded-lg
+ *   sombras rgba(...) → shadow-elev-1/2/3 · shadow-glow · shadow-glow-strong · shadow-bar
+ * Nunca hex ni rgba en plantillas: `npm run check:tokens` lo verifica.
+ */
+@import 'tailwindcss' source(none);
+
+@import './tokens/primitives.css';
+@import './tokens/semantic.css';
+@import './tokens/brands.css';
+
+/* Solo el código nuevo genera utilidades. Las páginas originales de Start AI usan su SCSS. */
+@source '../app';
+@source '../index.html';
+@source not '../app/features/home';
+@source not '../app/features/products';
+@source not '../app/features/billing';
+@source not '../app/shared/components';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  /* Sin la paleta por defecto de Tailwind: solo tokens. */
+  --color-*: initial;
+  --color-white: var(--p-white);
+  --color-black: var(--p-black);
+
+  --color-canvas: var(--sys-bg-canvas);
+  --color-surface: var(--sys-bg-surface);
+  --color-surface-2: var(--sys-bg-surface-2);
+  --color-raised: var(--sys-bg-raised);
+  --color-raised-2: var(--sys-bg-raised-2);
+  --color-sunken: var(--sys-bg-sunken);
+  --color-scrim: var(--sys-scrim);
+
+  --color-fg: var(--sys-text-primary);
+  --color-fg-muted: var(--sys-text-muted);
+  --color-fg-subtle: var(--sys-text-subtle);
+  --color-fg-inverse: var(--sys-text-inverse);
+  --color-line: var(--sys-border-subtle);
+  --color-line-strong: var(--sys-border-strong);
+  --color-avatar: var(--sys-avatar-bg);
+  --color-on-avatar: var(--sys-avatar-fg);
+
+  --color-brand: var(--brand-primary);
+  --color-brand-hover: var(--brand-primary-hover);
+  --color-brand-soft: var(--brand-primary-soft);
+  --color-brand-text: var(--brand-text);
+  --color-brand-2: var(--brand-secondary);
+  --color-on-brand: var(--brand-on-primary);
+  --color-highlight: var(--brand-highlight);
+  --color-highlight-soft: var(--brand-highlight-soft);
+  --color-focus: var(--brand-focus-ring);
+
+  --color-success: var(--sys-status-success);
+  --color-warning: var(--sys-status-warning);
+  --color-danger: var(--sys-status-danger);
+  --color-info: var(--sys-status-info);
+
+  --shadow-*: initial;
+  --shadow-elev-1: var(--elev-1);
+  --shadow-elev-2: var(--elev-2);
+  --shadow-elev-3: var(--elev-3);
+  --shadow-bar: var(--elev-bar);
+  --shadow-glow: var(--brand-glow);
+  --shadow-glow-strong: var(--brand-glow-strong);
+}
+
+@theme {
+  --font-sans: 'Roboto', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'Roboto Mono', 'Segoe UI Mono', 'SFMono-Regular', Consolas, Menlo, monospace;
+
+  /* Escala tipográfica (DESIGN.md › typography) */
+  --text-*: initial;
+  --text-display: 2.5rem;
+  --text-display--line-height: 3rem;
+  --text-display--font-weight: 700;
+  --text-headline-xl: 2rem;
+  --text-headline-xl--line-height: 2.5rem;
+  --text-headline-xl--font-weight: 700;
+  --text-headline-xl-mobile: 1.625rem;
+  --text-headline-xl-mobile--line-height: 2rem;
+  --text-headline-xl-mobile--font-weight: 700;
+  --text-headline-lg: 1.5rem;
+  --text-headline-lg--line-height: 2rem;
+  --text-headline-lg--font-weight: 700;
+  --text-headline-md: 1.25rem;
+  --text-headline-md--line-height: 1.75rem;
+  --text-headline-md--font-weight: 600;
+  --text-title-lg: 1.125rem;
+  --text-title-lg--line-height: 1.5rem;
+  --text-title-lg--font-weight: 600;
+  --text-title-md: 1rem;
+  --text-title-md--line-height: 1.375rem;
+  --text-title-md--font-weight: 600;
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.5rem;
+  --text-body-md: 0.875rem;
+  --text-body-md--line-height: 1.25rem;
+  --text-body-sm: 0.75rem;
+  --text-body-sm--line-height: 1rem;
+  --text-label-md: 0.75rem;
+  --text-label-md--line-height: 1rem;
+  --text-label-md--font-weight: 500;
+  --text-label-sm: 0.6875rem;
+  --text-label-sm--line-height: 0.875rem;
+  --text-label-sm--font-weight: 500;
+  --text-label-sm--letter-spacing: 0.05em;
+  --text-micro: 0.625rem;
+  --text-micro--line-height: 0.75rem;
+  --text-mono-metric: 1.375rem;
+  --text-mono-metric--line-height: 1.625rem;
+  --text-mono-metric--font-weight: 700;
+
+  /* Espaciado (8 pt, subgrilla de 4) */
+  --spacing-space-xs: 0.25rem;
+  --spacing-space-sm: 0.5rem;
+  --spacing-space-md: 1rem;
+  --spacing-space-lg: 1.5rem;
+  --spacing-space-xl: 2rem;
+  --spacing-space-2xl: 3rem;
+  --spacing-space-3xl: 6rem;
+  --spacing-gutter: 1rem;
+  --spacing-margin: 1.5rem;
+  --spacing-touch: 2.75rem;
+
+  /* Radios (DESIGN.md › Shapes · Soft Tactical) */
+  --radius-*: initial;
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --animate-flash: flash 0.8s steps(2, start) infinite;
+  @keyframes flash {
+    to {
+      visibility: hidden;
+    }
+  }
+}
+
+/* Contenedor de página: 1440 px máx., márgenes por breakpoint (DESIGN.md › Layout). */
+@utility page-container {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 2rem;
+  }
+}
+
+/* Números tabulares para precios, métricas y telemetría. */
+@utility tnum {
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Micro-etiqueta en mayúsculas (label-sm del DESIGN.md). */
+@utility eyebrow {
+  font-size: var(--text-label-sm);
+  line-height: var(--text-label-sm--line-height);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Material Symbols relleno. */
+@utility icon-filled {
+  font-variation-settings: 'FILL' 1;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 8rem;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-body-md text-fg antialiased;
+    min-height: 100dvh;
+  }
+
+  ::selection {
+    background: var(--brand-primary);
+    color: var(--brand-on-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .material-symbols-outlined {
+    font-size: 1.25rem;
+    line-height: 1;
+    user-select: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

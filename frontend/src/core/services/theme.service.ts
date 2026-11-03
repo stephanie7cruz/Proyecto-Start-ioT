@@ -1,47 +1,47 @@
-import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 
-@Injectable({
-  providedIn: 'root'
-})
+/**
+ * Modo claro/oscuro. El oscuro es el predeterminado del sistema de diseño.
+ * Mantiene sincronizadas dos clases: `html.dark` (tokens + Tailwind) y `body.dark-theme`
+ * (variables de las páginas originales de Start AI).
+ */
+@Injectable({ providedIn: 'root' })
 export class ThemeService {
-  private darkModeKey = 'dark-theme';
+  private readonly doc = inject(DOCUMENT);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly storageKey = 'dark-theme';
 
-  constructor(@Inject(PLATFORM_ID) private platformId: Object) {
-    this.loadTheme();
+  readonly dark = signal(true);
+
+  constructor() {
+    if (this.isBrowser) {
+      let stored: string | null = null;
+      try {
+        stored = localStorage.getItem(this.storageKey);
+      } catch {}
+      this.dark.set(stored !== 'false');
+    }
+    this.apply();
   }
 
   toggleTheme(): void {
-  if (isPlatformBrowser(this.platformId)) {
-    document.body.classList.add('theme-transition');
-    setTimeout(() => {
-      document.body.classList.toggle('dark-theme');
-      const isDark = document.body.classList.contains('dark-theme');
-      localStorage.setItem(this.darkModeKey, String(isDark));
-
-      setTimeout(() => {
-        document.body.classList.remove('theme-transition');
-      }, 300);
-    });
-  }
-}
-
-
-  loadTheme(): void {
-    if (isPlatformBrowser(this.platformId)) {
-      const isDark = localStorage.getItem(this.darkModeKey) === 'true';
-      if (isDark) {
-        document.body.classList.add('dark-theme');
-      } else {
-        document.body.classList.remove('dark-theme');
-      }
+    this.dark.update((d) => !d);
+    this.apply();
+    if (this.isBrowser) {
+      try {
+        localStorage.setItem(this.storageKey, String(this.dark()));
+      } catch {}
     }
   }
 
   isDarkTheme(): boolean {
-    if (isPlatformBrowser(this.platformId)) {
-      return document.body.classList.contains('dark-theme');
-    }
-    return false;
+    return this.dark();
+  }
+
+  private apply(): void {
+    const dark = this.dark();
+    this.doc.documentElement.classList.toggle('dark', dark);
+    this.doc.body?.classList.toggle('dark-theme', dark);
   }
 }

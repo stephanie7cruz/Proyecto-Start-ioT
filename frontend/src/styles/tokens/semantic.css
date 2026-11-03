@@ -1,0 +1,79 @@
+/*
+ * Capa 2 · Semánticos del sistema (DESIGN.md › Semantic Color Tiers, Elevation, Shapes).
+ * Las superficies se derivan del canvas de la marca activa (brands.css define --sys-bg-canvas),
+ * así las 5 marcas comparten la misma escala de profundidad y solo cambia el tinte.
+ */
+
+/* ── Claro ─────────────────────────────────────────────────────────── */
+:root,
+[data-brand] {
+  --sys-bg-surface: var(--p-white);
+  --sys-bg-surface-2: color-mix(in srgb, var(--sys-bg-canvas), var(--p-black) 3%);
+  --sys-bg-raised: var(--p-white);
+  --sys-bg-raised-2: color-mix(in srgb, var(--sys-bg-canvas), var(--p-black) 6%);
+  --sys-bg-sunken: color-mix(in srgb, var(--sys-bg-canvas), var(--p-black) 4%);
+
+  --sys-text-primary: var(--p-slate-900);
+  --sys-text-muted: var(--p-slate-600);
+  --sys-text-subtle: var(--p-slate-500);
+  --sys-text-inverse: var(--p-white);
+
+  --sys-border-subtle: color-mix(in srgb, var(--p-black) 8%, transparent);
+  --sys-border-strong: var(--p-slate-300);
+
+  --sys-status-success: var(--p-green-700);
+  --sys-status-warning: var(--p-amber-700);
+  --sys-status-danger: var(--p-red-700);
+  --sys-status-info: var(--p-sky-700);
+
+  --sys-avatar-bg: var(--p-slate-200);
+  --sys-avatar-fg: var(--p-slate-800);
+
+  --sys-scrim: color-mix(in srgb, var(--p-slate-950) 55%, transparent);
+
+  /* Elevación: tono + hairline, sombras ligeras */
+  --elev-1: 0 1px 3px color-mix(in srgb, var(--p-black) 8%, transparent);
+  --elev-2: 0 4px 12px color-mix(in srgb, var(--p-black) 12%, transparent), 0 0 0 1px var(--brand-primary);
+  --elev-3: 0 12px 32px color-mix(in srgb, var(--p-black) 20%, transparent);
+  --elev-bar: 0 1px 8px color-mix(in srgb, var(--p-black) 6%, transparent);
+
+  --motion-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --motion-normal: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  color-scheme: light;
+}
+
+/* ── Oscuro (lienzo principal del sistema) ────────────────────────── */
+:root.dark,
+.dark [data-brand] {
+  --sys-bg-surface: color-mix(in srgb, var(--sys-bg-canvas), var(--p-white) 4%);
+  --sys-bg-surface-2: color-mix(in srgb, var(--sys-bg-canvas), var(--p-white) 6%);
+  --sys-bg-raised: color-mix(in srgb, var(--sys-bg-canvas), var(--p-white) 10%);
+  --sys-bg-raised-2: color-mix(in srgb, var(--sys-bg-canvas), var(--p-white) 14%);
+  --sys-bg-sunken: color-mix(in srgb, var(--sys-bg-canvas), var(--p-black) 30%);
+
+  --sys-text-primary: var(--p-ice-100);
+  --sys-text-muted: var(--p-gray-300);
+  --sys-text-subtle: var(--p-gray-500);
+  --sys-text-inverse: var(--p-navy-950);
+
+  --sys-border-subtle: color-mix(in srgb, var(--p-white) 8%, transparent);
+  --sys-border-strong: var(--p-gray-700);
+
+  --sys-status-success: var(--p-green-500);
+  --sys-status-warning: var(--p-amber-500);
+  --sys-status-danger: var(--p-red-500);
+  --sys-status-info: var(--p-sky-400);
+
+  --sys-avatar-bg: var(--p-periwinkle-300);
+  --sys-avatar-fg: var(--p-periwinkle-900);
+
+  --sys-scrim: color-mix(in srgb, var(--p-black) 65%, transparent);
+
+  --elev-1: 0 1px 3px color-mix(in srgb, var(--p-black) 20%, transparent);
+  --elev-2: 0 4px 12px color-mix(in srgb, var(--p-black) 35%, transparent), 0 0 0 1px var(--brand-primary);
+  --elev-3: 0 12px 32px color-mix(in srgb, var(--p-black) 65%, transparent);
+  --elev-bar: 0 1px 8px color-mix(in srgb, var(--p-black) 35%, transparent);
+
+  color-scheme: dark;
+}

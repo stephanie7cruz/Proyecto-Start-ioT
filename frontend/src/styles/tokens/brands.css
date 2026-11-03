@@ -1,0 +1,113 @@
+/*
+ * Capa 3 · Marcas (DESIGN.md › Multi-Brand Identity Schemes).
+ * BrandService pone data-brand en <html> según la ruta. Cualquier contenedor puede fijar otra marca
+ * (p. ej. las tarjetas del ecosistema o la vitrina /kit).
+ *
+ * Cada marca define solo: canvas, primary, on-primary, text (acento legible sobre el canvas),
+ * secondary y highlight. Hover, glow y focus-ring se derivan aquí abajo, iguales para todas.
+ */
+
+/* ── Derivados comunes ─────────────────────────────────────────────── */
+:root,
+[data-brand] {
+  --brand-primary-hover: color-mix(in srgb, var(--brand-primary), var(--p-black) 12%);
+  --brand-primary-soft: color-mix(in srgb, var(--brand-primary) 12%, transparent);
+  --brand-highlight-soft: color-mix(in srgb, var(--brand-highlight) 14%, transparent);
+  --brand-glow: 0 0 16px color-mix(in srgb, var(--brand-primary) 15%, transparent);
+  --brand-glow-strong: 0 0 24px color-mix(in srgb, var(--brand-primary) 40%, transparent);
+  --brand-focus-ring: color-mix(in srgb, var(--brand-primary) 55%, transparent);
+}
+
+:root.dark,
+.dark [data-brand] {
+  --brand-primary-hover: color-mix(in srgb, var(--brand-primary), var(--p-white) 14%);
+  --brand-primary-soft: color-mix(in srgb, var(--brand-primary) 18%, transparent);
+}
+
+/* ── Start IoT · paraguas (también el valor por defecto) ──────────── */
+:root,
+[data-brand='startiot'] {
+  --sys-bg-canvas: var(--p-siot-canvas-light);
+  --brand-primary: var(--p-siot-magenta-600);
+  --brand-on-primary: var(--p-white);
+  --brand-text: var(--p-siot-magenta-700);
+  --brand-secondary: var(--p-slate-800);
+  --brand-highlight: var(--p-siot-cyan-700);
+}
+:root.dark,
+.dark[data-brand='startiot'],
+.dark [data-brand='startiot'] {
+  --sys-bg-canvas: var(--p-navy-950);
+  --brand-text: var(--p-siot-pink-200);
+  --brand-highlight: var(--p-siot-cyan-300);
+}
+
+/* ── Tienda · dropshipping ─────────────────────────────────────────── */
+[data-brand='tienda'] {
+  --sys-bg-canvas: var(--p-shop-canvas-light);
+  --brand-primary: var(--p-shop-purple-700);
+  --brand-on-primary: var(--p-white);
+  --brand-text: var(--p-shop-violet-700);
+  --brand-secondary: var(--p-shop-lila-400);
+  --brand-highlight: var(--p-shop-fuchsia-700);
+}
+.dark[data-brand='tienda'],
+.dark [data-brand='tienda'] {
+  --sys-bg-canvas: var(--p-shop-canvas-dark);
+  --brand-primary: var(--p-shop-lila-400);
+  --brand-on-primary: var(--p-shop-ink-950);
+  --brand-text: var(--p-shop-lila-200);
+  --brand-secondary: var(--p-shop-purple-700);
+  --brand-highlight: var(--p-shop-fuchsia-500);
+}
+
+/* ── Start AI · automatizaciones ───────────────────────────────────── */
+[data-brand='start-ai'] {
+  --sys-bg-canvas: var(--p-sai-canvas-light);
+  --brand-primary: var(--p-sai-cobalt-600);
+  --brand-on-primary: var(--p-white);
+  --brand-text: var(--p-sai-cobalt-700);
+  --brand-secondary: var(--p-sai-cyan-500);
+  --brand-highlight: var(--p-sai-mint-700);
+}
+.dark[data-brand='start-ai'],
+.dark [data-brand='start-ai'] {
+  --sys-bg-canvas: var(--p-sai-canvas-dark);
+  --brand-text: var(--p-sai-cobalt-300);
+  --brand-highlight: var(--p-sai-mint-500);
+}
+
+/* ── AgentWallet · fintech ─────────────────────────────────────────── */
+[data-brand='agentwallet'] {
+  --sys-bg-canvas: var(--p-aw-canvas-light);
+  --brand-primary: var(--p-aw-sky-700);
+  --brand-on-primary: var(--p-white);
+  --brand-text: var(--p-aw-sky-700);
+  --brand-secondary: var(--p-aw-teal-600);
+  --brand-highlight: var(--p-aw-amber-700);
+}
+.dark[data-brand='agentwallet'],
+.dark [data-brand='agentwallet'] {
+  --sys-bg-canvas: var(--p-aw-canvas-dark);
+  --brand-primary: var(--p-aw-sky-500);
+  --brand-on-primary: var(--p-aw-canvas-dark);
+  --brand-text: var(--p-aw-sky-300);
+  --brand-highlight: var(--p-aw-amber-500);
+}
+
+/* ── DriveFlow · telemetría ────────────────────────────────────────── */
+[data-brand='driveflow'] {
+  --sys-bg-canvas: var(--p-df-canvas-light);
+  --brand-primary: var(--p-df-blue-700);
+  --brand-on-primary: var(--p-white);
+  --brand-text: var(--p-df-blue-700);
+  --brand-secondary: var(--p-df-slate-600);
+  --brand-highlight: var(--p-df-green-700);
+}
+.dark[data-brand='driveflow'],
+.dark [data-brand='driveflow'] {
+  --sys-bg-canvas: var(--p-df-canvas-dark);
+  --brand-primary: var(--p-df-blue-500);
+  --brand-text: var(--p-df-blue-300);
+  --brand-highlight: var(--p-df-green-500);
+}

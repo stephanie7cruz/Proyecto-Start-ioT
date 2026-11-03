@@ -1,15 +1,17 @@
-import { Component } from '@angular/core';
-import { HeaderComponent } from './shared/components/header/header';
-import { Footer } from './shared/components/footer/footer';
-import { RouterOutlet } from "@angular/router";
+import { Component, inject } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { ThemeService } from '../core/services/theme.service';
+import { BrandService } from './core/brand/brand.service';
 
 @Component({
   selector: 'app-root',
-  standalone: true,
-  imports: [HeaderComponent, Footer, RouterOutlet],
+  imports: [RouterOutlet],
   templateUrl: './app.html',
-  styleUrl: './app.scss'
 })
 export class App {
-  protected title = 'portafolio';
+  constructor() {
+    // Se crean antes de la primera navegación: marca en <html data-brand> y modo claro/oscuro.
+    inject(BrandService);
+    inject(ThemeService);
+  }
 }
