@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" class="dark" data-brand="startiot">
+<html lang="es" data-brand="startiot">
 <head>
   <meta charset="utf-8">
   <title>Start IoT</title>
@@ -16,11 +16,11 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
   <script>
-    // Aplica el modo guardado antes del primer pintado (el oscuro es el predeterminado).
+    // Aplica el modo oscuro guardado antes del primer pintado (el claro es el predeterminado).
     (function () {
       try {
-        if (localStorage.getItem('dark-theme') === 'false') {
-          document.documentElement.classList.remove('dark');
+        if (localStorage.getItem('dark-theme') === 'true') {
+          document.documentElement.classList.add('dark');
         }
       } catch (e) {}
     })();

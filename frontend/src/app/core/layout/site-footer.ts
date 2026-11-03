@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ThemeService } from '../../../core/services/theme.service';
 import { BrandService } from '../brand/brand.service';
-import { UiLogo, UiStatusPill } from '../../shared/ui';
+import { UiButton, UiIcon, UiLogo, UiStatusPill } from '../../shared/ui';
 
 /**
  * Footer de 5 columnas (referencia › page_01): marca (2 col.) + 3 columnas de enlaces,
@@ -10,7 +11,7 @@ import { UiLogo, UiStatusPill } from '../../shared/ui';
 @Component({
   selector: 'app-site-footer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, UiLogo, UiStatusPill],
+  imports: [RouterLink, UiButton, UiIcon, UiLogo, UiStatusPill],
   template: `
     @let cfg = brand.config();
     <div class="page-container py-space-2xl">
@@ -60,13 +61,20 @@ import { UiLogo, UiStatusPill } from '../../shared/ui';
               </ui-status-pill>
             </li>
           }
+          <li>
+            <button uiButton variant="ghost" size="sm" type="button" (click)="theme.toggleTheme()">
+              <ui-icon [name]="theme.dark() ? 'light_mode' : 'dark_mode'" [size]="16" />
+              {{ theme.dark() ? 'Modo claro' : 'Modo oscuro' }}
+            </button>
+          </li>
         </ul>
       </div>
     </div>
   `,
-  host: { class: 'block border-t border-line bg-sunken shadow-bar' },
+  host: { class: 'block border-t border-line bg-sunken' },
 })
 export class SiteFooter {
   protected readonly brand = inject(BrandService);
+  protected readonly theme = inject(ThemeService);
   protected readonly year = new Date().getFullYear();
 }

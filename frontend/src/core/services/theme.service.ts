@@ -2,7 +2,7 @@ import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 
 /**
- * Modo claro/oscuro. El oscuro es el predeterminado del sistema de diseño.
+ * Modo claro/oscuro. El claro (fondo blanco) es el predeterminado.
  * Mantiene sincronizadas dos clases: `html.dark` (tokens + Tailwind) y `body.dark-theme`
  * (variables de las páginas originales de Start AI).
  */
@@ -12,7 +12,7 @@ export class ThemeService {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly storageKey = 'dark-theme';
 
-  readonly dark = signal(true);
+  readonly dark = signal(false);
 
   constructor() {
     if (this.isBrowser) {
@@ -20,7 +20,7 @@ export class ThemeService {
       try {
         stored = localStorage.getItem(this.storageKey);
       } catch {}
-      this.dark.set(stored !== 'false');
+      this.dark.set(stored === 'true');
     }
     this.apply();
   }

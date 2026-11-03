@@ -15,15 +15,9 @@ export class CheckoutProgress {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, UiButton, UiIcon, UiLogo, UiStatusPill],
   template: `
-    <div class="border-b border-line bg-sunken">
-      <div class="page-container flex h-9 items-center justify-between gap-space-md">
-        <ui-status-pill tone="success" icon="lock">Conexión cifrada</ui-status-pill>
-        <ui-status-pill class="hidden sm:inline-flex" tone="highlight" icon="verified_user">Compra protegida</ui-status-pill>
-      </div>
-    </div>
-    <div class="page-container flex h-16 items-center gap-space-lg lg:h-20">
+    <div class="page-container flex h-16 items-center gap-space-lg">
       <a routerLink="/" class="shrink-0 rounded-md" aria-label="Start IoT, inicio"><ui-logo [showTagline]="false" /></a>
-      <span class="eyebrow hidden text-fg-subtle xl:inline">Checkout seguro</span>
+      <ui-status-pill class="hidden xl:inline-flex" tone="success" icon="lock">Checkout seguro</ui-status-pill>
 
       <ol class="mx-auto hidden items-center gap-space-sm md:flex" aria-label="Pasos de la compra">
         @for (nombre of progress.pasos; track nombre; let i = $index, last = $last) {
@@ -59,7 +53,7 @@ export class CheckoutProgress {
       </a>
     </div>
   `,
-  host: { class: 'sticky top-0 z-50 block border-b border-line bg-canvas/90 shadow-bar backdrop-blur-xl' },
+  host: { class: 'sticky top-0 z-50 block border-b border-line bg-canvas/95 backdrop-blur-xl' },
 })
 export class CheckoutHeader {
   protected readonly progress = inject(CheckoutProgress);

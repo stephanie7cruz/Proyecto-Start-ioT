@@ -32,8 +32,6 @@ export interface BrandConfig {
   inicio: string;
   /** portal: header completo con buscador y carrito · subsite: producto del ecosistema con su propia nav. */
   tipo: 'portal' | 'subsite';
-  volver?: NavItem;
-  estado: { label: string; tone: Tone; pulse?: boolean };
   nav: NavItem[];
   cta: NavItem;
   /** Acceso con contador en el header. `fuente` indica de dónde sale el número. */
@@ -64,7 +62,6 @@ const SOPORTE_LINKS: NavItem[] = [
 ];
 
 const PORTAL_NAV: NavItem[] = [
-  { label: 'Inicio', link: '/', exact: true },
   { label: 'Tienda', link: '/tienda' },
   { label: 'Servicios', link: '/servicios' },
   { label: 'Soluciones', link: '/soluciones' },
@@ -80,7 +77,6 @@ const STARTIOT: BrandConfig = {
   tagline: 'Precision Telemetry',
   inicio: '/',
   tipo: 'portal',
-  estado: { label: 'Envíos a toda Colombia', tone: 'highlight', pulse: true },
   nav: PORTAL_NAV,
   cta: { label: 'Armar mi kit', link: '/personaliza', icon: 'tune' },
   bolsa: { label: 'Carrito de compras', link: '/carrito', icon: 'shopping_bag', fuente: 'carrito' },
@@ -127,8 +123,6 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
     tagline: 'Intelligence & Automation',
     inicio: '/servicios',
     tipo: 'subsite',
-    volver: { label: 'Volver al ecosistema Start IoT', link: '/' },
-    estado: { label: 'Agentes en línea', tone: 'success', pulse: true },
     nav: [
       { label: 'Servicios', link: '/servicios', exact: true },
       { label: 'Catálogo de soluciones', link: '/products' },
@@ -164,8 +158,6 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
     tagline: 'Fintech & Ledgers',
     inicio: '/soluciones/agentwallet',
     tipo: 'subsite',
-    volver: { label: 'Volver al ecosistema Start IoT', link: '/' },
-    estado: { label: 'Disponible · Web App', tone: 'success', pulse: true },
     nav: [
       { label: 'Características', link: '/soluciones/agentwallet', fragment: 'caracteristicas' },
       { label: 'Cómo funciona', link: '/soluciones/agentwallet', fragment: 'como-funciona' },
@@ -202,8 +194,6 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
     tagline: 'Movilidad conectada',
     inicio: '/soluciones/driveflow',
     tipo: 'subsite',
-    volver: { label: 'Volver a soluciones digitales', link: '/soluciones' },
-    estado: { label: 'Beta privada', tone: 'warning', pulse: true },
     nav: [
       { label: 'Experiencia móvil', link: '/soluciones/driveflow', fragment: 'experiencia' },
       { label: 'Para empresas', link: '/soluciones/driveflow', fragment: 'empresas' },
@@ -232,10 +222,10 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
 };
 
 /** Orden del selector del ecosistema (barra superior). */
-export const ECOSISTEMA: { id: BrandId; label: string; link: string }[] = [
-  { id: 'startiot', label: 'Start IoT', link: '/' },
-  { id: 'tienda', label: 'Tienda', link: '/tienda' },
-  { id: 'start-ai', label: 'Start AI', link: '/servicios' },
-  { id: 'agentwallet', label: 'AgentWallet', link: '/soluciones/agentwallet' },
-  { id: 'driveflow', label: 'DriveFlow', link: '/soluciones/driveflow' },
+export const ECOSISTEMA: { id: BrandId; label: string; link: string; descripcion: string }[] = [
+  { id: 'startiot', label: 'Start IoT', link: '/', descripcion: 'Inicio del ecosistema' },
+  { id: 'tienda', label: 'Tienda', link: '/tienda', descripcion: 'GPS, cámaras, accesos y sensores' },
+  { id: 'start-ai', label: 'Start AI', link: '/servicios', descripcion: 'Automatización e inteligencia artificial' },
+  { id: 'agentwallet', label: 'AgentWallet', link: '/soluciones/agentwallet', descripcion: 'Finanzas personales y de negocio' },
+  { id: 'driveflow', label: 'DriveFlow', link: '/soluciones/driveflow', descripcion: 'Movilidad y flotas · beta' },
 ];

@@ -28,9 +28,9 @@
 :root,
 [data-brand='startiot'] {
   --sys-bg-canvas: var(--p-siot-canvas-light);
-  --brand-primary: var(--p-siot-magenta-600);
+  --brand-primary: var(--p-siot-navy-700);
   --brand-on-primary: var(--p-white);
-  --brand-text: var(--p-siot-magenta-700);
+  --brand-text: var(--p-siot-navy-700);
   --brand-secondary: var(--p-slate-800);
   --brand-highlight: var(--p-siot-cyan-700);
 }
@@ -38,18 +38,19 @@
 .dark[data-brand='startiot'],
 .dark [data-brand='startiot'] {
   --sys-bg-canvas: var(--p-navy-950);
-  --brand-text: var(--p-siot-pink-200);
+  --brand-primary: var(--p-siot-navy-400);
+  --brand-text: var(--p-siot-navy-200);
   --brand-highlight: var(--p-siot-cyan-300);
 }
 
 /* ── Tienda · dropshipping ─────────────────────────────────────────── */
 [data-brand='tienda'] {
   --sys-bg-canvas: var(--p-shop-canvas-light);
-  --brand-primary: var(--p-shop-purple-700);
+  --brand-primary: var(--p-shop-violet-700);
   --brand-on-primary: var(--p-white);
-  --brand-text: var(--p-shop-violet-700);
+  --brand-text: var(--p-shop-purple-800);
   --brand-secondary: var(--p-shop-lila-400);
-  --brand-highlight: var(--p-shop-fuchsia-700);
+  --brand-highlight: var(--p-siot-cyan-700);
 }
 .dark[data-brand='tienda'],
 .dark [data-brand='tienda'] {
@@ -58,7 +59,7 @@
   --brand-on-primary: var(--p-shop-ink-950);
   --brand-text: var(--p-shop-lila-200);
   --brand-secondary: var(--p-shop-purple-700);
-  --brand-highlight: var(--p-shop-fuchsia-500);
+  --brand-highlight: var(--p-siot-cyan-300);
 }
 
 /* ── Start AI · automatizaciones ───────────────────────────────────── */

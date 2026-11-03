@@ -45,11 +45,11 @@
   --p-sky-400: #38bdf8;
   --p-sky-700: #0369a1;
 
-  /* Start IoT (paraguas) */
-  --p-siot-magenta-700: #be123c;
-  --p-siot-magenta-600: #cc003c;
-  --p-siot-magenta-500: #e11d48;
-  --p-siot-pink-200: #ffb3b6;
+  /* Start IoT (paraguas): navy del legacy (nav.css) + cian de señal */
+  --p-siot-navy-800: #1f3360;
+  --p-siot-navy-700: #284170;
+  --p-siot-navy-400: #5b7cc4;
+  --p-siot-navy-200: #b8c8ec;
   --p-siot-cyan-300: #4cd7f6;
   --p-siot-cyan-700: #0e7490;
   --p-siot-canvas-light: #ffffff;
@@ -59,9 +59,8 @@
   --p-shop-lila-300: #d8b4fe;
   --p-shop-lila-200: #e9d5ff;
   --p-shop-violet-700: #7e22ce;
+  --p-shop-purple-800: #5f1782;
   --p-shop-purple-700: #a21caf;
-  --p-shop-fuchsia-500: #f43f5e;
-  --p-shop-fuchsia-700: #be123c;
   --p-shop-ink-950: #1a0b2e;
   --p-shop-canvas-dark: #0f0b1a;
   --p-shop-canvas-light: #fafafc;

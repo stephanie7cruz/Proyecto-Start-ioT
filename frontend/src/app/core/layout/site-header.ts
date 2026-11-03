@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { NavigationStart, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
+import { ThemeService } from '../../../core/services/theme.service';
 import { ProposalService } from '../services/proposal.service';
 import { BrandService } from '../brand/brand.service';
 import { ECOSISTEMA } from '../brand/brands';
 import { CartService } from '../cart/cart.service';
-import { EcosystemBar } from './ecosystem-bar';
+import { EcosystemMenu } from './ecosystem-menu';
 import {
   UiAvatar,
   UiButton,
@@ -16,13 +17,12 @@ import {
   UiIconButton,
   UiInput,
   UiLogo,
-  UiSegmented,
 } from '../../shared/ui';
 
 /**
- * Header del portal y de los sub-sitios (referencia › page_01, 09, 10, 16).
- * Escritorio: logo · nav segmentada · buscador (Ctrl K) · bolsa · CTA · cuenta.
- * Menos de 1024 px: la nav, el buscador y el CTA pasan a un drawer.
+ * Header único del portal y de los sub-sitios: una sola fila.
+ * Escritorio: logo · Ecosistema ▾ · nav · buscador · bolsa · CTA · cuenta.
+ * Menos de 1024 px: hamburguesa + logo + bolsa + cuenta; nav, buscador, ecosistema y CTA van al drawer.
  */
 @Component({
   selector: 'app-site-header',
@@ -30,7 +30,7 @@ import {
   imports: [
     RouterLink,
     RouterLinkActive,
-    EcosystemBar,
+    EcosystemMenu,
     UiAvatar,
     UiButton,
     UiCount,
@@ -40,14 +40,11 @@ import {
     UiIconButton,
     UiInput,
     UiLogo,
-    UiSegmented,
   ],
   template: `
     @let cfg = brand.config();
-    <header class="sticky top-0 z-50 border-b border-line bg-canvas/90 shadow-bar backdrop-blur-xl">
-      <app-ecosystem-bar />
-
-      <div class="page-container flex h-16 items-center gap-space-sm lg:h-20 lg:gap-space-lg">
+    <header class="sticky top-0 z-50 border-b border-line bg-canvas/95 backdrop-blur-xl">
+      <div class="page-container flex h-16 items-center gap-space-sm lg:gap-space-md">
         <button
           uiIconButton
           variant="ghost"
@@ -61,15 +58,34 @@ import {
         </button>
 
         <a [routerLink]="cfg.inicio" class="shrink-0 rounded-md" [attr.aria-label]="cfg.nombre + ', inicio'">
-          <ui-logo />
+          <ui-logo [showTagline]="false" />
         </a>
 
-        <ui-segmented class="hidden lg:block" [items]="cfg.nav" label="Principal" />
+        <app-ecosystem-menu class="hidden lg:block" />
+        <span class="hidden h-6 w-px bg-line-strong lg:block" aria-hidden="true"></span>
+
+        <nav aria-label="Principal" class="hidden h-full lg:block">
+          <ul class="flex h-full items-center">
+            @for (item of cfg.nav; track item.label) {
+              <li class="h-full">
+                <a
+                  [routerLink]="item.link"
+                  [fragment]="item.fragment"
+                  routerLinkActive="font-semibold text-fg after:bg-brand"
+                  [routerLinkActiveOptions]="{ exact: !!item.exact || !!item.fragment }"
+                  ariaCurrentWhenActive="page"
+                  class="relative inline-flex h-full items-center px-space-sm text-label-md font-medium whitespace-nowrap text-fg-muted transition-colors after:absolute after:inset-x-space-sm after:bottom-0 after:h-0.5 after:rounded-full hover:text-fg xl:px-space-md xl:after:inset-x-space-md"
+                  >{{ item.label }}</a
+                >
+              </li>
+            }
+          </ul>
+        </nav>
 
         <div class="flex-1" aria-hidden="true"></div>
 
         @if (cfg.buscador) {
-          <form role="search" class="hidden w-full max-w-xs md:block xl:max-w-sm" (submit)="buscar($event, q.value)">
+          <form role="search" class="hidden w-full max-w-64 xl:block 2xl:max-w-xs" (submit)="buscar($event, q.value)">
             <ui-field icon="search" kbd="Ctrl K">
               <input
                 #q
@@ -78,16 +94,27 @@ import {
                 withKbd
                 type="search"
                 name="q"
+                class="h-10"
                 [placeholder]="cfg.buscador"
                 aria-label="Buscar en la tienda"
               />
             </ui-field>
           </form>
+          <button
+            uiIconButton
+            variant="ghost"
+            type="button"
+            class="hidden md:inline-flex xl:hidden"
+            aria-label="Buscar"
+            (click)="menu.set(true)"
+          >
+            <ui-icon name="search" />
+          </button>
         }
 
-        <div class="flex shrink-0 items-center gap-space-sm">
+        <div class="flex shrink-0 items-center gap-space-xs sm:gap-space-sm">
           @if (cfg.bolsa; as bolsa) {
-            <a uiIconButton [routerLink]="bolsa.link" [attr.aria-label]="bolsa.label + ': ' + count() + ' elementos'">
+            <a uiIconButton variant="ghost" [routerLink]="bolsa.link" [attr.aria-label]="bolsa.label + ': ' + count() + ' elementos'">
               <ui-icon [name]="bolsa.icon!" [size]="22" />
               <ui-count [value]="count()" />
             </a>
@@ -95,14 +122,8 @@ import {
           <a uiButton class="hidden sm:inline-flex" [routerLink]="cfg.cta.link" [fragment]="cfg.cta.fragment">
             <ui-icon [name]="cfg.cta.icon!" [size]="18" />{{ cfg.cta.label }}
           </a>
-          <span class="hidden h-6 w-px bg-line-strong sm:block" aria-hidden="true"></span>
-          <a
-            routerLink="/cuenta"
-            aria-label="Mi cuenta"
-            class="flex items-center gap-1 rounded-md p-1 transition-colors hover:bg-surface"
-          >
+          <a routerLink="/cuenta" aria-label="Mi cuenta" class="rounded-full p-1 transition-colors hover:bg-surface-2">
             <ui-avatar />
-            <ui-icon name="expand_more" [size]="18" class="hidden text-fg-subtle md:inline-block" />
           </a>
         </div>
       </div>
@@ -126,7 +147,7 @@ import {
               <a
                 [routerLink]="item.link"
                 [fragment]="item.fragment"
-                routerLinkActive="bg-raised text-fg font-semibold"
+                routerLinkActive="bg-brand-soft font-semibold text-brand-text"
                 [routerLinkActiveOptions]="{ exact: !!item.exact || !!item.fragment }"
                 ariaCurrentWhenActive="page"
                 class="flex h-11 items-center rounded-md px-space-md text-title-md text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
@@ -140,22 +161,29 @@ import {
       <p class="eyebrow mt-space-xl mb-space-sm px-space-md text-fg-subtle">Ecosistema Start IoT</p>
       <ul class="flex flex-col gap-space-xs">
         @for (item of ecosistema; track item.id) {
-          <li [attr.data-brand]="item.id">
+          <li [attr.data-brand]="item.id" class="bg-transparent">
             <a
               [routerLink]="item.link"
-              class="flex h-11 items-center gap-space-sm rounded-md bg-transparent px-space-md text-body-md text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+              class="flex h-11 items-center gap-space-sm rounded-md px-space-md text-body-md text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
               [attr.aria-current]="item.id === brand.id() ? 'true' : null"
             >
               <span class="size-2 rounded-full bg-brand" aria-hidden="true"></span>{{ item.label }}
+              @if (item.id === brand.id()) {
+                <ui-icon name="check" [size]="18" class="ml-auto text-brand-text" />
+              }
             </a>
           </li>
         }
       </ul>
 
-      <div drawer-footer class="border-t border-line p-space-md">
+      <div drawer-footer class="flex flex-col gap-space-sm border-t border-line p-space-md">
         <a uiButton block [routerLink]="cfg.cta.link" [fragment]="cfg.cta.fragment">
           <ui-icon [name]="cfg.cta.icon!" [size]="18" />{{ cfg.cta.label }}
         </a>
+        <button uiButton variant="ghost" block type="button" (click)="theme.toggleTheme()">
+          <ui-icon [name]="theme.dark() ? 'light_mode' : 'dark_mode'" [size]="18" />
+          {{ theme.dark() ? 'Modo claro' : 'Modo oscuro' }}
+        </button>
       </div>
     </ui-drawer>
   `,
@@ -166,6 +194,7 @@ import {
 })
 export class SiteHeader {
   protected readonly brand = inject(BrandService);
+  protected readonly theme = inject(ThemeService);
   private readonly cart = inject(CartService);
   private readonly proposal = inject(ProposalService);
   private readonly router = inject(Router);
@@ -187,9 +216,9 @@ export class SiteHeader {
     this.router.navigate(['/tienda'], { queryParams: q.trim() ? { q: q.trim() } : {} });
   }
 
-  /** Ctrl/⌘ + K enfoca el buscador (o abre el menú en móvil, donde el buscador vive en el drawer). */
+  /** Ctrl/⌘ + K enfoca el buscador (o abre el menú, donde vive el buscador en pantallas angostas). */
   protected atajo(e: KeyboardEvent): void {
-    if (e.key.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey) || !this.brand.config().buscador) return;
+    if (e.key?.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey) || !this.brand.config().buscador) return;
     e.preventDefault();
     const input = this.search()?.nativeElement;
     if (input && input.offsetParent !== null) input.focus();
