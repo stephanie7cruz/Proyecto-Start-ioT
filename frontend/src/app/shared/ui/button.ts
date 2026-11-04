@@ -9,8 +9,8 @@ const BASE =
   'disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50';
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-brand text-on-brand shadow-glow hover:bg-brand-hover hover:shadow-glow-strong',
-  secondary: 'bg-raised text-fg shadow-elev-1 hover:bg-raised-2',
+  primary: 'bg-brand text-on-brand shadow-elev-1 hover:bg-brand-hover',
+  secondary: 'border border-line bg-surface text-fg shadow-elev-1 hover:bg-surface-2',
   outline: 'border border-line-strong text-fg hover:border-brand hover:bg-brand-soft',
   ghost: 'text-fg-muted hover:bg-surface-2 hover:text-fg',
   danger: 'border border-danger text-danger hover:bg-danger hover:text-white',

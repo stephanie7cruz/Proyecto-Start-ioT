@@ -4,7 +4,8 @@
 @use 'base';
 @use 'shared-components';
 @use 'components/buttons';
-@use 'components/header';
+// components/header: estilos del header original (ya no se muestra). Pisaba <header> y <nav ul> globales.
+// @use 'components/header';
 @use 'components/footer';
 @use 'components/car-modal';
 @use 'components/product-details-modal';

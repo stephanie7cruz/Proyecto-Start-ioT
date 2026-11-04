@@ -102,7 +102,7 @@ export interface UiProduct {
   `,
   host: {
     class:
-      'group relative flex h-full flex-col overflow-hidden rounded-md border border-line bg-surface shadow-elev-1 transition-[border-color,box-shadow] duration-150 hover:border-brand/60 hover:shadow-glow',
+      'group relative flex h-full flex-col overflow-hidden rounded-md border border-line bg-surface shadow-elev-1 transition-[border-color,box-shadow] duration-150 hover:border-brand hover:shadow-elev-2',
   },
 })
 export class UiProductCard {

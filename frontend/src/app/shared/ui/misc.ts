@@ -88,14 +88,14 @@ export class UiAvatar {
   imports: [UiIcon],
   template: `
     <span
-      class="grid shrink-0 place-items-center rounded-md bg-raised shadow-glow transition-colors group-hover:bg-raised-2"
+      class="grid shrink-0 place-items-center rounded-md bg-brand text-on-brand transition-colors group-hover:bg-brand-hover"
       [class.size-10]="!compact()"
       [class.size-8]="compact()"
     >
       @if (cfg().monograma) {
-        <span class="text-label-md font-bold tracking-tight text-brand-text">{{ cfg().monograma }}</span>
+        <span class="text-label-md font-bold tracking-tight">{{ cfg().monograma }}</span>
       } @else {
-        <ui-icon [name]="cfg().icono" [size]="compact() ? 20 : 24" class="text-brand" />
+        <ui-icon [name]="cfg().icono" [size]="compact() ? 20 : 24" />
       }
     </span>
     <span class="flex flex-col leading-none">
@@ -138,7 +138,7 @@ export class UiSkeleton {}
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [UiIcon],
   template: `
-    <span class="grid size-14 place-items-center rounded-lg bg-raised text-brand-text shadow-glow">
+    <span class="grid size-14 place-items-center rounded-lg bg-brand-soft text-brand-text">
       <ui-icon [name]="icon()" [size]="28" />
     </span>
     <h2 class="text-headline-md text-fg">{{ title() }}</h2>
@@ -163,7 +163,6 @@ export class UiEmptyState {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [UiIcon],
   template: `
-    <div class="pointer-events-none absolute -top-24 -left-16 size-72 rounded-full bg-brand/15 blur-3xl"></div>
     <div class="relative flex flex-col gap-space-sm">
       @if (eyebrow()) {
         <p class="eyebrow inline-flex items-center gap-space-xs text-highlight">
@@ -179,7 +178,7 @@ export class UiEmptyState {
   `,
   host: {
     class:
-      'relative grid items-center gap-space-lg overflow-hidden rounded-lg border border-line bg-surface p-space-lg shadow-elev-1 md:p-space-xl lg:grid-cols-[1fr_auto]',
+      'relative grid items-center gap-space-lg overflow-hidden rounded-lg border border-line bg-surface-2 p-space-lg md:p-space-xl lg:grid-cols-[1fr_auto]',
   },
 })
 export class UiCtaBand {

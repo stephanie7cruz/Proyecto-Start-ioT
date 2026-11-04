@@ -29,7 +29,7 @@ export class CheckoutProgress {
                 n < progress.paso()
                   ? 'bg-success text-fg-inverse'
                   : n === progress.paso()
-                    ? 'bg-brand text-on-brand shadow-glow'
+                    ? 'bg-brand text-on-brand'
                     : 'bg-raised text-fg-subtle'
               "
             >

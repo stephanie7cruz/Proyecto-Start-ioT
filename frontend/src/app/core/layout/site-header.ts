@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NavigationStart, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { ThemeService } from '../../../core/services/theme.service';
@@ -21,7 +21,7 @@ import {
 
 /**
  * Header único del portal y de los sub-sitios: una sola fila.
- * Escritorio: logo · Ecosistema ▾ · nav · buscador · bolsa · CTA · cuenta.
+ * Escritorio: logo · Ecosistema ▾ · nav · buscar · bolsa · CTA · cuenta.
  * Menos de 1024 px: hamburguesa + logo + bolsa + cuenta; nav, buscador, ecosistema y CTA van al drawer.
  */
 @Component({
@@ -85,27 +85,12 @@ import {
         <div class="flex-1" aria-hidden="true"></div>
 
         @if (cfg.buscador) {
-          <form role="search" class="hidden w-full max-w-64 xl:block 2xl:max-w-xs" (submit)="buscar($event, q.value)">
-            <ui-field icon="search" kbd="Ctrl K">
-              <input
-                #q
-                uiInput
-                withIcon
-                withKbd
-                type="search"
-                name="q"
-                class="h-10"
-                [placeholder]="cfg.buscador"
-                aria-label="Buscar en la tienda"
-              />
-            </ui-field>
-          </form>
           <button
             uiIconButton
             variant="ghost"
             type="button"
-            class="hidden md:inline-flex xl:hidden"
-            aria-label="Buscar"
+            class="hidden sm:inline-flex"
+            aria-label="Buscar (Ctrl K)"
             (click)="menu.set(true)"
           >
             <ui-icon name="search" />
@@ -135,7 +120,7 @@ import {
       @if (cfg.buscador) {
         <form role="search" class="mb-space-lg" (submit)="buscar($event, qm.value)">
           <ui-field icon="search">
-            <input #qm uiInput withIcon type="search" name="q" [placeholder]="cfg.buscador" aria-label="Buscar en la tienda" />
+            <input #qm uiInput withIcon autofocus type="search" name="q" [placeholder]="cfg.buscador" aria-label="Buscar en la tienda" />
           </ui-field>
         </form>
       }
@@ -198,7 +183,6 @@ export class SiteHeader {
   private readonly cart = inject(CartService);
   private readonly proposal = inject(ProposalService);
   private readonly router = inject(Router);
-  private readonly search = viewChild<ElementRef<HTMLInputElement>>('q');
 
   protected readonly menu = signal(false);
   protected readonly ecosistema = ECOSISTEMA;
@@ -216,12 +200,10 @@ export class SiteHeader {
     this.router.navigate(['/tienda'], { queryParams: q.trim() ? { q: q.trim() } : {} });
   }
 
-  /** Ctrl/⌘ + K enfoca el buscador (o abre el menú, donde vive el buscador en pantallas angostas). */
+  /** Ctrl/⌘ + K abre el menú con el buscador enfocado. */
   protected atajo(e: KeyboardEvent): void {
     if (e.key?.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey) || !this.brand.config().buscador) return;
     e.preventDefault();
-    const input = this.search()?.nativeElement;
-    if (input && input.offsetParent !== null) input.focus();
-    else this.menu.set(true);
+    this.menu.set(true);
   }
 }

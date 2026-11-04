@@ -93,7 +93,7 @@ export class UiSectionHeader {
   template: `
     <div class="flex flex-col gap-space-md">
       <span
-        class="grid size-12 place-items-center rounded-md bg-raised shadow-elev-1 transition-colors duration-150 group-hover:bg-brand group-hover:text-on-brand"
+        class="grid size-12 place-items-center rounded-md bg-surface-2 transition-colors duration-150 group-hover:bg-brand group-hover:text-on-brand"
         [class]="iconTone()"
       >
         <ui-icon [name]="icon()" [size]="26" />
@@ -170,7 +170,7 @@ export class UiStat {
 
   protected readonly hostClass = computed(() =>
     this.tile()
-      ? 'flex flex-col gap-0.5 rounded-md bg-raised p-space-sm'
+      ? 'flex flex-col gap-0.5 rounded-md bg-surface-2 p-space-sm'
       : 'flex flex-col gap-space-xs rounded-md border border-line bg-surface p-space-md shadow-elev-1',
   );
   protected readonly valueClass = computed(() => {

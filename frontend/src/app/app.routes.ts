@@ -32,7 +32,12 @@ export const routes: Routes = [
     path: '',
     loadComponent: () => import('./core/layout/public-layout').then((m) => m.PublicLayout),
     children: [
-      { path: '', pathMatch: 'full', loadComponent: pendiente, data: { brand: 'startiot', title: 'Inicio', icon: 'hub' } },
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () => import('./features/inicio/inicio').then((m) => m.Inicio),
+        data: { brand: 'startiot' },
+      },
 
       // Start AI: páginas originales, sin cambios de contenido.
       {
@@ -61,8 +66,16 @@ export const routes: Routes = [
         ],
       },
       { path: 'producto/:slug', loadComponent: pendiente, data: { brand: 'tienda', title: 'Detalle de producto', icon: 'memory' } },
-      { path: 'personaliza', loadComponent: pendiente, data: { brand: 'tienda', title: 'Personaliza tu kit', icon: 'tune' } },
-      { path: 'carrito', loadComponent: pendiente, data: { brand: 'tienda', title: 'Carrito de compras', icon: 'shopping_bag' } },
+      {
+        path: 'personaliza',
+        loadComponent: () => import('./features/personaliza/personaliza').then((m) => m.Personaliza),
+        data: { brand: 'startiot' },
+      },
+      {
+        path: 'carrito',
+        loadComponent: () => import('./features/carrito/carrito').then((m) => m.Carrito),
+        data: { brand: 'startiot' },
+      },
       { path: 'pedido', loadComponent: pendiente, data: { brand: 'tienda', title: 'Seguimiento de pedido', icon: 'local_shipping' } },
       { path: 'pedido/:codigo', loadComponent: pendiente, data: { brand: 'tienda', title: 'Seguimiento de pedido', icon: 'local_shipping' } },
 
