@@ -10,7 +10,7 @@ import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 export class ThemeService {
   private readonly doc = inject(DOCUMENT);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly storageKey = 'dark-theme';
+  private readonly storageKey = 'siot-theme-v2'; // clave nueva: la del front viejo forzaba oscuro
 
   readonly dark = signal(false);
 
