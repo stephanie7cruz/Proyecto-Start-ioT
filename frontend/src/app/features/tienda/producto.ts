@@ -6,7 +6,7 @@ import { switchMap } from 'rxjs';
 import { CartService } from '../../core/cart/cart.service';
 import { TiendaService } from '../../core/services/tienda.service';
 import { CopPipe, SioDepthPhoto, UiBadge, UiBreadcrumb, UiButton, UiCard, UiEmptyState, UiIcon, UiIconButton, UiSkeleton } from '../../shared/ui';
-import { ACTIVOS, CATALOGO, ESCENAS, PLANES, cld, instalacion, nombreCategoria, voltaje } from '../personaliza/configurador.data';
+import { ACTIVOS, CATALOGO, PLANES, cld, instalacion, nombreCategoria, voltaje } from '../personaliza/configurador.data';
 
 /** /producto/:slug — foto con profundidad, visor 3D/AR si hay modelo aprobado, compatibles y agregar al carrito. */
 @Component({
@@ -107,7 +107,7 @@ import { ACTIVOS, CATALOGO, ESCENAS, PLANES, cld, instalacion, nombreCategoria, 
                 <h2 class="text-title-lg text-fg">Sirve para</h2>
                 <ul class="mt-space-sm flex flex-wrap gap-space-sm">
                   @for (a of usos(); track a.id) {
-                    <li><a [routerLink]="esKit(a.id) ? '/personaliza' : '/tienda'" [queryParams]="esKit(a.id) ? { activo: a.id } : { para: a.id }" class="inline-flex items-center gap-1 text-body-md text-brand-text hover:underline"><ui-icon [name]="a.icono" [size]="18" />{{ a.nombre }}</a></li>
+                    <li><a routerLink="/personaliza" [queryParams]="{ activo: a.id }" class="inline-flex items-center gap-1 text-body-md text-brand-text hover:underline"><ui-icon [name]="a.icono" [size]="18" />{{ a.nombre }}</a></li>
                   }
                 </ul>
               </div>
@@ -145,7 +145,6 @@ export class ProductoPage {
   protected readonly cld = cld;
   protected readonly nombreCategoria = nombreCategoria;
   protected readonly planDesde = PLANES.start.mensual;
-  protected esKit = (id: string) => !!ESCENAS[id as keyof typeof ESCENAS];
   protected readonly producto = toSignal(toObservable(this.slug).pipe(switchMap((s) => this.tienda.producto(s))), {
     initialValue: undefined,
   });
@@ -161,7 +160,7 @@ export class ProductoPage {
   protected readonly modelo = computed(() => this.producto()?.medios.find((m) => m.tipo === 'glb')?.url ?? null);
   protected readonly usos = computed(() => ACTIVOS.filter((a) => this.producto()?.activos.includes(a.id)));
   /** Primer espacio del configurador donde se usa este equipo. */
-  protected readonly kitPara = computed(() => this.usos().find((a) => this.esKit(a.id)));
+  protected readonly kitPara = computed(() => this.usos()[0]);
   protected readonly compatibles = computed(() => (this.dispositivo()?.compatibles ?? []).map((id) => CATALOGO[id]).filter(Boolean));
   protected readonly instalacion = computed(() => (this.dispositivo() ? instalacion(this.dispositivo()!) : 'Te ayudamos con la instalación (costo aparte).'));
   protected readonly voltaje = computed(() => (this.dispositivo() ? voltaje(this.dispositivo()!) : null));

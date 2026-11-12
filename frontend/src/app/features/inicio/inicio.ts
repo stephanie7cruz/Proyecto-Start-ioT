@@ -4,30 +4,31 @@ import { Router, RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
 import { CATALOGO_LOCAL, Producto, TiendaService } from '../../core/services/tienda.service';
 import { aTarjeta } from '../tienda/tienda';
-import { CopPipe, PuntoEscena, SioEscena, UiButton, UiIcon, UiProductCard } from '../../shared/ui';
-import { ACTIVOS, ESCENAS } from '../personaliza/configurador.data';
+import { CopPipe, UiButton, UiIcon, UiProductCard } from '../../shared/ui';
+import { ACTIVOS, Equipo, accesoriosDe, rastreadoresDe } from '../personaliza/configurador.data';
+import { SioKitFoto, TarjetaKit } from '../personaliza/kit-foto';
 
 @Component({
   selector: 'app-inicio',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, CopPipe, SioEscena, UiButton, UiIcon, UiProductCard],
+  imports: [RouterLink, CopPipe, SioKitFoto, UiButton, UiIcon, UiProductCard],
   template: `
     <!-- Hero -->
     <section class="border-b border-line bg-surface">
-      <div class="page-container grid items-center gap-space-xl py-space-2xl lg:grid-cols-12 lg:py-24">
-        <div class="flex flex-col gap-space-lg lg:col-span-6">
+      <div class="page-container flex flex-col gap-space-xl py-space-2xl lg:py-space-3xl">
+        <div class="flex flex-col items-center gap-space-lg text-center">
           <p class="eyebrow text-brand-text">Start IoT</p>
           <h1 class="text-headline-xl-mobile text-fg sm:text-display lg:text-[3.25rem] lg:leading-[1.1]">
             Somos la revolución del IoT.
           </h1>
-          <p class="max-w-xl text-body-lg text-fg-muted">
+          <p class="max-w-2xl text-body-lg text-fg-muted">
             Rastreo GPS, cámaras, control de acceso y alarmas. Dinos qué quieres proteger y te armamos el kit, con precio al instante.
           </p>
-          <div class="flex flex-wrap gap-space-sm">
+          <div class="flex flex-wrap justify-center gap-space-sm">
             <a uiButton size="lg" routerLink="/personaliza"><ui-icon name="tune" />Arma tu kit</a>
             <a uiButton size="lg" variant="outline" routerLink="/tienda">Ver la tienda</a>
           </div>
-          <ul class="flex flex-wrap gap-x-space-lg gap-y-space-xs text-body-sm text-fg-muted">
+          <ul class="flex flex-wrap justify-center gap-x-space-lg gap-y-space-xs text-body-sm text-fg-muted">
             <li class="inline-flex items-center gap-1"><ui-icon name="engineering" [size]="18" class="text-highlight" />Te conectamos con un técnico</li>
             <li class="inline-flex items-center gap-1"><ui-icon name="local_shipping" [size]="18" class="text-highlight" />Envíos a toda Colombia</li>
             <li class="inline-flex items-center gap-1"><ui-icon name="support_agent" [size]="18" class="text-highlight" />Soporte técnico</li>
@@ -36,11 +37,11 @@ import { ACTIVOS, ESCENAS } from '../personaliza/configurador.data';
         <a
           routerLink="/personaliza"
           [queryParams]="{ activo: 'carro' }"
-          class="group relative block rounded-lg border border-line bg-surface-2 p-space-lg transition-colors hover:border-brand lg:col-span-6"
+          class="group relative mx-auto block w-full max-w-6xl"
           aria-label="Arma tu kit para carro"
         >
-          <sio-escena tipo="carro" alt="Carro con rastreador, botón de pánico y audio de cabina" [puntos]="puntosHero" [soloVer]="true" />
-          <span class="mt-space-md inline-flex items-center gap-1 text-title-md text-brand-text">
+          <sio-kit-foto [imagen]="carro.imagen" alt="Carro con su kit de rastreo" [tarjetas]="tarjetasHero()" [interactivo]="false" [prioridad]="true" />
+          <span class="mt-space-md flex items-center justify-center gap-1 text-title-md text-brand-text">
             Arma el kit de tu carro<ui-icon name="arrow_forward" [size]="18" class="transition-transform group-hover:translate-x-1" />
           </span>
         </a>
@@ -55,8 +56,8 @@ import { ACTIVOS, ESCENAS } from '../personaliza/configurador.data';
         @for (a of activos; track a.id) {
           <li>
             <a
-              [routerLink]="a.grupo === 'personal' ? '/tienda' : '/personaliza'"
-              [queryParams]="a.grupo === 'personal' ? { para: a.id } : { activo: a.id }"
+              routerLink="/personaliza"
+              [queryParams]="{ activo: a.id }"
               class="group flex h-full flex-col gap-space-sm rounded-lg border border-line bg-surface p-space-md transition-colors hover:border-brand hover:bg-brand-soft"
             >
               <span class="grid size-12 place-items-center rounded-md bg-surface-2 text-brand-text transition-colors group-hover:bg-brand group-hover:text-on-brand">
@@ -130,13 +131,17 @@ import { ACTIVOS, ESCENAS } from '../personaliza/configurador.data';
 })
 export class Inicio {
   protected readonly activos = ACTIVOS;
-  /** Los tres primeros objetivos del carro, como muestra en el hero. */
-  protected readonly puntosHero: PuntoEscena[] = ESCENAS.carro!.slice(0, 3).map((o, i) => ({
-    id: o.id, x: o.x, y: o.y, n: i + 1, titulo: o.titulo, estado: 'listo',
-  }));
+  protected readonly carro = ACTIVOS[0];
   protected readonly router = inject(Router);
   private readonly cart = inject(CartService);
   private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: CATALOGO_LOCAL });
+  /** El kit del carro como en el configurador: el GPS (elegido) y sus accesorios sobre la foto. */
+  protected readonly tarjetasHero = computed<TarjetaKit[]>(() => {
+    const gps = rastreadoresDe('carro', this.productos())[0];
+    return [gps, ...accesoriosDe('carro', gps, this.productos())]
+      .filter((e): e is Equipo => !!e)
+      .map((e, i) => ({ equipo: e, coord: this.carro.coords[i], seleccionado: i === 0, gps: i === 0 }));
+  });
   /** ponytail: selección fija; pasar a "más vendidos" reales cuando haya pedidos suficientes. */
   private readonly slugsDestacados = ['strt3', 'strt6', 'strt8', 'strt66'];
   protected readonly destacados = computed(() =>

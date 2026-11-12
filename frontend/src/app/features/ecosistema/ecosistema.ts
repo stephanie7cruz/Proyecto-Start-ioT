@@ -3,7 +3,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ECOSISTEMA } from '../../core/brand/brands';
 import { CrmService } from '../../core/services/crm.service';
-import { SioEscena, UiButton, UiCard, UiCtaBand, UiFeatureCard, UiField, UiIcon, UiInput, UiSectionHeader } from '../../shared/ui';
+import { ACTIVOS, cld } from '../personaliza/configurador.data';
+import { SioDepthPhoto, UiButton, UiCard, UiCtaBand, UiFeatureCard, UiField, UiIcon, UiInput, UiSectionHeader } from '../../shared/ui';
 
 /** Formulario corto que crea un lead en el CRM vía POST /api/leads (el backend agrega la apiKey). */
 @Component({
@@ -198,7 +199,7 @@ export class AgentWallet {
 @Component({
   selector: 'app-driveflow',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LeadForm, SioEscena, UiCard, UiFeatureCard, UiSectionHeader],
+  imports: [LeadForm, SioDepthPhoto, UiCard, UiFeatureCard, UiSectionHeader],
   template: `
     <section class="border-b border-line bg-surface">
       <div class="page-container grid items-center gap-space-xl py-space-2xl lg:grid-cols-2 lg:py-24">
@@ -207,9 +208,9 @@ export class AgentWallet {
           <h1 class="text-headline-xl-mobile font-light text-fg sm:text-display">Tu moto, conectada.</h1>
           <p class="max-w-xl text-body-lg text-fg-muted">Telemetría, rutas y seguridad para conductores y flotas de motos, con un dispositivo que se instala en minutos.</p>
         </div>
-        <div class="relative rounded-lg bg-sunken p-space-md">
-          <sio-escena tipo="moto" alt="Moto con el dispositivo DriveFlow instalado bajo el asiento" [etiquetas]="false" />
-          <span class="df-led absolute top-[50%] left-[39%] size-3 rounded-full bg-highlight" aria-hidden="true"></span>
+        <div class="relative aspect-[700/292] rounded-lg bg-white">
+          <sio-depth-photo class="size-full" [src]="moto" alt="Moto con el dispositivo DriveFlow instalado" priority />
+          <span class="df-led absolute top-[21%] left-[22.6%] size-3 rounded-full bg-highlight" aria-hidden="true"></span>
         </div>
       </div>
     </section>
@@ -243,7 +244,9 @@ export class AgentWallet {
     @media (prefers-reduced-motion: reduce) { .df-led { animation: none; } }
   `,
 })
-export class DriveFlow {}
+export class DriveFlow {
+  protected readonly moto = cld(ACTIVOS.find((a) => a.id === 'moto')!.imagen!, 1400);
+}
 
 @Component({
   selector: 'app-nosotros',

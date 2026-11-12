@@ -1,6 +1,11 @@
 import {
-  ACTIVOS, CATALOGO, ESCENAS, Equipo, PLANES, candidatos, definirPlan, esCompatible, funcionaCon, necesitaRamal, normalizarPrecio,
+  ACTIVOS, CATALOGO, Equipo, PLANES, accesoriosDe, definirPlan, equiposDeEspacio, esCompatible, funcionaCon, normalizarPrecio, rastreadoresDe,
 } from './configurador.data';
+
+/** El catálogo local con slugs en minúscula, como lo entrega la API. */
+const CATALOGO_EQ: Equipo[] = Object.values(CATALOGO).map((d) => ({
+  ...d, slug: d.id.toLowerCase(), compatibles: d.compatibles.map((c) => c.toLowerCase()),
+}));
 
 describe('configurador.data', () => {
   it('normalizarPrecio corrige miles escritos con punto en el legacy', () => {
@@ -31,22 +36,19 @@ describe('configurador.data', () => {
     expect(esCompatible(CATALOGO['STRT8'], [])).toBeFalse();
   });
 
-  it('cada espacio usa equipos del catálogo válidos para él, con puntos dentro de la escena', () => {
-    for (const [activo, objetivos] of Object.entries(ESCENAS)) {
-      const vehiculo = ACTIVOS.find((a) => a.id === activo)!.grupo === 'vehiculo';
-      expect(objetivos![0].base ?? false).withContext(activo).toBe(vehiculo);
-      for (const o of objetivos!) {
-        expect(o.x).toBeGreaterThan(0);
-        expect(o.x).toBeLessThan(100);
-        expect(o.y).toBeGreaterThan(0);
-        expect(o.y).toBeLessThan(100);
-        expect(!!o.slugs !== !!o.categorias).withContext(`${activo}/${o.id}`).toBeTrue();
-        for (const s of o.slugs ?? []) {
-          const d = CATALOGO[s.toUpperCase()];
-          expect(d).withContext(`${activo}/${o.id}/${s}`).toBeDefined();
-          expect(d.activos).withContext(`${activo}/${s}`).toContain(activo as never);
-        }
+  it('cada vehículo, persona y mascota tiene foto, coordenadas y rastreadores; casa y oficina no', () => {
+    for (const a of ACTIVOS) {
+      const gps = rastreadoresDe(a.id, CATALOGO_EQ);
+      if (a.grupo === 'espacio') {
+        expect(a.imagen).withContext(a.id).toBeUndefined();
+        expect(gps.length).withContext(a.id).toBe(0);
+        continue;
       }
+      expect(a.imagen).withContext(a.id).toContain('cloudinary');
+      expect(gps.length).withContext(a.id).toBeGreaterThan(0);
+      // El kit inicial (primer GPS y sus accesorios) cabe en los círculos de la foto.
+      const primero = rastreadoresDe(a.id, CATALOGO_EQ, a.coords.length - 1)[0];
+      expect(1 + accesoriosDe(a.id, primero, CATALOGO_EQ).length).withContext(`${a.id}/${primero.slug}`).toBeLessThanOrEqual(a.coords.length);
     }
   });
 
@@ -54,24 +56,14 @@ describe('configurador.data', () => {
     slug, nombre: slug, descripcion: '', categoria, activos: [], precio: 1000, imagen: '', specs: [], compatibles: [], ...extra,
   });
 
-  it('candidatos filtra por categoría y espacio, y prefiere la palabra clave', () => {
-    const cat = [
-      eq('c1', 'CAMARA', { nombre: 'Domo interior' }),
-      eq('c2', 'CAMARA', { nombre: 'Bala exterior', activos: ['casa'] }),
-      eq('c3', 'CAMARA', { activos: ['negocio'] }),
-      eq('a1', 'ACCESO'),
-    ];
-    const ext = ESCENAS.casa!.find((o) => o.id === 'camara-exterior')!;
-    expect(candidatos(ext, 'casa', cat).map((e) => e.slug)).toEqual(['c2']);
-    const alarma = ESCENAS.casa!.find((o) => o.id === 'alarma')!;
-    expect(candidatos(alarma, 'casa', cat)).toEqual([]);
+  it('carro: el VT08F muestra micrófono, ramal y botón SOS', () => {
+    const vt08f = CATALOGO_EQ.find((e) => e.slug === 'strt3')!;
+    expect(accesoriosDe('carro', vt08f, CATALOGO_EQ).map((e) => e.slug).sort()).toEqual(['strt10', 'strt8', 'strt9']);
   });
 
-  it('el ramal se agrega solo a los rastreadores cableados', () => {
-    expect(necesitaRamal(eq('strt3', 'GPS', { compatibles: ['strt10'], specs: ['GSM'] }))).toBeTrue();
-    expect(necesitaRamal(eq('strt6', 'GPS', { compatibles: ['strt10'], specs: ['OBD'] }))).toBeFalse();
-    expect(necesitaRamal(undefined)).toBeFalse();
-    expect(funcionaCon(eq('strt9', 'ACCESORIO'), eq('strt6', 'GPS', { compatibles: ['strt9'] }))).toBeTrue();
+  it('casa y oficina toman acceso, cámaras y alarmas del catálogo', () => {
+    const cat = [eq('e1', 'ACCESO', { activos: ['casa'] }), eq('c1', 'CAMARA'), eq('c2', 'CAMARA', { activos: ['negocio'] }), eq('g1', 'GPS')];
+    expect(equiposDeEspacio('casa', cat).map((e) => e.slug)).toEqual(['e1', 'c1']);
     expect(funcionaCon(eq('strt8', 'ACCESORIO'), undefined)).toBeFalse();
   });
 });

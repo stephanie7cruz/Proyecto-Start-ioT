@@ -2,7 +2,7 @@
  * Datos del configurador "Arma tu kit".
  * Catálogo legacy (legacy-html/Template/data.json, mismo origen que la migración V2), planes y reglas del legacy.
  * El configurador usa el catálogo de la API (/api/tienda/productos); este local es el respaldo y el prerender.
- * Espacios y objetivos: ESCENAS. Los puntos se ubican sobre las ilustraciones de <sio-escena> (lienzo 800×400).
+ * ACTIVOS: fotos y coordenadas del legacy (indexPersonaliza / scriptPersonaliza.js) para ubicar las tarjetas sobre la foto.
  */
 
 export type ActivoId = 'carro' | 'moto' | 'camion' | 'carga' | 'flotas' | 'casa' | 'negocio' | 'personas' | 'mascotas';
@@ -124,9 +124,15 @@ export function voltaje(d: Dispositivo): string | null {
   return d.specs.find((s) => /\d\s*(-|a)\s*\d+\s*v$/i.test(s)) ?? null;
 }
 
-// ── Qué proteges ─────────────────────────────────────────────────
+// ── Qué proteges (selector del configurador, igual al legacy) ─────────────
 
 export type Grupo = 'vehiculo' | 'espacio' | 'personal';
+
+/** Posición de una tarjeta sobre la foto, en % (las del legacy caen sobre los círculos de cada imagen). */
+export interface Coord {
+  top: number;
+  left: number;
+}
 
 export interface Activo {
   id: ActivoId;
@@ -134,19 +140,71 @@ export interface Activo {
   icono: string;
   frase: string;
   grupo: Grupo;
+  /** Mensaje bajo el selector (copy del legacy, sin promesas que el catálogo no cumple). */
+  mensaje: string;
+  /** Foto del legacy (700×292) con los círculos donde van las tarjetas. Sin foto: tarjetas en un panel. */
+  imagen?: string;
+  /** coords[0] = rastreador; luego los accesorios compatibles en orden. */
+  coords: Coord[];
 }
 
 export const ACTIVOS: Activo[] = [
-  { id: 'carro', nombre: 'Carro', icono: 'directions_car', grupo: 'vehiculo', frase: 'Protege a tu familia y tu inversión.' },
-  { id: 'moto', nombre: 'Moto', icono: 'two_wheeler', grupo: 'vehiculo', frase: 'Sabes dónde está, siempre.' },
-  { id: 'camion', nombre: 'Camión', icono: 'local_shipping', grupo: 'vehiculo', frase: 'Cada ruta, cada parada, en tiempo real.' },
-  { id: 'carga', nombre: 'Carga', icono: 'inventory_2', grupo: 'vehiculo', frase: 'Tu mercancía, ubicada de punta a punta.' },
-  { id: 'flotas', nombre: 'Flotas', icono: 'airport_shuttle', grupo: 'vehiculo', frase: 'Toda tu flota en una sola pantalla.' },
-  { id: 'casa', nombre: 'Casa', icono: 'home', grupo: 'espacio', frase: 'Tu puerta y tu entrada, en el celular.' },
-  { id: 'negocio', nombre: 'Oficina o local', icono: 'storefront', grupo: 'espacio', frase: 'Controla quién entra y mira tu negocio en vivo.' },
-  { id: 'personas', nombre: 'Personas', icono: 'groups', grupo: 'personal', frase: 'Tu equipo y tu familia, siempre ubicados.' },
-  { id: 'mascotas', nombre: 'Mascotas', icono: 'pets', grupo: 'personal', frase: 'Que nunca se pierdan.' },
+  {
+    id: 'carro', nombre: 'Carro', icono: 'directions_car', grupo: 'vehiculo', frase: 'Protege a tu familia y tu inversión.',
+    mensaje: 'Diseña el sistema de seguridad perfecto para tu carro: ubícalo, rastréalo y contrólalo en tiempo real.',
+    imagen: `${CLD}/v1739264947/5_la63bl.png`,
+    coords: [{ top: 50, left: 3 }, { top: 50, left: 80 }, { top: 3, left: 80 }, { top: 0, left: 1 }],
+  },
+  {
+    id: 'moto', nombre: 'Moto', icono: 'two_wheeler', grupo: 'vehiculo', frase: 'Sabes dónde está, siempre.',
+    mensaje: 'Toma el control de tu moto: GPS preciso, alertas en tu celular y cada trayecto registrado.',
+    imagen: `${CLD}/v1739264943/6_lsntlw.png`,
+    coords: [{ top: 2, left: 13 }, { top: 49, left: 6 }],
+  },
+  {
+    id: 'camion', nombre: 'Camión', icono: 'local_shipping', grupo: 'vehiculo', frase: 'Cada ruta, cada parada, en tiempo real.',
+    mensaje: 'Optimiza la gestión de tu camión: ubica y rastrea cada ruta en tiempo real para mejorar la logística y la seguridad.',
+    imagen: `${CLD}/v1739264944/7_slutxo.png`,
+    coords: [{ top: 50, left: 2 }, { top: 50, left: 20 }, { top: 50, left: 80 }, { top: 50, left: 50 }, { top: 0, left: 80 }, { top: 0, left: 1 }],
+  },
+  {
+    id: 'carga', nombre: 'Carga', icono: 'inventory_2', grupo: 'vehiculo', frase: 'Tu mercancía, ubicada de punta a punta.',
+    mensaje: 'Maximiza la eficiencia de tus envíos: controla cada carga con rastreo satelital en tiempo real.',
+    imagen: `${CLD}/v1739264944/8_o2prh9.png`,
+    coords: [{ top: 1, left: 80 }, { top: 50, left: 40 }, { top: 50, left: 20 }, { top: 50, left: 0 }, { top: 0, left: 1 }, { top: 60, left: 20 }],
+  },
+  {
+    id: 'flotas', nombre: 'Flotas', icono: 'airport_shuttle', grupo: 'vehiculo', frase: 'Toda tu flota en una sola pantalla.',
+    mensaje: 'Gestiona tu flota con precisión: ubica y controla todos tus vehículos en tiempo real.',
+    imagen: `${CLD}/v1739264946/9_mem2mw.png`,
+    coords: [{ top: 5, left: 75 }, { top: 50, left: 5 }, { top: 0, left: 20 }, { top: 50, left: 80 }, { top: 1, left: 5 }, { top: 50, left: 20 }],
+  },
+  {
+    id: 'casa', nombre: 'Casa', icono: 'home', grupo: 'espacio', frase: 'Tu puerta y tu entrada, en el celular.',
+    mensaje: 'Electroimanes, cámaras exteriores y alarmas para tu casa. Elige tus equipos o pide una cotización.',
+    coords: [],
+  },
+  {
+    id: 'negocio', nombre: 'Oficina o local', icono: 'storefront', grupo: 'espacio', frase: 'Controla quién entra y mira tu negocio en vivo.',
+    mensaje: 'Control de acceso, cámaras y alarmas para tu oficina o local. Elige tus equipos o pide una cotización.',
+    coords: [],
+  },
+  {
+    id: 'personas', nombre: 'Personas', icono: 'groups', grupo: 'personal', frase: 'Tu equipo y tu familia, siempre ubicados.',
+    mensaje: 'Protege a tu equipo: botón de pánico y rastreo en tiempo real para tus colaboradores y tu familia.',
+    imagen: `${CLD}/v1739264945/10_ues1f7.png`,
+    coords: [{ top: 25, left: 80 }],
+  },
+  {
+    id: 'mascotas', nombre: 'Mascotas', icono: 'pets', grupo: 'personal', frase: 'Que nunca se pierdan.',
+    mensaje: 'Cuida a tus peludos: rastréalos en tiempo real y asegúrate de que nunca se alejen de tu lado.',
+    imagen: `${CLD}/v1739264945/11_mfqnih.png`,
+    coords: [{ top: 1, left: 80 }],
+  },
 ];
+
+/** Portada del configurador antes de elegir (legacy: "Diseña tu kit GPS"). */
+export const PORTADA = `${CLD}/v1739264946/4_dty70r.png`;
 
 /** Categorías del catálogo (columna producto.categoria). Las nuevas se cargan desde /admin/catalogo. */
 export const CATEGORIAS: { value: string; label: string; corto: string }[] = [
@@ -159,126 +217,6 @@ export const CATEGORIAS: { value: string; label: string; corto: string }[] = [
 ];
 
 export const nombreCategoria = (c: string) => CATEGORIAS.find((x) => x.value === c)?.corto ?? 'Equipo';
-
-// ── Qué quieres lograr: cada objetivo es un punto de la escena ────────────
-
-export interface Objetivo {
-  id: string;
-  /** Lo que logras, con el verbo al frente. */
-  titulo: string;
-  /** Qué hace, en una frase. */
-  detalle: string;
-  /** Dónde se instala. */
-  donde: string;
-  icono: string;
-  /** Posición del punto en la escena, en % del lienzo 800×400. */
-  x: number;
-  y: number;
-  /** Equipos curados, en orden de recomendación… */
-  slugs?: string[];
-  /** …o cualquier equipo publicado de estas categorías para este espacio. */
-  categorias?: string[];
-  /** Prefiere equipos que mencionen esta palabra (p. ej. "exterior"). */
-  palabra?: string;
-  /** Siempre incluido (el rastreador del vehículo). */
-  base?: boolean;
-  /** Necesita un rastreador compatible para funcionar. */
-  requiereRastreador?: boolean;
-  /** El usuario elige cuántas unidades (cámaras, puertas, llantas…). */
-  cantidad?: boolean;
-}
-
-const rastreo = (x: number, y: number, slugs: string[], donde: string, detalle: string): Objetivo => ({
-  id: 'rastreo', titulo: 'Verlo en el mapa', detalle, donde, icono: 'satellite_alt', x, y, slugs, base: true,
-});
-const sos = (x: number, y: number, donde: string): Objetivo => ({
-  id: 'sos', titulo: 'Pedir ayuda con un botón', detalle: 'Una pulsación y la alerta llega a tu celular y a tus contactos.',
-  donde, icono: 'sos', x, y, slugs: ['strt8'], requiereRastreador: true,
-});
-const audio = (x: number, y: number): Objetivo => ({
-  id: 'audio', titulo: 'Escuchar la cabina', detalle: 'Escuchas lo que pasa dentro cuando lo necesitas.',
-  donde: 'En el techo de la cabina', icono: 'mic', x, y, slugs: ['strt9'], requiereRastreador: true,
-});
-const corte = (x: number, y: number): Objetivo => ({
-  id: 'corte', titulo: 'Apagarlo a distancia', detalle: 'Cortas el encendido desde el celular si te lo roban.',
-  donde: 'Junto al encendido, oculto', icono: 'power_settings_new', x, y, categorias: ['CORTE'], requiereRastreador: true,
-});
-const camarasVia = (x: number, y: number, slugs: string[]): Objetivo => ({
-  id: 'camaras', titulo: 'Ver la vía y al conductor', detalle: 'Video en vivo y grabación de cada evento.',
-  donde: 'En el parabrisas y la cabina', icono: 'videocam', x, y, slugs, requiereRastreador: true, cantidad: true,
-});
-const llantas = (x: number, y: number): Objetivo => ({
-  id: 'llantas', titulo: 'Vigilar las llantas', detalle: 'Te avisa si una llanta pierde presión o se calienta antes de que falle.',
-  donde: 'Un sensor por llanta', icono: 'tire_repair', x, y, slugs: ['strt25'], requiereRastreador: true, cantidad: true,
-});
-const acceso = (titulo: string, detalle: string): Objetivo => ({
-  id: 'acceso', titulo, detalle, donde: 'Puerta principal', icono: 'door_front', x: 50, y: 74, categorias: ['ACCESO'], cantidad: true,
-});
-const camExterior = (x: number, y: number, titulo: string): Objetivo => ({
-  id: 'camara-exterior', titulo, detalle: 'Cámara exterior con visión nocturna y aviso de movimiento al celular.',
-  donde: 'Fachada y entrada', icono: 'videocam', x, y, categorias: ['CAMARA'], palabra: 'exterior', cantidad: true,
-});
-const camInterior = (x: number, y: number, titulo: string): Objetivo => ({
-  id: 'camara-interior', titulo, detalle: 'Cámara interior para ver en vivo y revisar grabaciones.',
-  donde: 'Dentro, en una esquina alta', icono: 'nest_cam_indoor', x, y, categorias: ['CAMARA'], palabra: 'interior', cantidad: true,
-});
-const alarma = (x: number, y: number): Objetivo => ({
-  id: 'alarma', titulo: 'Recibir una alarma si alguien entra', detalle: 'Sensores en puertas y ventanas con sirena y aviso al celular.',
-  donde: 'Puertas y ventanas', icono: 'notifications_active', x, y, categorias: ['ALARMA'], cantidad: true,
-});
-
-/** Objetivos de cada espacio del configurador (personas y mascotas van directo a la tienda). */
-export const ESCENAS: Partial<Record<ActivoId, Objetivo[]>> = {
-  carro: [
-    rastreo(70, 52, ['strt3', 'strt6', 'strt7', 'strt4'], 'Oculto bajo el tablero',
-      'Ves tu carro en el mapa en tiempo real y recibes alertas en el celular.'),
-    sos(56, 66, 'Al alcance del conductor, oculto'),
-    audio(46, 40),
-    corte(84, 62),
-  ],
-  moto: [
-    rastreo(38, 50, ['strt3', 'strt6'], 'Bajo el asiento', 'Sabes dónde está tu moto siempre y recibes alertas en el celular.'),
-    corte(68, 46),
-  ],
-  camion: [
-    rastreo(52, 71, ['strt21', 'strt2', 'strt3'], 'En el chasis o la cabina',
-      'Sigues cada ruta y cada parada, y recibes alertas de desvío o desconexión.'),
-    camarasVia(84, 46, ['strt50', 'strt52', 'strt53', 'strt54']),
-    sos(76, 63, 'Al alcance del conductor'),
-    audio(77, 36),
-    llantas(34.5, 76),
-  ],
-  carga: [
-    rastreo(38, 46, ['strt4', 'strt5', 'strt17', 'strt21'], 'Dentro de la carga', 'Ubicas la mercancía aunque la separen del vehículo.'),
-    camarasVia(87, 47, ['strt50', 'strt52']),
-    sos(81, 63, 'En la cabina'),
-    llantas(24, 76.5),
-  ],
-  flotas: [
-    rastreo(52, 64, ['strt21', 'strt20', 'strt22', 'strt24'], 'En el chasis o la cabina',
-      'Cada vehículo de tu flota en el mapa, con alertas y reportes.'),
-    {
-      id: 'candados', titulo: 'Saber cuándo se abre el contenedor', detalle: 'Candado con GPS y carga solar en cada puerta.',
-      donde: 'Puertas traseras', icono: 'lock', x: 20, y: 52, slugs: ['strt18', 'strt19'], cantidad: true,
-    },
-    camarasVia(80, 42, ['strt50', 'strt53']),
-    sos(70, 62, 'Al alcance del conductor'),
-    audio(62, 30),
-    llantas(29, 75),
-  ],
-  casa: [
-    acceso('Abrir la puerta sin llaves', 'Electroimán con lector, teclado o app: abres desde el celular y sabes quién entró.'),
-    camExterior(75, 47, 'Ver tu entrada desde el celular'),
-    camInterior(34.5, 64, 'Vigilar el interior'),
-    alarma(65.5, 64),
-  ],
-  negocio: [
-    acceso('Controlar quién entra', 'Electroimán con lector de tarjeta o huella y registro de cada ingreso.'),
-    camExterior(83, 37, 'Vigilar la fachada'),
-    camInterior(30, 72, 'Ver la caja y la bodega'),
-    alarma(70, 72),
-  ],
-};
 
 /** Producto del catálogo (forma mínima que usa el configurador; coincide con Producto de TiendaService). */
 export interface Equipo {
@@ -293,26 +231,33 @@ export interface Equipo {
   compatibles: string[];
 }
 
-/** Equipos que sirven para un objetivo en este espacio, en orden de recomendación. */
-export function candidatos(o: Objetivo, activo: ActivoId, catalogo: Equipo[]): Equipo[] {
-  if (o.slugs) return o.slugs.map((s) => catalogo.find((p) => p.slug === s)).filter((p): p is Equipo => !!p);
-  const lista = catalogo.filter(
-    (p) => o.categorias!.includes(p.categoria) && (!p.activos.length || p.activos.includes(activo)),
-  );
-  if (!o.palabra) return lista;
-  const con = lista.filter((p) => `${p.nombre} ${p.descripcion} ${p.specs.join(' ')}`.toLowerCase().includes(o.palabra!));
-  return con.length ? con : lista;
-}
-
 /** Un accesorio funciona con el rastreador si cualquiera de los dos declara al otro compatible. */
 export function funcionaCon(e: Equipo, gps: Equipo | undefined): boolean {
   if (e.categoria === 'GPS') return true;
   return !!gps && (gps.compatibles.includes(e.slug) || e.compatibles.includes(gps.slug));
 }
 
-/** Los rastreadores cableados necesitan el ramal de conexión (los OBD y de encendedor no). */
-export function necesitaRamal(gps: Equipo | undefined): boolean {
-  return !!gps && gps.compatibles.includes('strt10') && !/obd|plug and play/i.test(gps.specs.join(' '));
+/**
+ * Rastreadores del activo (el botón ⟳ los recorre, como en el legacy). Primero el que más accesorios admite
+ * sin pasarse de los círculos de la foto (`cupo`), para que el kit inicial se vea completo y ordenado.
+ */
+export function rastreadoresDe(activo: ActivoId, catalogo: Equipo[], cupo = Infinity): Equipo[] {
+  const gps = catalogo.filter((p) => p.categoria === 'GPS' && p.activos.includes(activo));
+  const n = new Map(gps.map((g) => [g.slug, accesoriosDe(activo, g, catalogo).length]));
+  const puntaje = (g: Equipo) => (n.get(g.slug)! <= cupo ? n.get(g.slug)! : -1);
+  return gps.sort((a, b) => puntaje(b) - puntaje(a));
+}
+
+/** Accesorios del activo que funcionan con el rastreador mostrado. */
+export function accesoriosDe(activo: ActivoId, gps: Equipo | undefined, catalogo: Equipo[]): Equipo[] {
+  return catalogo.filter((p) => p.categoria !== 'GPS' && p.activos.includes(activo) && funcionaCon(p, gps));
+}
+
+/** Equipos de casa u oficina (acceso, cámaras, alarmas); los sin "dónde se usa" sirven para ambos. */
+export function equiposDeEspacio(activo: ActivoId, catalogo: Equipo[]): Equipo[] {
+  return catalogo.filter(
+    (p) => ['ACCESO', 'CAMARA', 'ALARMA'].includes(p.categoria) && (!p.activos.length || p.activos.includes(activo)),
+  );
 }
 
 
