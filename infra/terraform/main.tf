@@ -1,0 +1,264 @@
+# Start IoT en GCP (us-east4): Artifact Registry, Secret Manager, Cloud Run web + api, Scheduler y WIF para GitHub Actions.
+# Uso por entorno:  terraform init -backend-config="bucket=<bucket-estado>" && terraform apply -var-file=staging.tfvars
+# Los VALORES de los secretos se cargan aparte (gcloud secrets versions add); aquí solo se crean los contenedores.
+
+terraform {
+  required_version = ">= 1.6"
+  required_providers {
+    google = { source = "hashicorp/google", version = "~> 6.0" }
+  }
+  backend "gcs" {
+    prefix = "startiot"
+  }
+}
+
+variable "project_id" { type = string }
+variable "entorno" {
+  type        = string
+  description = "staging | prod"
+}
+variable "region" {
+  type    = string
+  default = "us-east4"
+}
+variable "github_repo" {
+  type        = string
+  description = "owner/repo autorizado a desplegar por WIF"
+}
+variable "crear_registro" {
+  type        = bool
+  description = "Crea el Artifact Registry compartido (solo el primer entorno que se aplica: staging)"
+  default     = false
+}
+variable "image_tag" {
+  type    = string
+  default = "latest"
+}
+variable "web_url" {
+  type        = string
+  description = "Origen público del portal (CORS y retorno de Wompi)"
+}
+variable "api_url" {
+  type        = string
+  description = "URL pública de la API (la usa Scheduler)"
+}
+
+provider "google" {
+  project = var.project_id
+  region  = var.region
+}
+
+locals {
+  sufijo   = var.entorno == "prod" ? "" : "-${var.entorno}"
+  registro = "${var.region}-docker.pkg.dev/${var.project_id}/startiot"
+  secretos = [
+    "DB_URL", "DB_USER", "DB_PASSWORD", "JWT_SECRET", "ADMIN_EMAIL", "ADMIN_PASSWORD", "INTERNAL_TOKEN",
+    "CRM_URL", "CRM_API_KEY",
+    "WOMPI_PUBLIC_KEY", "WOMPI_INTEGRITY_SECRET", "WOMPI_EVENTS_SECRET",
+    "DROPI_BASE_URL", "DROPI_TOKEN",
+  ]
+}
+
+resource "google_project_service" "apis" {
+  for_each = toset([
+    "run.googleapis.com", "artifactregistry.googleapis.com", "secretmanager.googleapis.com",
+    "cloudscheduler.googleapis.com", "iamcredentials.googleapis.com", "sts.googleapis.com",
+  ])
+  service            = each.value
+  disable_on_destroy = false
+}
+
+resource "google_artifact_registry_repository" "startiot" {
+  count         = var.crear_registro ? 1 : 0
+  location      = var.region
+  repository_id = "startiot"
+  format        = "DOCKER"
+  cleanup_policies {
+    id     = "conservar-20"
+    action = "KEEP"
+    most_recent_versions { keep_count = 20 }
+  }
+  depends_on = [google_project_service.apis]
+}
+
+# ── Identidades ──
+resource "google_service_account" "api" {
+  account_id   = "startiot-api${local.sufijo}"
+  display_name = "Start IoT API (${var.entorno})"
+}
+
+resource "google_service_account" "web" {
+  account_id   = "startiot-web${local.sufijo}"
+  display_name = "Start IoT web (${var.entorno})"
+}
+
+resource "google_service_account" "deployer" {
+  account_id   = "startiot-deployer${local.sufijo}"
+  display_name = "GitHub Actions deploy (${var.entorno})"
+}
+
+# ── Secretos (solo contenedores) ──
+resource "google_secret_manager_secret" "s" {
+  for_each  = toset(local.secretos)
+  secret_id = "startiot${local.sufijo}-${lower(replace(each.value, "_", "-"))}"
+  replication {
+    auto {}
+  }
+  depends_on = [google_project_service.apis]
+}
+
+resource "google_secret_manager_secret_iam_member" "api_lee" {
+  for_each  = google_secret_manager_secret.s
+  secret_id = each.value.id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.api.email}"
+}
+
+# ── Cloud Run ──
+resource "google_cloud_run_v2_service" "api" {
+  name     = "startiot-api${local.sufijo}"
+  location = var.region
+  ingress  = "INGRESS_TRAFFIC_ALL"
+
+  template {
+    service_account = google_service_account.api.email
+    scaling {
+      min_instance_count = 0
+      max_instance_count = 3
+    }
+    containers {
+      image = "${local.registro}/api:${var.image_tag}"
+      ports { container_port = 8080 }
+      resources {
+        limits            = { cpu = "1", memory = "1Gi" }
+        startup_cpu_boost = true
+      }
+      env {
+        name  = "CORS_ORIGINS"
+        value = var.web_url
+      }
+      env {
+        name  = "WOMPI_REDIRECT_BASE"
+        value = "${var.web_url}/pedido/"
+      }
+      dynamic "env" {
+        for_each = google_secret_manager_secret.s
+        content {
+          name = env.key
+          value_source {
+            secret_key_ref {
+              secret  = env.value.secret_id
+              version = "latest"
+            }
+          }
+        }
+      }
+      startup_probe {
+        http_get { path = "/actuator/health/readiness" }
+        initial_delay_seconds = 10
+        period_seconds        = 5
+        failure_threshold     = 24
+      }
+      liveness_probe {
+        http_get { path = "/actuator/health/liveness" }
+      }
+    }
+  }
+  depends_on = [google_secret_manager_secret_iam_member.api_lee]
+  lifecycle {
+    ignore_changes = [template[0].containers[0].image] # la imagen la cambia el pipeline
+  }
+}
+
+resource "google_cloud_run_v2_service" "web" {
+  name     = "startiot-web${local.sufijo}"
+  location = var.region
+  ingress  = "INGRESS_TRAFFIC_ALL"
+
+  template {
+    service_account = google_service_account.web.email
+    scaling {
+      min_instance_count = 0
+      max_instance_count = 5
+    }
+    containers {
+      image = "${local.registro}/web:${var.image_tag}"
+      ports { container_port = 4000 }
+      resources {
+        limits            = { cpu = "1", memory = "512Mi" }
+        startup_cpu_boost = true
+      }
+    }
+  }
+  lifecycle {
+    ignore_changes = [template[0].containers[0].image]
+  }
+}
+
+resource "google_cloud_run_v2_service_iam_member" "publico" {
+  for_each = { api = google_cloud_run_v2_service.api.name, web = google_cloud_run_v2_service.web.name }
+  name     = each.value
+  location = var.region
+  role     = "roles/run.invoker"
+  member   = "allUsers"
+}
+
+# ── Tareas: outbox CRM + Dropi cada 10 min aunque Cloud Run esté en cero ──
+data "google_secret_manager_secret_version" "internal_token" {
+  secret = google_secret_manager_secret.s["INTERNAL_TOKEN"].secret_id
+}
+
+resource "google_cloud_scheduler_job" "tick" {
+  name      = "startiot-tick${local.sufijo}"
+  region    = var.region
+  schedule  = "*/10 * * * *"
+  time_zone = "America/Bogota"
+  http_target {
+    http_method = "POST"
+    uri         = "${var.api_url}/internal/tick"
+    headers     = { "X-Internal-Token" = data.google_secret_manager_secret_version.internal_token.secret_data }
+  }
+  depends_on = [google_project_service.apis]
+}
+
+# ── GitHub Actions → GCP sin llaves (Workload Identity Federation) ──
+resource "google_iam_workload_identity_pool" "github" {
+  workload_identity_pool_id = "github${local.sufijo}"
+}
+
+resource "google_iam_workload_identity_pool_provider" "github" {
+  workload_identity_pool_id          = google_iam_workload_identity_pool.github.workload_identity_pool_id
+  workload_identity_pool_provider_id = "github"
+  attribute_mapping = {
+    "google.subject"       = "assertion.sub"
+    "attribute.repository" = "assertion.repository"
+    "attribute.ref"        = "assertion.ref"
+  }
+  attribute_condition = "assertion.repository == '${var.github_repo}'"
+  oidc { issuer_uri = "https://token.actions.githubusercontent.com" }
+}
+
+resource "google_service_account_iam_member" "wif" {
+  service_account_id = google_service_account.deployer.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository/${var.github_repo}"
+}
+
+resource "google_project_iam_member" "deployer" {
+  for_each = toset(["roles/run.developer", "roles/artifactregistry.writer"])
+  project  = var.project_id
+  role     = each.value
+  member   = "serviceAccount:${google_service_account.deployer.email}"
+}
+
+resource "google_service_account_iam_member" "deployer_actua_como" {
+  for_each           = { api = google_service_account.api.name, web = google_service_account.web.name }
+  service_account_id = each.value
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${google_service_account.deployer.email}"
+}
+
+output "api_uri" { value = google_cloud_run_v2_service.api.uri }
+output "web_uri" { value = google_cloud_run_v2_service.web.uri }
+output "wif_provider" { value = google_iam_workload_identity_pool_provider.github.name }
+output "deployer_sa" { value = google_service_account.deployer.email }

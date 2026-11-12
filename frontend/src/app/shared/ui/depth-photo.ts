@@ -69,8 +69,10 @@ export class SioDepthPhoto {
   private dibujar: (() => void) | null = null;
   private raf = 0;
 
+  private readonly destroyRef = inject(DestroyRef);
+
   constructor() {
-    const destroy = inject(DestroyRef);
+    const destroy = this.destroyRef;
     afterNextRender(() => {
       if (this.quieto || !this.depth()) return;
       const io = new IntersectionObserver(([e]) => {
@@ -181,7 +183,11 @@ export class SioDepthPhoto {
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
-    this.dibujar();
+    // Primero se muestra el canvas (oculto mide 0×0) y se dibuja en el siguiente frame; se redibuja al cambiar de tamaño.
     this.webgl.set(true);
+    requestAnimationFrame(() => this.dibujar!());
+    const ro = new ResizeObserver(() => this.dibujar!());
+    ro.observe(cv);
+    this.destroyRef.onDestroy(() => ro.disconnect());
   }
 }

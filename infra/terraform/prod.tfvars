@@ -1,0 +1,5 @@
+project_id  = "startiot-prod"
+entorno     = "prod"
+github_repo = "startiotesystem-cloud/Proyecto-Start-ioT"
+web_url     = "https://startiot.co"
+api_url     = "https://api.startiot.co"

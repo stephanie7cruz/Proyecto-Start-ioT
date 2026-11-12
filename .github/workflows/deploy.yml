@@ -1,0 +1,54 @@
+# Despliegue a Cloud Run con Workload Identity Federation (sin llaves JSON).
+# main → staging automático. Producción: "Run workflow" con entorno=prod (el entorno "prod" de GitHub exige aprobación).
+# Variables del repositorio/entorno: GCP_PROJECT, WIF_PROVIDER, DEPLOYER_SA, API_URL (URL pública de la API para el build web).
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      entorno:
+        type: choice
+        options: [staging, prod]
+        default: staging
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency: deploy-${{ inputs.entorno || 'staging' }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.entorno || 'staging' }}
+    env:
+      REGION: us-east4
+      REGISTRO: us-east4-docker.pkg.dev/${{ vars.GCP_PROJECT }}/startiot
+      SUFIJO: ${{ (inputs.entorno || 'staging') == 'prod' && '' || '-staging' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOYER_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - run: gcloud auth configure-docker us-east4-docker.pkg.dev --quiet
+
+      - name: API
+        run: |
+          docker build -t $REGISTRO/api:$GITHUB_SHA backend
+          docker push $REGISTRO/api:$GITHUB_SHA
+          gcloud run deploy startiot-api$SUFIJO --image $REGISTRO/api:$GITHUB_SHA --region $REGION --quiet
+
+      - name: Web
+        run: |
+          sed -i "s#apiUrl: '.*'#apiUrl: '${{ vars.API_URL }}'#" frontend/src/environments/environment.prod.ts
+          docker build -t $REGISTRO/web:$GITHUB_SHA frontend
+          docker push $REGISTRO/web:$GITHUB_SHA
+          gcloud run deploy startiot-web$SUFIJO --image $REGISTRO/web:$GITHUB_SHA --region $REGION --quiet
+
+      - name: Salud
+        run: |
+          URL=$(gcloud run services describe startiot-api$SUFIJO --region $REGION --format 'value(status.url)')
+          for i in $(seq 1 20); do curl -fsS $URL/actuator/health && exit 0; sleep 6; done; exit 1
