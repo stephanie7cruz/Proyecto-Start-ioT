@@ -1,0 +1,105 @@
+package com.StartIot.StartIot.pedido;
+
+import com.StartIot.StartIot.model.Tienda.KitConfigurado;
+import com.StartIot.StartIot.model.Tienda.MediaAsset;
+import com.StartIot.StartIot.model.Tienda.Producto;
+import com.StartIot.StartIot.pago.Wompi;
+import com.StartIot.StartIot.repository.Repos.KitRepo;
+import com.StartIot.StartIot.repository.Repos.MediaRepo;
+import com.StartIot.StartIot.repository.Repos.ProductoRepo;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+
+/** API pública de la tienda: catálogo, checkout, seguimiento, kits y webhook de Wompi. */
+@RestController
+@RequestMapping("/api")
+public class TiendaController {
+
+    private static final Logger log = LoggerFactory.getLogger(TiendaController.class);
+
+    private final ProductoRepo productos;
+    private final MediaRepo media;
+    private final KitRepo kits;
+    private final PedidoService pedidos;
+    private final Precios precios;
+    private final Wompi wompi;
+    private final ObjectMapper mapper;
+
+    public TiendaController(ProductoRepo productos, MediaRepo media, KitRepo kits, PedidoService pedidos,
+                            Precios precios, Wompi wompi, ObjectMapper mapper) {
+        this.productos = productos;
+        this.media = media;
+        this.kits = kits;
+        this.pedidos = pedidos;
+        this.precios = precios;
+        this.wompi = wompi;
+        this.mapper = mapper;
+    }
+
+    public record ProductoOut(Producto producto, List<MediaAsset> medios) {}
+
+    @GetMapping("/tienda/productos")
+    public ResponseEntity<List<Producto>> catalogo() {
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic())
+                .body(productos.findByPublicadoTrueOrderByCategoriaDescNombreAsc());
+    }
+
+    @GetMapping("/tienda/productos/{slug}")
+    public ProductoOut producto(@PathVariable String slug) {
+        Producto p = productos.findBySlugIgnoreCase(slug).filter(Producto::isPublicado)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Producto no encontrado"));
+        return new ProductoOut(p, media.findByProductoIdAndEstado(p.getId(), "APROBADO"));
+    }
+
+    @PostMapping("/pedidos")
+    public ResponseEntity<Dto.CheckoutOut> checkout(@Valid @RequestBody Dto.CheckoutIn in) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(pedidos.crear(in));
+    }
+
+    @GetMapping("/pedidos/{codigo}")
+    public Dto.SeguimientoOut seguimiento(@PathVariable String codigo) {
+        return pedidos.seguimiento(codigo);
+    }
+
+    /** Guarda un kit del configurador para retomarlo o cotizarlo. */
+    @PostMapping("/kits")
+    public ResponseEntity<Map<String, Object>> guardarKit(@Valid @RequestBody Dto.KitIn in) throws Exception {
+        BigDecimal total = BigDecimal.ZERO;
+        for (Dto.ItemIn i : in.items()) total = total.add(precios.precio(i.slug()).precio().multiply(BigDecimal.valueOf(i.cantidad())));
+        KitConfigurado k = new KitConfigurado();
+        k.setCodigo(PedidoService.codigo("KIT-", 6));
+        k.setLinea(in.linea());
+        k.setActivo(in.activo());
+        k.setItems(mapper.writeValueAsString(in.items()));
+        k.setTotal(total);
+        k.setEmail(in.email());
+        kits.save(k);
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("codigo", k.getCodigo(), "total", total));
+    }
+
+    /** Webhook de eventos Wompi. Responde 200 a todo evento firmado para que Wompi no reintente sin fin. */
+    @PostMapping("/pagos/wompi/eventos")
+    public ResponseEntity<Void> eventoWompi(@RequestBody JsonNode evento) {
+        if (!wompi.eventoValido(evento)) {
+            log.warn("Evento Wompi con firma inválida");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if ("transaction.updated".equals(evento.path("event").asText()) && !pedidos.aplicarEventoWompi(evento)) {
+            log.warn("Evento Wompi ignorado: {}", evento.path("data").path("transaction").path("reference").asText());
+        }
+        return ResponseEntity.ok().build();
+    }
+}

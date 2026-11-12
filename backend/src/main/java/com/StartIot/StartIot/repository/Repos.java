@@ -1,0 +1,67 @@
+package com.StartIot.StartIot.repository;
+
+import com.StartIot.StartIot.model.Tienda.*;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+
+/** Repositorios de la tienda. */
+public final class Repos {
+    private Repos() {}
+
+    public interface ProductoRepo extends JpaRepository<Producto, Long> {
+        Optional<Producto> findBySlugIgnoreCase(String slug);
+        List<Producto> findByPublicadoTrueOrderByCategoriaDescNombreAsc();
+    }
+
+    public interface ClienteRepo extends JpaRepository<Cliente, Long> {}
+
+    public interface DireccionRepo extends JpaRepository<Direccion, Long> {}
+
+    public interface PedidoRepo extends JpaRepository<Pedido, Long> {
+        Optional<Pedido> findByCodigo(String codigo);
+        List<Pedido> findTop200ByOrderByCreadoEnDesc();
+        long countByEstado(EstadoPedido estado);
+
+        @Query("select coalesce(sum(p.total), 0) from Pedido p where p.estado in ('PAGADO','DESPACHADO','ENTREGADO')")
+        BigDecimal ventas();
+
+        /** Costo de lo vendido con los costos de proveedor conocidos. */
+        @Query("select coalesce(sum(i.producto.costo * i.cantidad), 0) from PedidoItem i "
+                + "where i.pedido.estado in ('PAGADO','DESPACHADO','ENTREGADO') and i.producto.costo is not null")
+        BigDecimal costoVendido();
+    }
+
+    public interface PagoRepo extends JpaRepository<Pago, Long> {
+        Optional<Pago> findByReferencia(String referencia);
+        Optional<Pago> findFirstByPedidoOrderByIdDesc(Pedido pedido);
+        List<Pago> findTop200ByOrderByCreadoEnDesc();
+    }
+
+    public interface EnvioRepo extends JpaRepository<Envio, Long> {
+        Optional<Envio> findByPedido(Pedido pedido);
+        List<Envio> findByEstado(String estado);
+        List<Envio> findTop200ByOrderByActualizadoEnDesc();
+    }
+
+    public interface GastoRepo extends JpaRepository<Gasto, Long> {
+        List<Gasto> findAllByOrderByFechaDesc();
+
+        @Query("select coalesce(sum(g.monto), 0) from Gasto g")
+        BigDecimal total();
+    }
+
+    public interface OutboxRepo extends JpaRepository<CrmOutbox, Long> {
+        List<CrmOutbox> findTop50ByEnviadoEnIsNullAndIntentosLessThanOrderByIdAsc(int intentos);
+    }
+
+    public interface MediaRepo extends JpaRepository<MediaAsset, Long> {
+        List<MediaAsset> findByProductoIdAndEstado(Long productoId, String estado);
+        List<MediaAsset> findByEstadoOrderByIdDesc(String estado);
+    }
+
+    public interface KitRepo extends JpaRepository<KitConfigurado, Long> {}
+}

@@ -1,0 +1,213 @@
+package com.StartIot.StartIot.pedido;
+
+import com.StartIot.StartIot.model.Tienda.*;
+import com.StartIot.StartIot.pago.Wompi;
+import com.StartIot.StartIot.repository.Repos.*;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.math.BigDecimal;
+import java.security.SecureRandom;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Ciclo del pedido: PENDIENTE → (Wompi) PAGADO → (Dropi) DESPACHADO → ENTREGADO. Cada cambio deja un registro en crm_outbox. */
+@Service
+public class PedidoService {
+
+    private static final Logger log = LoggerFactory.getLogger(PedidoService.class);
+    private static final String ALFABETO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private final Precios precios;
+    private final ClienteRepo clientes;
+    private final DireccionRepo direcciones;
+    private final PedidoRepo pedidos;
+    private final PagoRepo pagos;
+    private final EnvioRepo envios;
+    private final OutboxRepo outbox;
+    private final Wompi wompi;
+    private final ObjectMapper mapper;
+    private final BigDecimal costoEnvio;
+
+    public PedidoService(Precios precios, ClienteRepo clientes, DireccionRepo direcciones, PedidoRepo pedidos,
+                         PagoRepo pagos, EnvioRepo envios, OutboxRepo outbox, Wompi wompi, ObjectMapper mapper,
+                         @Value("${tienda.costo-envio:0}") BigDecimal costoEnvio) {
+        this.precios = precios;
+        this.clientes = clientes;
+        this.direcciones = direcciones;
+        this.pedidos = pedidos;
+        this.pagos = pagos;
+        this.envios = envios;
+        this.outbox = outbox;
+        this.wompi = wompi;
+        this.mapper = mapper;
+        this.costoEnvio = costoEnvio;
+    }
+
+    static String codigo(String prefijo, int largo) {
+        StringBuilder sb = new StringBuilder(prefijo);
+        for (int i = 0; i < largo; i++) sb.append(ALFABETO.charAt(RANDOM.nextInt(ALFABETO.length())));
+        return sb.toString();
+    }
+
+    @Transactional
+    public Dto.CheckoutOut crear(Dto.CheckoutIn in) {
+        Cliente c = new Cliente();
+        c.setNombre(in.cliente().nombre().trim());
+        c.setEmail(in.cliente().email().trim().toLowerCase());
+        c.setTelefono(in.cliente().telefono().trim());
+        c.setDocumento(in.cliente().documento());
+        clientes.save(c);
+
+        Direccion d = new Direccion();
+        d.setCliente(c);
+        d.setDepartamento(in.direccion().departamento());
+        d.setCiudad(in.direccion().ciudad());
+        d.setLinea1(in.direccion().linea1());
+        d.setLinea2(in.direccion().linea2());
+        d.setNotas(in.direccion().notas());
+        direcciones.save(d);
+
+        Pedido p = new Pedido();
+        p.setCodigo(codigo("SIO-", 8));
+        p.setCliente(c);
+        p.setDireccion(d);
+        p.setOrigen(in.origen());
+        BigDecimal subtotal = BigDecimal.ZERO;
+        for (Dto.ItemIn i : in.items()) {
+            Precios.Linea linea = precios.precio(i.slug());
+            PedidoItem item = new PedidoItem();
+            item.setPedido(p);
+            item.setProducto(linea.producto());
+            item.setSlug(linea.slug());
+            item.setNombre(linea.nombre());
+            item.setPrecioUnitario(linea.precio());
+            item.setCantidad(i.cantidad());
+            item.setDetalle(i.detalle());
+            p.getItems().add(item);
+            subtotal = subtotal.add(linea.precio().multiply(BigDecimal.valueOf(i.cantidad())));
+        }
+        if (subtotal.signum() <= 0) throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "El pedido no tiene valor a pagar.");
+        p.setSubtotal(subtotal);
+        p.setEnvio(costoEnvio);
+        p.setTotal(subtotal.add(costoEnvio));
+        pedidos.save(p);
+
+        Pago pago = new Pago();
+        pago.setPedido(p);
+        pago.setReferencia(p.getCodigo() + "-" + codigo("", 4));
+        pago.setMontoCentavos(p.getTotal().movePointRight(2).longValueExact());
+        pagos.save(pago);
+
+        encolar("registrarPedido", p);
+        return new Dto.CheckoutOut(p.getCodigo(), p.getTotal(),
+                wompi.urlCheckout(pago.getReferencia(), pago.getMontoCentavos(), p.getCodigo(), c.getEmail()));
+    }
+
+    @Transactional(readOnly = true)
+    public Dto.SeguimientoOut seguimiento(String codigo) {
+        Pedido p = pedidos.findByCodigo(codigo.toUpperCase())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado"));
+        Envio e = envios.findByPedido(p).orElse(null);
+        String pago = pagos.findFirstByPedidoOrderByIdDesc(p).map(Pago::getEstado).orElse(null);
+        return new Dto.SeguimientoOut(p.getCodigo(), p.getEstado().name(), p.getCliente().getNombre().split(" ")[0],
+                p.getDireccion().getCiudad(), p.getTotal(),
+                p.getItems().stream().map(i -> new Dto.ItemOut(i.getSlug(), i.getNombre(), i.getPrecioUnitario(), i.getCantidad(), i.getDetalle())).toList(),
+                pago, e == null ? null : e.getEstado(), e == null ? null : e.getTransportadora(), e == null ? null : e.getGuia(),
+                p.getCreadoEn(), p.getActualizadoEn());
+    }
+
+    /**
+     * Evento transaction.updated de Wompi (ya verificado). Idempotente: un pago que ya no está PENDIENTE no cambia.
+     * @return false si el evento no corresponde a un pago nuestro o el monto no coincide.
+     */
+    @Transactional
+    public boolean aplicarEventoWompi(JsonNode evento) {
+        JsonNode tx = evento.path("data").path("transaction");
+        Pago pago = pagos.findByReferencia(tx.path("reference").asText()).orElse(null);
+        if (pago == null) return false;
+        if (!"PENDIENTE".equals(pago.getEstado())) return true;
+        if (tx.path("amount_in_cents").asLong() != pago.getMontoCentavos()) {
+            log.warn("Monto Wompi distinto para {}: {} vs {}", pago.getReferencia(), tx.path("amount_in_cents").asLong(), pago.getMontoCentavos());
+            return false;
+        }
+        String estado = tx.path("status").asText();
+        if ("PENDING".equals(estado)) return true;
+        pago.setTransaccionId(tx.path("id").asText());
+        pago.setMetodo(tx.path("payment_method_type").asText(null));
+        Pedido p = pago.getPedido();
+        if ("APPROVED".equals(estado)) {
+            pago.setEstado("APROBADO");
+            p.setEstado(EstadoPedido.PAGADO);
+            Envio e = new Envio();
+            e.setPedido(p);
+            envios.save(e);
+        } else {
+            pago.setEstado("RECHAZADO");
+            p.setEstado(EstadoPedido.RECHAZADO);
+        }
+        encolar("actualizarPedido", p);
+        return true;
+    }
+
+    /** Actualización manual del envío desde /admin (o tras crear la orden en Dropi). */
+    @Transactional
+    public void actualizarEnvio(String codigo, String estado, String transportadora, String guia, String ordenExterna) {
+        Pedido p = pedidos.findByCodigo(codigo)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado"));
+        Envio e = envios.findByPedido(p).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.CONFLICT, "El pedido aún no está pagado"));
+        if (estado != null) e.setEstado(estado);
+        if (transportadora != null) e.setTransportadora(transportadora);
+        if (guia != null) e.setGuia(guia);
+        if (ordenExterna != null) e.setOrdenExterna(ordenExterna);
+        if ("DESPACHADO".equals(e.getEstado())) p.setEstado(EstadoPedido.DESPACHADO);
+        if ("ENTREGADO".equals(e.getEstado())) {
+            p.setEstado(EstadoPedido.ENTREGADO);
+            e.setEntregadoEn(java.time.Instant.now());
+        }
+        p.setActualizadoEn(java.time.Instant.now());
+        encolar("actualizarPedido", p);
+    }
+
+    void encolar(String accion, Pedido p) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("codigo", p.getCodigo());
+        payload.put("estado", p.getEstado().name());
+        payload.put("total", p.getTotal());
+        payload.put("nombre", p.getCliente().getNombre());
+        payload.put("email", p.getCliente().getEmail());
+        payload.put("telefono", p.getCliente().getTelefono());
+        payload.put("ciudad", p.getDireccion().getCiudad());
+        payload.put("origen", p.getOrigen());
+        payload.put("items", p.getItems().stream().map(i -> Map.of("slug", i.getSlug(), "nombre", i.getNombre(),
+                "cantidad", i.getCantidad(), "precioUnitario", i.getPrecioUnitario())).toList());
+        envios.findByPedido(p).ifPresent(e -> {
+            payload.put("envio", e.getEstado());
+            payload.put("guia", e.getGuia());
+            payload.put("transportadora", e.getTransportadora());
+        });
+        CrmOutbox o = new CrmOutbox();
+        o.setAccion(accion);
+        o.setCodigo(p.getCodigo());
+        try {
+            o.setPayload(mapper.writeValueAsString(payload));
+        } catch (Exception ex) {
+            throw new IllegalStateException(ex);
+        }
+        outbox.save(o);
+    }
+
+    public List<Pedido> recientes() {
+        return pedidos.findTop200ByOrderByCreadoEnDesc();
+    }
+}

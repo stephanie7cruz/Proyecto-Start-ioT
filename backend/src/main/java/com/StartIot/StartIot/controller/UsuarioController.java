@@ -1,109 +1,93 @@
 package com.StartIot.StartIot.controller;
 
-
 import com.StartIot.StartIot.JwtUtil;
 import com.StartIot.StartIot.model.Usuario;
-import com.StartIot.StartIot.service.IusuariosService;
-import com.StartIot.StartIot.service.UsuariosService;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.StartIot.StartIot.repository.IusuarioRepository;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
+/** Registro (siempre rol CLIENTE) y login. El admin se crea al arrancar desde ADMIN_EMAIL / ADMIN_PASSWORD. */
 @RestController
 @RequestMapping("/usuarios")
-public class UsuarioController {
+public class UsuarioController implements ApplicationRunner {
 
-    @Autowired
-    private IusuariosService usuariosService;
+    private static final Logger log = LoggerFactory.getLogger(UsuarioController.class);
 
-    @Autowired
-    private UsuariosService usuariosServicejwt;
+    private final IusuarioRepository usuarios;
+    private final PasswordEncoder encoder;
+    private final JwtUtil jwt;
+    private final String adminEmail;
+    private final String adminPassword;
 
-    @Autowired
-    private JwtUtil jwtUtil;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    // Obtener todos los usuarios
-    @GetMapping("/traer")
-    public List<Usuario> obtenerTodosLosUsuarios() {
-        return usuariosService.obtenerTodosLosUsuarios();
+    public UsuarioController(IusuarioRepository usuarios, PasswordEncoder encoder, JwtUtil jwt,
+                             @Value("${app.admin.email:}") String adminEmail,
+                             @Value("${app.admin.password:}") String adminPassword) {
+        this.usuarios = usuarios;
+        this.encoder = encoder;
+        this.jwt = jwt;
+        this.adminEmail = adminEmail;
+        this.adminPassword = adminPassword;
     }
 
-    // Crear un nuevo usuario
+    public record RegistroIn(@NotBlank @Size(max = 120) String nombre, @Size(max = 120) String apellido,
+                             @NotBlank @Email @Size(max = 190) String correo,
+                             @NotBlank @Size(min = 10, max = 72) String contrasena, @Size(max = 40) String telefono) {}
+
+    public record LoginIn(@NotBlank String correo, @NotBlank String contrasena) {}
+
     @PostMapping("/crear")
-    public ResponseEntity<String> crearUsuario(@RequestBody Usuario usuario) {
-        usuariosServicejwt.crearUsuario(usuario);
-        return ResponseEntity.ok("El usuario fue creado con éxito.");
+    public ResponseEntity<Map<String, String>> crear(@Valid @RequestBody RegistroIn in) {
+        String correo = in.correo().trim().toLowerCase();
+        if (usuarios.findByCorreo(correo) != null) throw new ResponseStatusException(HttpStatus.CONFLICT, "El correo ya está registrado");
+        Usuario u = new Usuario();
+        u.setNombre(in.nombre());
+        u.setApellido(in.apellido());
+        u.setCorreo(correo);
+        u.setTelefono(in.telefono());
+        u.setContrasena(encoder.encode(in.contrasena()));
+        u.setRol(Usuario.CLIENTE);
+        usuarios.save(u);
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("token", jwt.generar(correo, u.getRol()), "rol", u.getRol()));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody Usuario usuario) {
-        try {
-            UserDetails userDetails = usuariosServicejwt.loadUserByUsername(usuario.getCorreo());
-
-            if (userDetails == null) {
-                return ResponseEntity.status(404).body("Usuario no encontrado");
-            }
-
-            if (passwordEncoder.matches(usuario.getContrasena(), userDetails.getPassword())) {
-                String token = jwtUtil.generateToken(userDetails.getUsername());
-                Map<String, String> response = new HashMap<>();
-                response.put("token", token);
-                return ResponseEntity.ok(response);
-            } else {
-                return ResponseEntity.status(401).body("Contraseña incorrecta");
-            }
-        } catch (Exception e) {
-            return ResponseEntity.status(500).body("Error interno del servidor: " + e.getMessage());
+    public Map<String, String> login(@Valid @RequestBody LoginIn in) {
+        Usuario u = usuarios.findByCorreo(in.correo().trim().toLowerCase());
+        // Mismo mensaje para correo inexistente o clave errada: no revela qué cuentas existen.
+        if (u == null || !encoder.matches(in.contrasena(), u.getContrasena())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos");
         }
+        return Map.of("token", jwt.generar(u.getCorreo(), u.getRol()), "rol", u.getRol(),
+                "nombre", u.getNombre() == null ? "" : u.getNombre());
     }
 
-
-    // Eliminar un usuario por ID
-    @DeleteMapping("/eliminar/{id}")
-    public String eliminarUsuario(@PathVariable Long id) {
-        usuariosService.eliminarUsuario(id);
-        return "El usuario se eliminó con éxito.";
-    }
-
-    // Editar un usuario existente
-    @PutMapping("/editar/{id}")
-    public ResponseEntity<?> editarUsuario(@PathVariable Long id, @RequestBody Usuario usuarioActualizado) {
-        try {
-            Usuario usuarioEditado = usuariosService.editarUsuario(id, usuarioActualizado);
-            return ResponseEntity.ok(usuarioEditado);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error al actualizar el usuario.");
+    @Override
+    public void run(ApplicationArguments args) {
+        if (adminEmail.isBlank() || adminPassword.isBlank()) return;
+        String correo = adminEmail.trim().toLowerCase();
+        Usuario u = usuarios.findByCorreo(correo);
+        if (u == null) {
+            u = new Usuario();
+            u.setCorreo(correo);
+            u.setNombre("Administrador");
         }
+        u.setRol(Usuario.ADMIN);
+        u.setContrasena(encoder.encode(adminPassword));
+        usuarios.save(u);
+        log.info("Usuario administrador listo: {}", correo);
     }
-
-    // Obtener un usuario por ID
-    @GetMapping("/buscar/{id}")
-    public ResponseEntity<?> encontrarUsuarioPorId(@PathVariable Long id) {
-        try {
-            Usuario usuario = usuariosService.encontrarUsuarioPorId(id);
-            return ResponseEntity.ok(usuario);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado.");
-        }
-    }
-
-    @GetMapping("/buscar")
-    @PreAuthorize("hasRole('USER')")
-    public ResponseEntity<String> getProtectedResource() {
-        return ResponseEntity.ok("Este es un recurso protegido!");
-    }
-
 }

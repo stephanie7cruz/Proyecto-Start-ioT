@@ -1,13 +1,118 @@
 package com.StartIot.StartIot;
 
+import com.StartIot.StartIot.pago.Wompi;
+import com.StartIot.StartIot.repository.Repos.EnvioRepo;
+import com.StartIot.StartIot.repository.Repos.OutboxRepo;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:h2:mem:test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH",
+        "wompi.public-key=pub_test_x", "wompi.integrity-secret=test_integrity_x", "wompi.events-secret=test_events_x",
+        "app.admin.email=admin@startiot.co", "app.admin.password=clave-admin-de-prueba", "app.tick-ms=3600000"})
+@AutoConfigureMockMvc
 class StartIotApplicationTests {
 
-	@Test
-	void contextLoads() {
-	}
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper mapper;
+    @Autowired EnvioRepo envios;
+    @Autowired OutboxRepo outbox;
 
+    @Test
+    void firmasWompiCoincidenConLaDocumentacion() throws Exception {
+        // Ejemplo de https://docs.wompi.co/docs/colombia/widget-checkout-web/
+        assertThat(Wompi.firmaIntegridad("sk8-438k4-xmxm392-sn2m", 2490000, "COP", "prod_integrity_Z5mMke9x0k8gpErbDqwrJXMqsI6SFli6"))
+                .isEqualTo("37c8407747e595535433ef8f6a811d853cd943046624a0ec04662b17bbf33bf5");
+        // Cadena de https://docs.wompi.co/docs/colombia/eventos/ (el checksum publicado allí es ilustrativo:
+        // no es el SHA256 de su propia cadena; este sí lo es).
+        JsonNode evento = mapper.readTree("""
+                {"event":"transaction.updated","data":{"transaction":{"id":"1234-1610641025-49201","status":"APPROVED","amount_in_cents":4490000}},
+                 "signature":{"properties":["transaction.id","transaction.status","transaction.amount_in_cents"],
+                 "checksum":"5A18EC5E8FDB7DF463E9F94774CBA8F583BA21BD04A09CEFF2EA68A4BC0AEFBE"},"timestamp":1530291411}""");
+        assertThat(Wompi.eventoValido(evento, "prod_events_OcHnIzeBl5socpwByQ4hA52Em3USQ93Z")).isTrue();
+        assertThat(Wompi.eventoValido(evento, "otro")).isFalse();
+    }
+
+    @Test
+    void compraCompletaConWebhookFirmado() throws Exception {
+        mvc.perform(get("/api/tienda/productos")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(24));
+        mvc.perform(get("/api/tienda/productos/STRT3")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.producto.precio").value(153051)).andExpect(jsonPath("$.producto.costo").doesNotExist());
+
+        // El precio que manda el navegador se ignora; el plan se cobra por equipo GPS.
+        String body = """
+                {"cliente":{"nombre":"Ana Pérez","email":"ana@example.com","telefono":"3001234567"},
+                 "direccion":{"departamento":"Antioquia","ciudad":"Medellín","linea1":"Cra 1 # 2-3"},
+                 "items":[{"slug":"STRT3","cantidad":2,"precio":1},{"slug":"plan-start-carro-3","cantidad":2}],
+                 "aceptaTerminos":true}""";
+        String res = mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.total").value(2 * 153051 + 2 * 60000))
+                .andReturn().getResponse().getContentAsString();
+        JsonNode out = mapper.readTree(res);
+        String codigo = out.get("codigo").asText();
+        String url = out.get("checkoutUrl").asText();
+        assertThat(url).contains("public-key=pub_test_x").contains("amount-in-cents=42610200").contains("signature:integrity=");
+        String referencia = url.replaceAll(".*reference=([^&]+).*", "$1");
+
+        mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON).content(body.replace("STRT3", "NOEXISTE")))
+                .andExpect(status().isUnprocessableEntity());
+        mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON).content(body.replace("true}", "false}")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.aceptaTerminos").exists());
+
+        String evento = eventoFirmado(referencia, 42610200, "APPROVED", "test_events_x");
+        mvc.perform(post("/api/pagos/wompi/eventos").contentType(MediaType.APPLICATION_JSON)
+                .content(eventoFirmado(referencia, 42610200, "APPROVED", "secreto-falso"))).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/pagos/wompi/eventos").contentType(MediaType.APPLICATION_JSON).content(evento)).andExpect(status().isOk());
+        mvc.perform(post("/api/pagos/wompi/eventos").contentType(MediaType.APPLICATION_JSON).content(evento)).andExpect(status().isOk());
+
+        mvc.perform(get("/api/pedidos/" + codigo)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("PAGADO")).andExpect(jsonPath("$.envio").value("POR_DESPACHAR"))
+                .andExpect(jsonPath("$.nombre").value("Ana")).andExpect(jsonPath("$.email").doesNotExist());
+        assertThat(envios.findByEstado("POR_DESPACHAR")).hasSize(1); // el evento repetido no duplica
+        assertThat(outbox.findAll()).extracting("accion").containsExactly("registrarPedido", "actualizarPedido");
+
+        // Admin
+        mvc.perform(get("/api/admin/resumen")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/usuarios/traer")).andExpect(status().isUnauthorized());
+        String cliente = token(mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nombre\":\"Ana\",\"correo\":\"ana@example.com\",\"contrasena\":\"una-clave-larga\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        mvc.perform(get("/api/admin/resumen").header("Authorization", "Bearer " + cliente)).andExpect(status().isForbidden());
+        String admin = token(mvc.perform(post("/usuarios/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"correo\":\"admin@startiot.co\",\"contrasena\":\"clave-admin-de-prueba\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        mvc.perform(get("/api/admin/resumen").header("Authorization", "Bearer " + admin)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ventas").value(426102)).andExpect(jsonPath("$.porDespachar").value(1));
+        mvc.perform(put("/api/admin/pedidos/" + codigo + "/envio").header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"DESPACHADO\",\"transportadora\":\"Servientrega\",\"guia\":\"123\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/pedidos/" + codigo)).andExpect(jsonPath("$.estado").value("DESPACHADO")).andExpect(jsonPath("$.guia").value("123"));
+        mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+    }
+
+    private String token(String json) throws Exception {
+        return mapper.readTree(json).get("token").asText();
+    }
+
+    private String eventoFirmado(String referencia, long centavos, String estado, String secreto) throws Exception {
+        String id = "tx-1";
+        long ts = 1700000000L;
+        String checksum = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                .digest((id + estado + centavos + ts + secreto).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        return """
+                {"event":"transaction.updated","data":{"transaction":{"id":"%s","status":"%s","amount_in_cents":%d,"reference":"%s","payment_method_type":"CARD"}},
+                 "signature":{"properties":["transaction.id","transaction.status","transaction.amount_in_cents"],"checksum":"%s"},"timestamp":%d}"""
+                .formatted(id, estado, centavos, referencia, checksum, ts);
+    }
 }
