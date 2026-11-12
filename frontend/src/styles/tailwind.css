@@ -222,3 +222,14 @@
     }
   }
 }
+
+/* Impresión / "Guardar como PDF" (plano del configurador): solo el contenido de la página. */
+@media print {
+  app-site-header,
+  app-site-footer {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+}

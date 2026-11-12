@@ -1,12 +1,16 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { PuntoEscena, SioEscena, UiButton, UiIcon } from '../../shared/ui';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
+import { CartService } from '../../core/cart/cart.service';
+import { CATALOGO_LOCAL, Producto, TiendaService } from '../../core/services/tienda.service';
+import { aTarjeta } from '../tienda/tienda';
+import { CopPipe, PuntoEscena, SioEscena, UiButton, UiIcon, UiProductCard } from '../../shared/ui';
 import { ACTIVOS, ESCENAS } from '../personaliza/configurador.data';
 
 @Component({
   selector: 'app-inicio',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, SioEscena, UiButton, UiIcon],
+  imports: [RouterLink, CopPipe, SioEscena, UiButton, UiIcon, UiProductCard],
   template: `
     <!-- Hero -->
     <section class="border-b border-line bg-surface">
@@ -76,6 +80,24 @@ import { ACTIVOS, ESCENAS } from '../personaliza/configurador.data';
       </ul>
     </section>
 
+    <!-- Lo más pedido -->
+    <section class="border-t border-line bg-surface">
+      <div class="page-container py-space-2xl">
+        <div class="flex flex-wrap items-end justify-between gap-space-md">
+          <div>
+            <h2 class="text-headline-xl-mobile text-fg md:text-headline-xl">Lo más pedido</h2>
+            <p class="mt-space-xs text-body-lg text-fg-muted">Rastreo desde {{ desde() | cop }}. Precios con IVA y envío incluido.</p>
+          </div>
+          <a uiButton variant="outline" routerLink="/tienda">Ver toda la tienda<ui-icon name="arrow_forward" [size]="18" /></a>
+        </div>
+        <ul class="mt-space-lg grid gap-space-md sm:grid-cols-2 lg:grid-cols-4">
+          @for (p of destacados(); track p.slug) {
+            <li><ui-product-card [product]="tarjeta(p)" (add)="agregar(p)" (info)="router.navigate(['/producto', p.slug])" /></li>
+          }
+        </ul>
+      </div>
+    </section>
+
     <!-- Así funciona -->
     <section class="border-y border-line bg-surface-2">
       <div class="page-container py-space-2xl">
@@ -112,6 +134,24 @@ export class Inicio {
   protected readonly puntosHero: PuntoEscena[] = ESCENAS.carro!.slice(0, 3).map((o, i) => ({
     id: o.id, x: o.x, y: o.y, n: i + 1, titulo: o.titulo, estado: 'listo',
   }));
+  protected readonly router = inject(Router);
+  private readonly cart = inject(CartService);
+  private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: CATALOGO_LOCAL });
+  /** ponytail: selección fija; pasar a "más vendidos" reales cuando haya pedidos suficientes. */
+  private readonly slugsDestacados = ['strt3', 'strt6', 'strt8', 'strt66'];
+  protected readonly destacados = computed(() =>
+    this.slugsDestacados.map((s) => this.productos().find((p) => p.slug === s)).filter((p): p is Producto => !!p),
+  );
+  protected readonly desde = computed(() =>
+    Math.min(...this.productos().filter((p) => p.categoria === 'GPS').map((p) => p.precio)),
+  );
+  protected readonly tarjeta = aTarjeta;
+
+  protected agregar(p: Producto): void {
+    this.cart.add({ slug: p.slug, nombre: p.nombre, precio: p.precio, imagen: p.imagen });
+    this.router.navigate(['/carrito']);
+  }
+
   protected readonly pasos = [
     { titulo: 'Elige qué proteger', texto: 'Tu vehículo, tu flota, tu casa o tu negocio.' },
     { titulo: 'Dinos qué quieres lograr', texto: 'Verlo en el mapa, abrir sin llaves, ver tu entrada… Te recomendamos los equipos.' },

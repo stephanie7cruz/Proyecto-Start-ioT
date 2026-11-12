@@ -27,7 +27,7 @@ import { ACTIVOS, CATALOGO, ESCENAS, PLANES, cld, instalacion, nombreCategoria, 
         <ui-breadcrumb [items]="[{ label: 'Inicio', link: '/' }, { label: 'Tienda', link: '/tienda' }, { label: p.nombre }]" />
         <div class="grid items-start gap-space-xl lg:grid-cols-12">
           <div class="flex flex-col gap-space-sm lg:col-span-7">
-            <div class="relative aspect-square overflow-hidden rounded-lg border border-line bg-surface-2" [style.view-transition-name]="'p-' + p.slug">
+            <div class="relative aspect-square overflow-hidden rounded-lg border border-line bg-white" [style.view-transition-name]="'p-' + p.slug">
               @if (vista() === '3d' && modelo()) {
                 <model-viewer [attr.src]="modelo()" [attr.poster]="cld(p.imagen, 900)" [attr.alt]="'Modelo 3D de ' + p.nombre"
                   camera-controls auto-rotate ar ar-modes="webxr scene-viewer quick-look" shadow-intensity="1" touch-action="pan-y"

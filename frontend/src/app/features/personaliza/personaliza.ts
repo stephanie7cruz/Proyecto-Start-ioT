@@ -197,6 +197,18 @@ export class Personaliza {
     return lista.length ? Math.min(...lista.map((e) => e.precio)) : null;
   }
 
+  protected readonly hoy = new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  /** Número del punto en la escena (el mismo en la lista de materiales y en el plano impreso). */
+  protected numero(l: Linea): number {
+    return this.lineas().indexOf(l) + 1;
+  }
+
+  /** Plano simple (N4): el navegador lo guarda como PDF con la escena numerada y la lista de materiales. */
+  protected imprimir(): void {
+    if (this.browser) window.print();
+  }
+
   protected funciona(e: Equipo): boolean {
     return funcionaCon(e, this.gps());
   }
