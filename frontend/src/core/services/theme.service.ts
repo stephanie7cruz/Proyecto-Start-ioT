@@ -13,6 +13,8 @@ export class ThemeService {
   private readonly storageKey = 'siot-theme-v2'; // clave nueva: la del front viejo forzaba oscuro
 
   readonly dark = signal(false);
+  /** Marcas que siempre van en oscuro (DriveFlow) sin tocar la preferencia guardada. */
+  private forzado = false;
 
   constructor() {
     if (this.isBrowser) {
@@ -35,12 +37,17 @@ export class ThemeService {
     }
   }
 
+  forzarOscuro(on: boolean): void {
+    this.forzado = on;
+    this.apply();
+  }
+
   isDarkTheme(): boolean {
     return this.dark();
   }
 
   private apply(): void {
-    const dark = this.dark();
+    const dark = this.dark() || this.forzado;
     this.doc.documentElement.classList.toggle('dark', dark);
     this.doc.body?.classList.toggle('dark-theme', dark);
   }

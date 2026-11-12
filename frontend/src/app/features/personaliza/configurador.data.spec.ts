@@ -1,4 +1,6 @@
-import { ACTIVOS, CATALOGO, PLANES, definirPlan, esCompatible, normalizarPrecio } from './configurador.data';
+import {
+  ACTIVOS, CATALOGO, ESCENAS, Equipo, PLANES, candidatos, definirPlan, esCompatible, funcionaCon, necesitaRamal, normalizarPrecio,
+} from './configurador.data';
 
 describe('configurador.data', () => {
   it('normalizarPrecio corrige miles escritos con punto en el legacy', () => {
@@ -29,19 +31,47 @@ describe('configurador.data', () => {
     expect(esCompatible(CATALOGO['STRT8'], [])).toBeFalse();
   });
 
-  it('cada zona usa equipos del catálogo, válidos para su activo, y empieza por el rastreador', () => {
-    for (const a of ACTIVOS) {
-      expect(a.zonas[0].id).withContext(a.id).toBe('rastreador');
-      for (const z of a.zonas) {
-        expect(z.x).toBeGreaterThan(0);
-        expect(z.y).toBeLessThan(100);
-        for (const id of z.dispositivos) {
-          const d = CATALOGO[id];
-          expect(d).withContext(`${a.id}/${z.id}/${id}`).toBeDefined();
-          expect(d.activos).withContext(`${a.id}/${id}`).toContain(a.id);
-          expect(d.precio).toBeGreaterThan(1000);
+  it('cada espacio usa equipos del catálogo válidos para él, con puntos dentro de la escena', () => {
+    for (const [activo, objetivos] of Object.entries(ESCENAS)) {
+      const vehiculo = ACTIVOS.find((a) => a.id === activo)!.grupo === 'vehiculo';
+      expect(objetivos![0].base ?? false).withContext(activo).toBe(vehiculo);
+      for (const o of objetivos!) {
+        expect(o.x).toBeGreaterThan(0);
+        expect(o.x).toBeLessThan(100);
+        expect(o.y).toBeGreaterThan(0);
+        expect(o.y).toBeLessThan(100);
+        expect(!!o.slugs !== !!o.categorias).withContext(`${activo}/${o.id}`).toBeTrue();
+        for (const s of o.slugs ?? []) {
+          const d = CATALOGO[s.toUpperCase()];
+          expect(d).withContext(`${activo}/${o.id}/${s}`).toBeDefined();
+          expect(d.activos).withContext(`${activo}/${s}`).toContain(activo as never);
         }
       }
     }
+  });
+
+  const eq = (slug: string, categoria: string, extra: Partial<Equipo> = {}): Equipo => ({
+    slug, nombre: slug, descripcion: '', categoria, activos: [], precio: 1000, imagen: '', specs: [], compatibles: [], ...extra,
+  });
+
+  it('candidatos filtra por categoría y espacio, y prefiere la palabra clave', () => {
+    const cat = [
+      eq('c1', 'CAMARA', { nombre: 'Domo interior' }),
+      eq('c2', 'CAMARA', { nombre: 'Bala exterior', activos: ['casa'] }),
+      eq('c3', 'CAMARA', { activos: ['negocio'] }),
+      eq('a1', 'ACCESO'),
+    ];
+    const ext = ESCENAS.casa!.find((o) => o.id === 'camara-exterior')!;
+    expect(candidatos(ext, 'casa', cat).map((e) => e.slug)).toEqual(['c2']);
+    const alarma = ESCENAS.casa!.find((o) => o.id === 'alarma')!;
+    expect(candidatos(alarma, 'casa', cat)).toEqual([]);
+  });
+
+  it('el ramal se agrega solo a los rastreadores cableados', () => {
+    expect(necesitaRamal(eq('strt3', 'GPS', { compatibles: ['strt10'], specs: ['GSM'] }))).toBeTrue();
+    expect(necesitaRamal(eq('strt6', 'GPS', { compatibles: ['strt10'], specs: ['OBD'] }))).toBeFalse();
+    expect(necesitaRamal(undefined)).toBeFalse();
+    expect(funcionaCon(eq('strt9', 'ACCESORIO'), eq('strt6', 'GPS', { compatibles: ['strt9'] }))).toBeTrue();
+    expect(funcionaCon(eq('strt8', 'ACCESORIO'), undefined)).toBeFalse();
   });
 });

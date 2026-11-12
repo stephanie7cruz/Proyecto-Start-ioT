@@ -6,6 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth';
 import { mensajeError } from '../../core/services/tienda.service';
 import { environment } from '../../../environments/environment';
+import { ACTIVOS, CATEGORIAS } from '../personaliza/configurador.data';
 import { CopPipe, UiBadge, UiButton, UiCard, UiField, UiIcon, UiInput, UiStat, Tone } from '../../shared/ui';
 
 const API = `${environment.apiUrl}/api/admin`;
@@ -287,8 +288,39 @@ interface ProductoAdmin { id: number; slug: string; nombre: string; categoria: s
 @Component({
   selector: 'app-admin-catalogo',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UiButton, UiCard, UiInput],
+  imports: [ReactiveFormsModule, UiButton, UiCard, UiField, UiIcon, UiInput],
   template: `
+    <ui-card padding="md" class="mb-space-md">
+      <h2 class="text-title-lg text-fg">Nuevo producto</h2>
+      <p class="mb-space-sm text-body-sm text-fg-muted">
+        Electroimanes, cámaras, alarmas o relés de Dropi. Al publicarlo aparece en la tienda y en el configurador
+        (Casa / Oficina o local) según la categoría y dónde se usa. Para cámaras, escribe "exterior" o "interior" en el nombre o la descripción.
+      </p>
+      <form [formGroup]="nuevo" (ngSubmit)="crear()" class="grid items-end gap-space-sm md:grid-cols-4">
+        <ui-field for="n-nombre" label="Nombre"><input uiInput id="n-nombre" formControlName="nombre" (blur)="sugerirSlug()" /></ui-field>
+        <ui-field for="n-slug" label="Slug (URL)"><input uiInput id="n-slug" formControlName="slug" placeholder="electroiman-280kg" /></ui-field>
+        <ui-field for="n-cat" label="Categoría">
+          <select uiInput id="n-cat" formControlName="categoria">
+            @for (c of categorias; track c.value) { <option [value]="c.value">{{ c.label }}</option> }
+          </select>
+        </ui-field>
+        <ui-field for="n-precio" label="Precio de venta (COP)"><input uiInput id="n-precio" type="number" min="1" formControlName="precio" /></ui-field>
+        <ui-field for="n-desc" label="Descripción" class="md:col-span-2"><input uiInput id="n-desc" formControlName="descripcion" /></ui-field>
+        <ui-field for="n-img" label="URL de la imagen (https)" class="md:col-span-2"><input uiInput id="n-img" formControlName="imagen" /></ui-field>
+        <ui-field for="n-specs" label="Características (separadas por coma)" class="md:col-span-2"><input uiInput id="n-specs" formControlName="specs" /></ui-field>
+        <ui-field for="n-costo" label="Costo proveedor"><input uiInput id="n-costo" type="number" min="0" formControlName="costo" /></ui-field>
+        <ui-field for="n-dropi" label="Id Dropi"><input uiInput id="n-dropi" formControlName="dropiId" /></ui-field>
+        <fieldset class="flex flex-wrap gap-x-space-md gap-y-1 md:col-span-3">
+          <legend class="mb-1 text-label-md text-fg-subtle">Dónde se usa</legend>
+          @for (a of activos; track a.id) {
+            <label class="inline-flex items-center gap-1 text-body-sm text-fg">
+              <input type="checkbox" class="size-4" [checked]="usos().includes(a.id)" (change)="toggleUso(a.id)" />{{ a.nombre }}
+            </label>
+          }
+        </fieldset>
+        <button uiButton type="submit" [disabled]="nuevo.invalid"><ui-icon name="add" [size]="18" />Crear producto</button>
+      </form>
+    </ui-card>
     <p class="mb-space-md text-body-sm text-fg-muted">El costo de proveedor alimenta la rentabilidad. El id Dropi se usa al crear la orden.</p>
     <ui-card padding="none" class="overflow-x-auto">
       <table [class]="tabla">
@@ -314,6 +346,40 @@ export class AdminCatalogo {
   protected readonly tabla = TABLA;
   protected readonly l = lista<ProductoAdmin>('productos');
   protected readonly msg = signal('');
+  protected readonly categorias = CATEGORIAS;
+  protected readonly activos = ACTIVOS;
+  protected readonly usos = signal<string[]>(['casa', 'negocio']);
+  protected readonly nuevo = inject(FormBuilder).nonNullable.group({
+    nombre: ['', [Validators.required, Validators.maxLength(160)]],
+    slug: ['', [Validators.required, Validators.pattern(/^[a-z0-9][a-z0-9-]{1,79}$/)]],
+    categoria: ['ACCESO', Validators.required],
+    precio: [0, [Validators.required, Validators.min(1)]],
+    descripcion: [''],
+    imagen: ['', Validators.pattern(/^(https:\/\/\S+)?$/)],
+    specs: [''],
+    costo: [null as number | null],
+    dropiId: [''],
+  });
+
+  protected toggleUso(id: string): void {
+    this.usos.update((u) => (u.includes(id) ? u.filter((x) => x !== id) : [...u, id]));
+  }
+
+  protected sugerirSlug(): void {
+    if (this.nuevo.controls.slug.value) return;
+    const s = this.nuevo.controls.nombre.value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    this.nuevo.controls.slug.setValue(s.slice(0, 80));
+  }
+
+  protected crear(): void {
+    const v = this.nuevo.getRawValue();
+    const body = { ...v, activos: this.usos().join(','), costo: v.costo ?? null, dropiId: v.dropiId || null, imagen: v.imagen || null };
+    this.l.http.post(`${API}/productos`, body).subscribe({
+      next: () => { this.msg.set(`Producto ${v.nombre} creado y publicado.`); this.nuevo.reset(); this.l.recargar(); },
+      error: (e) => this.msg.set(mensajeError(e)),
+    });
+  }
+
   protected guardar(id: number, precio: string, costo: string, dropiId: string, publicado: boolean): void {
     const body = { precio: precio === '' ? null : +precio, costo: costo === '' ? null : +costo, dropiId: dropiId || null, publicado };
     this.l.http.patch(`${API}/productos/${id}`, body).subscribe({ next: () => this.msg.set('Producto guardado.'), error: (e) => this.msg.set(mensajeError(e)) });

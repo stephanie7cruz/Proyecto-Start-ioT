@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ActivatedRouteSnapshot, Data, NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
+import { ThemeService } from '../../../core/services/theme.service';
 import { BRANDS, BrandId } from './brands';
 
 /**
@@ -11,6 +12,7 @@ import { BRANDS, BrandId } from './brands';
 @Injectable({ providedIn: 'root' })
 export class BrandService {
   private readonly doc = inject(DOCUMENT);
+  private readonly theme = inject(ThemeService);
 
   readonly id = signal<BrandId>('startiot');
   readonly config = computed(() => BRANDS[this.id()]);
@@ -29,6 +31,7 @@ export class BrandService {
   set(id: BrandId): void {
     this.id.set(id);
     this.doc.documentElement.setAttribute('data-brand', id);
+    this.theme.forzarOscuro(id === 'driveflow');
   }
 
   static mergedData(root: ActivatedRouteSnapshot): Data {

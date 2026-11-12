@@ -150,6 +150,45 @@ public class AdminController {
                 p.getDropiId(), p.isPublicado(), p.getImagen());
     }
 
+    /** Alta de productos (electroimanes, cámaras, alarmas… que se venden por Dropi). */
+    public record ProductoNuevo(
+            @NotBlank @Pattern(regexp = "[a-z0-9][a-z0-9-]{1,79}") String slug,
+            @NotBlank @Size(max = 160) String nombre,
+            @Size(max = 1000) String descripcion,
+            @NotBlank @Pattern(regexp = "GPS|ACCESORIO|CAMARA|ACCESO|ALARMA|CORTE") String categoria,
+            @Size(max = 200) @Pattern(regexp = "[a-z,]*") String activos,
+            @NotNull @Positive BigDecimal precio,
+            @PositiveOrZero BigDecimal costo,
+            @Size(max = 500) @Pattern(regexp = "(https://[^\\s]+)?") String imagen,
+            @Size(max = 1000) String specs,
+            @Size(max = 500) @Pattern(regexp = "[a-z0-9,-]*") String compatibles,
+            @Size(max = 80) String dropiId,
+            Boolean publicado) {}
+
+    @PostMapping("/productos")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ProductoAdmin crearProducto(@Valid @RequestBody ProductoNuevo in) {
+        if (productos.findBySlugIgnoreCase(in.slug()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un producto con el slug " + in.slug());
+        }
+        Producto p = new Producto();
+        p.setSlug(in.slug());
+        p.setNombre(in.nombre().trim());
+        p.setDescripcion(in.descripcion());
+        p.setCategoria(in.categoria());
+        p.setActivos(in.activos());
+        p.setPrecio(in.precio());
+        p.setCosto(in.costo());
+        p.setImagen(in.imagen());
+        p.setSpecs(in.specs());
+        p.setCompatibles(in.compatibles());
+        p.setDropiId(in.dropiId());
+        p.setPublicado(in.publicado() == null || in.publicado());
+        productos.save(p);
+        return new ProductoAdmin(p.getId(), p.getSlug(), p.getNombre(), p.getCategoria(), p.getPrecio(), p.getCosto(),
+                p.getDropiId(), p.isPublicado(), p.getImagen());
+    }
+
     // ── Medios (pipeline media-forge → revisión humana) ──
 
     @GetMapping("/medios")

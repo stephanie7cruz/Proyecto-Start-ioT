@@ -27,7 +27,8 @@ export interface Producto {
   slug: string;
   nombre: string;
   descripcion: string;
-  categoria: 'GPS' | 'ACCESORIO';
+  /** GPS, ACCESORIO, CAMARA, ACCESO, ALARMA, CORTE (ver CATEGORIAS). */
+  categoria: string;
   activos: string[];
   precio: number;
   imagen: string;
@@ -72,7 +73,7 @@ function desdeApi(p: ProductoApi, medios: Medio[] = []): Producto {
     slug: p.slug,
     nombre: p.nombre,
     descripcion: p.descripcion,
-    categoria: p.categoria === 'GPS' ? 'GPS' : 'ACCESORIO',
+    categoria: (p.categoria || 'ACCESORIO').toUpperCase(),
     activos: csv(p.activos),
     precio: Number(p.precio),
     imagen: p.imagen,

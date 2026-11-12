@@ -1,13 +1,12 @@
-import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { UiButton, UiIcon } from '../../shared/ui';
-import { ACTIVOS, cld } from '../personaliza/configurador.data';
+import { PuntoEscena, SioEscena, UiButton, UiIcon } from '../../shared/ui';
+import { ACTIVOS, ESCENAS } from '../personaliza/configurador.data';
 
 @Component({
   selector: 'app-inicio',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, RouterLink, UiButton, UiIcon],
+  imports: [RouterLink, SioEscena, UiButton, UiIcon],
   template: `
     <!-- Hero -->
     <section class="border-b border-line bg-surface">
@@ -18,14 +17,14 @@ import { ACTIVOS, cld } from '../personaliza/configurador.data';
             Somos la revolución del IoT.
           </h1>
           <p class="max-w-xl text-body-lg text-fg-muted">
-            Arma tu kit sobre tu propio vehículo, mira dónde va cada equipo y cuánto cuesta. Te lo instalamos.
+            Rastreo GPS, cámaras, control de acceso y alarmas. Dinos qué quieres proteger y te armamos el kit, con precio al instante.
           </p>
           <div class="flex flex-wrap gap-space-sm">
             <a uiButton size="lg" routerLink="/personaliza"><ui-icon name="tune" />Arma tu kit</a>
             <a uiButton size="lg" variant="outline" routerLink="/tienda">Ver la tienda</a>
           </div>
           <ul class="flex flex-wrap gap-x-space-lg gap-y-space-xs text-body-sm text-fg-muted">
-            <li class="inline-flex items-center gap-1"><ui-icon name="verified_user" [size]="18" class="text-highlight" />Instalación profesional</li>
+            <li class="inline-flex items-center gap-1"><ui-icon name="engineering" [size]="18" class="text-highlight" />Te conectamos con un técnico</li>
             <li class="inline-flex items-center gap-1"><ui-icon name="local_shipping" [size]="18" class="text-highlight" />Envíos a toda Colombia</li>
             <li class="inline-flex items-center gap-1"><ui-icon name="support_agent" [size]="18" class="text-highlight" />Soporte técnico</li>
           </ul>
@@ -36,11 +35,9 @@ import { ACTIVOS, cld } from '../personaliza/configurador.data';
           class="group relative block rounded-lg border border-line bg-surface-2 p-space-lg transition-colors hover:border-brand lg:col-span-6"
           aria-label="Arma tu kit para carro"
         >
-          <div class="relative aspect-[700/292]">
-            <img [ngSrc]="cld(carro.imagen, 1400)" fill priority sizes="(min-width: 1024px) 45vw, 100vw" alt="Carro con sus puntos de instalación" class="object-contain" />
-          </div>
+          <sio-escena tipo="carro" alt="Carro con rastreador, botón de pánico y audio de cabina" [puntos]="puntosHero" [soloVer]="true" />
           <span class="mt-space-md inline-flex items-center gap-1 text-title-md text-brand-text">
-            Toca un punto y arma tu kit<ui-icon name="arrow_forward" [size]="18" class="transition-transform group-hover:translate-x-1" />
+            Arma el kit de tu carro<ui-icon name="arrow_forward" [size]="18" class="transition-transform group-hover:translate-x-1" />
           </span>
         </a>
       </div>
@@ -54,8 +51,8 @@ import { ACTIVOS, cld } from '../personaliza/configurador.data';
         @for (a of activos; track a.id) {
           <li>
             <a
-              routerLink="/personaliza"
-              [queryParams]="{ activo: a.id }"
+              [routerLink]="a.grupo === 'personal' ? '/tienda' : '/personaliza'"
+              [queryParams]="a.grupo === 'personal' ? { para: a.id } : { activo: a.id }"
               class="group flex h-full flex-col gap-space-sm rounded-lg border border-line bg-surface p-space-md transition-colors hover:border-brand hover:bg-brand-soft"
             >
               <span class="grid size-12 place-items-center rounded-md bg-surface-2 text-brand-text transition-colors group-hover:bg-brand group-hover:text-on-brand">
@@ -111,11 +108,13 @@ import { ACTIVOS, cld } from '../personaliza/configurador.data';
 })
 export class Inicio {
   protected readonly activos = ACTIVOS;
-  protected readonly carro = ACTIVOS[0];
-  protected readonly cld = cld;
+  /** Los tres primeros objetivos del carro, como muestra en el hero. */
+  protected readonly puntosHero: PuntoEscena[] = ESCENAS.carro!.slice(0, 3).map((o, i) => ({
+    id: o.id, x: o.x, y: o.y, n: i + 1, titulo: o.titulo, estado: 'listo',
+  }));
   protected readonly pasos = [
-    { titulo: 'Elige qué proteger', texto: 'Carro, moto, camión, carga, flotas, personas o mascotas.' },
-    { titulo: 'Toca y arma tu kit', texto: 'Cada punto te dice qué equipo va, qué hace y cuánto cuesta.' },
-    { titulo: 'Te lo instalamos', texto: 'Instalación profesional, plan de rastreo y soporte técnico.' },
+    { titulo: 'Elige qué proteger', texto: 'Tu vehículo, tu flota, tu casa o tu negocio.' },
+    { titulo: 'Dinos qué quieres lograr', texto: 'Verlo en el mapa, abrir sin llaves, ver tu entrada… Te recomendamos los equipos.' },
+    { titulo: 'Recíbelo e instálalo', texto: 'Envío a toda Colombia. Lo instalas tú o te conectamos con un técnico.' },
   ];
 }

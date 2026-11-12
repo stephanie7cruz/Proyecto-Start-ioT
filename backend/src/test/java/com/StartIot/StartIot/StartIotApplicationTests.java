@@ -102,6 +102,19 @@ class StartIotApplicationTests {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"DESPACHADO\",\"transportadora\":\"Servientrega\",\"guia\":\"123\"}"))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/pedidos/" + codigo)).andExpect(jsonPath("$.estado").value("DESPACHADO")).andExpect(jsonPath("$.guia").value("123"));
+        // Alta de productos de seguridad electrónica desde el admin
+        String nuevo = "{\"slug\":\"electroiman-280\",\"nombre\":\"Electroimán 280 kg\",\"categoria\":\"ACCESO\","
+                + "\"activos\":\"casa,negocio\",\"precio\":189000,\"imagen\":\"https://res.cloudinary.com/x/e.png\"}";
+        mvc.perform(post("/api/admin/productos").header("Authorization", "Bearer " + cliente)
+                .contentType(MediaType.APPLICATION_JSON).content(nuevo)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/productos").header("Authorization", "Bearer " + admin)
+                .contentType(MediaType.APPLICATION_JSON).content(nuevo)).andExpect(status().isCreated());
+        mvc.perform(post("/api/admin/productos").header("Authorization", "Bearer " + admin)
+                .contentType(MediaType.APPLICATION_JSON).content(nuevo)).andExpect(status().isConflict());
+        mvc.perform(post("/api/admin/productos").header("Authorization", "Bearer " + admin)
+                .contentType(MediaType.APPLICATION_JSON).content(nuevo.replace("ACCESO", "OTRA"))).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/tienda/productos/electroiman-280")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.producto.categoria").value("ACCESO"));
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
     }
 

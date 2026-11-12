@@ -1,16 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
 import { CATALOGO_LOCAL, Producto, TiendaService } from '../../core/services/tienda.service';
 import { UiBreadcrumb, UiButton, UiChip, UiEmptyState, UiField, UiIcon, UiInput, UiProduct, UiProductCard, UiSegmented } from '../../shared/ui';
-import { ACTIVOS, cld } from '../personaliza/configurador.data';
+import { ACTIVOS, CATEGORIAS, cld, nombreCategoria } from '../personaliza/configurador.data';
 
-const CATEGORIAS = [
-  { value: '', label: 'Todo' },
-  { value: 'gps', label: 'Rastreadores GPS' },
-  { value: 'accesorios', label: 'Accesorios' },
-];
+/** Ruta /tienda/:categoria → valor de producto.categoria ("accesorios" queda por compatibilidad con enlaces viejos). */
+const deRuta = (c: string) => (c === 'accesorios' ? 'ACCESORIO' : c.toUpperCase());
 
 export function aTarjeta(p: Producto): UiProduct {
   const activo = ACTIVOS.find((a) => p.activos.includes(a.id));
@@ -18,7 +15,7 @@ export function aTarjeta(p: Producto): UiProduct {
     slug: p.slug,
     nombre: p.nombre,
     imagen: cld(p.imagen, 640),
-    categoria: p.categoria === 'GPS' ? 'Rastreador GPS' : 'Accesorio',
+    categoria: nombreCategoria(p.categoria),
     precio: p.precio,
     compatibilidad: p.activos.map((a) => ACTIVOS.find((x) => x.id === a)?.nombre).filter(Boolean).slice(0, 2).join(' · '),
     compatibilidadIcon: activo?.icono,
@@ -39,7 +36,7 @@ export function aTarjeta(p: Producto): UiProduct {
           <p class="eyebrow text-brand-text">Tienda Start IoT</p>
           <h1 class="mt-space-xs text-headline-xl-mobile text-fg md:text-headline-xl">Hardware homologado</h1>
           <p class="mt-space-xs max-w-2xl text-body-lg text-fg-muted">
-            Rastreadores, cámaras y accesorios probados en Colombia. Envío a todo el país e instalación profesional.
+            Rastreo GPS, cámaras, control de acceso y alarmas probados en Colombia. Envío a todo el país.
           </p>
         </div>
         <a uiButton variant="outline" routerLink="/personaliza"><ui-icon name="tune" [size]="18" />Prefiero armar mi kit</a>
@@ -47,7 +44,7 @@ export function aTarjeta(p: Producto): UiProduct {
 
       <div class="flex flex-col gap-space-md rounded-lg border border-line bg-surface p-space-md">
         <div class="flex flex-col gap-space-md md:flex-row md:items-center">
-          <ui-segmented label="Categoría" [items]="categorias" [value]="categoria() ?? ''" (valueChange)="irA($event)" />
+          <ui-segmented label="Categoría" [items]="categorias()" [value]="(categoria() ?? '') === 'accesorios' ? 'accesorio' : (categoria() ?? '')" (valueChange)="irA($event)" />
           <ui-field for="buscar" icon="search" class="md:ml-auto md:w-72">
             <input uiInput withIcon id="buscar" type="search" placeholder="Buscar por nombre o función" aria-label="Buscar productos"
               [value]="q()" (input)="q.set($any($event.target).value)" />
@@ -90,12 +87,18 @@ export function aTarjeta(p: Producto): UiProduct {
 export class Tienda {
   /** Parámetro de ruta :categoria (withComponentInputBinding). */
   readonly categoria = input<string>();
+  /** ?para=personas: filtro inicial por lo que quieres proteger. */
+  readonly para = input<string>();
 
   protected readonly router = inject(Router);
   private readonly cart = inject(CartService);
   private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: CATALOGO_LOCAL });
 
-  protected readonly categorias = CATEGORIAS;
+  /** Solo las categorías con productos publicados, para no llevar a páginas vacías. */
+  protected readonly categorias = computed(() => [
+    { value: '', label: 'Todo' },
+    ...CATEGORIAS.filter((c) => this.productos().some((p) => p.categoria === c.value)).map((c) => ({ value: c.value.toLowerCase(), label: c.label })),
+  ]);
   protected readonly activos = ACTIVOS;
   protected readonly q = signal('');
   protected readonly activo = signal('');
@@ -106,13 +109,20 @@ export class Tienda {
     const q = this.q().trim().toLowerCase();
     return this.productos().filter(
       (p) =>
-        (!cat || (cat === 'gps' ? p.categoria === 'GPS' : p.categoria === 'ACCESORIO')) &&
+        (!cat || p.categoria === deRuta(cat)) &&
         (!this.activo() || p.activos.includes(this.activo())) &&
         (!q || `${p.nombre} ${p.descripcion} ${p.specs.join(' ')}`.toLowerCase().includes(q)),
     );
   });
 
   protected tarjeta = aTarjeta;
+
+  constructor() {
+    effect(() => {
+      const p = this.para();
+      if (p && ACTIVOS.some((a) => a.id === p)) this.activo.set(p);
+    });
+  }
 
   protected irA(cat: string): void {
     this.router.navigate(cat ? ['/tienda', cat] : ['/tienda']);

@@ -1,9 +1,11 @@
 import { NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
 import { CopPipe, UiButton, UiCard, UiEmptyState, UiIcon, UiIconButton } from '../../shared/ui';
-import { cld } from '../personaliza/configurador.data';
+import { CATALOGO_LOCAL, TiendaService } from '../../core/services/tienda.service';
+import { PLANES, cld } from '../personaliza/configurador.data';
 
 @Component({
   selector: 'app-carrito',
@@ -23,7 +25,8 @@ import { cld } from '../personaliza/configurador.data';
         </ui-empty-state>
       } @else {
         <div class="grid items-start gap-space-lg lg:grid-cols-12">
-          <ul class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface lg:col-span-8">
+          <div class="flex flex-col gap-space-md lg:col-span-8">
+          <ul class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
             @for (i of cart.list(); track i.slug) {
               <li class="flex items-center gap-space-md p-space-md">
                 @if (i.imagen) {
@@ -57,6 +60,18 @@ import { cld } from '../personaliza/configurador.data';
             }
           </ul>
 
+          @if (sinPlan(); as falta) {
+            <div class="flex flex-col gap-space-sm rounded-lg border border-highlight/40 bg-highlight-soft p-space-md sm:flex-row sm:items-center">
+              <ui-icon name="satellite_alt" class="text-highlight" />
+              <p class="flex-1 text-body-md text-fg">
+                <span class="block text-title-md">{{ falta === 1 ? 'Tu rastreador necesita' : 'Tus ' + falta + ' rastreadores necesitan' }} un plan</span>
+                Sin plan no reportan en la app. Plan Start: {{ mensual | cop }} al mes por equipo, con 7 alertas.
+              </p>
+              <button uiButton size="sm" type="button" (click)="agregarPlan(falta)"><ui-icon name="add" [size]="18" />Agregar 3 meses</button>
+            </div>
+          }
+          </div>
+
           <ui-card padding="md" class="lg:sticky lg:top-20 lg:col-span-4">
             <h2 class="text-headline-md text-fg">Resumen</h2>
             <dl class="mt-space-md flex flex-col gap-space-xs text-body-md">
@@ -66,7 +81,7 @@ import { cld } from '../personaliza/configurador.data';
               </div>
               <div class="flex justify-between">
                 <dt class="text-fg-muted">Envío</dt>
-                <dd class="text-fg">Se calcula al pagar</dd>
+                <dd class="text-fg">Incluido</dd>
               </div>
               <div class="mt-space-xs flex items-baseline justify-between border-t border-line pt-space-sm">
                 <dt class="text-title-md text-fg">Total</dt>
@@ -86,4 +101,24 @@ import { cld } from '../personaliza/configurador.data';
 export class Carrito {
   protected readonly cart = inject(CartService);
   protected readonly cld = cld;
+  protected readonly mensual = PLANES.start.mensual;
+  private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: CATALOGO_LOCAL });
+
+  private readonly gps = computed(() =>
+    this.cart.list().filter((i) => this.productos().find((p) => p.slug === i.slug)?.categoria === 'GPS'),
+  );
+  /** Rastreadores en el carrito sin plan de rastreo que los cubra. */
+  protected readonly sinPlan = computed(() => {
+    const planes = this.cart.list().filter((i) => i.slug.startsWith('plan-')).reduce((n, i) => n + i.cantidad, 0);
+    return Math.max(0, this.gps().reduce((n, i) => n + i.cantidad, 0) - planes);
+  });
+
+  protected agregarPlan(cantidad: number): void {
+    // ponytail: plan Start para compras sueltas; el configurador aplica Starter/Enterprise según la cantidad y el activo.
+    const activo = this.productos().find((p) => p.slug === this.gps()[0]?.slug)?.activos[0] ?? 'carro';
+    this.cart.add(
+      { slug: `plan-start-${activo}-3`, nombre: 'Plan Start · 3 meses', precio: this.mensual * 3, imagen: '', detalle: 'Rastreo en tiempo real · por equipo' },
+      cantidad,
+    );
+  }
 }

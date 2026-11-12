@@ -6,7 +6,7 @@ import { switchMap } from 'rxjs';
 import { CartService } from '../../core/cart/cart.service';
 import { TiendaService } from '../../core/services/tienda.service';
 import { CopPipe, SioDepthPhoto, UiBadge, UiBreadcrumb, UiButton, UiCard, UiEmptyState, UiIcon, UiIconButton, UiSkeleton } from '../../shared/ui';
-import { ACTIVOS, CATALOGO, cld, instalacion, voltaje } from '../personaliza/configurador.data';
+import { ACTIVOS, CATALOGO, ESCENAS, PLANES, cld, instalacion, nombreCategoria, voltaje } from '../personaliza/configurador.data';
 
 /** /producto/:slug — foto con profundidad, visor 3D/AR si hay modelo aprobado, compatibles y agregar al carrito. */
 @Component({
@@ -49,7 +49,7 @@ import { ACTIVOS, CATALOGO, cld, instalacion, voltaje } from '../personaliza/con
           </div>
 
           <div class="flex flex-col gap-space-md lg:col-span-5">
-            <ui-badge [tone]="p.categoria === 'GPS' ? 'brand' : 'highlight'">{{ p.categoria === 'GPS' ? 'Rastreador GPS' : 'Accesorio' }}</ui-badge>
+            <ui-badge [tone]="p.categoria === 'GPS' ? 'brand' : 'highlight'">{{ nombreCategoria(p.categoria) }}</ui-badge>
             <h1 class="text-headline-xl-mobile text-fg md:text-headline-xl">{{ p.nombre }}</h1>
             <p class="text-body-lg text-fg-muted">{{ p.descripcion }}</p>
             <p class="tnum text-display text-fg">{{ p.precio | cop }} <span class="text-label-md text-fg-subtle">COP, IVA incluido</span></p>
@@ -66,6 +66,21 @@ import { ACTIVOS, CATALOGO, cld, instalacion, voltaje } from '../personaliza/con
               <p role="status" class="flex items-center gap-space-xs text-body-md text-success">
                 <ui-icon name="check_circle" [size]="18" />Listo. <a routerLink="/carrito" class="underline">Ver carrito</a>
               </p>
+            }
+
+            @if (p.categoria === 'GPS') {
+              <div class="flex items-start gap-space-sm rounded-lg border border-highlight/40 bg-highlight-soft p-space-md">
+                <ui-icon name="satellite_alt" class="mt-0.5 text-highlight" />
+                <p class="text-body-md text-fg">
+                  <span class="block text-title-md">Necesita un plan de rastreo</span>
+                  Desde {{ planDesde | cop }} al mes por equipo, con alertas al celular. Lo eliges al armar tu kit o en el carrito.
+                </p>
+              </div>
+            }
+            @if (kitPara(); as a) {
+              <a uiButton variant="outline" routerLink="/personaliza" [queryParams]="{ activo: a.id }">
+                <ui-icon name="tune" [size]="18" />Arma tu kit de {{ a.nombre.toLowerCase() }} con este equipo
+              </a>
             }
 
             <ui-card padding="md" class="flex flex-col gap-space-sm">
@@ -92,7 +107,7 @@ import { ACTIVOS, CATALOGO, cld, instalacion, voltaje } from '../personaliza/con
                 <h2 class="text-title-lg text-fg">Sirve para</h2>
                 <ul class="mt-space-sm flex flex-wrap gap-space-sm">
                   @for (a of usos(); track a.id) {
-                    <li><a routerLink="/personaliza" [queryParams]="{ activo: a.id }" class="inline-flex items-center gap-1 text-body-md text-brand-text hover:underline"><ui-icon [name]="a.icono" [size]="18" />{{ a.nombre }}</a></li>
+                    <li><a [routerLink]="esKit(a.id) ? '/personaliza' : '/tienda'" [queryParams]="esKit(a.id) ? { activo: a.id } : { para: a.id }" class="inline-flex items-center gap-1 text-body-md text-brand-text hover:underline"><ui-icon [name]="a.icono" [size]="18" />{{ a.nombre }}</a></li>
                   }
                 </ul>
               </div>
@@ -128,6 +143,9 @@ export class ProductoPage {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   protected readonly Math = Math;
   protected readonly cld = cld;
+  protected readonly nombreCategoria = nombreCategoria;
+  protected readonly planDesde = PLANES.start.mensual;
+  protected esKit = (id: string) => !!ESCENAS[id as keyof typeof ESCENAS];
   protected readonly producto = toSignal(toObservable(this.slug).pipe(switchMap((s) => this.tienda.producto(s))), {
     initialValue: undefined,
   });
@@ -142,8 +160,10 @@ export class ProductoPage {
   protected readonly mapa = computed(() => this.producto()?.medios.find((m) => m.tipo === 'depth')?.url ?? null);
   protected readonly modelo = computed(() => this.producto()?.medios.find((m) => m.tipo === 'glb')?.url ?? null);
   protected readonly usos = computed(() => ACTIVOS.filter((a) => this.producto()?.activos.includes(a.id)));
+  /** Primer espacio del configurador donde se usa este equipo. */
+  protected readonly kitPara = computed(() => this.usos().find((a) => this.esKit(a.id)));
   protected readonly compatibles = computed(() => (this.dispositivo()?.compatibles ?? []).map((id) => CATALOGO[id]).filter(Boolean));
-  protected readonly instalacion = computed(() => (this.dispositivo() ? instalacion(this.dispositivo()!) : 'Instalación profesional disponible.'));
+  protected readonly instalacion = computed(() => (this.dispositivo() ? instalacion(this.dispositivo()!) : 'Te ayudamos con la instalación (costo aparte).'));
   protected readonly voltaje = computed(() => (this.dispositivo() ? voltaje(this.dispositivo()!) : null));
 
   constructor() {
