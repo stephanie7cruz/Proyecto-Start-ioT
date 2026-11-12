@@ -27,7 +27,7 @@ import java.util.Map;
 
 /**
  * Tareas periódicas: envía crm_outbox al CRM y crea en Dropi los envíos POR_DESPACHAR.
- * Corre cada minuto en la instancia y también por Cloud Scheduler (POST /internal/tick) cuando Cloud Run escala a cero.
+ * Corre cada hora en la instancia (Neon escala a cero: nada de ticks frecuentes) y también por Cloud Scheduler (POST /internal/tick) cuando Cloud Run escala a cero.
  */
 @Component
 @RestController
@@ -69,7 +69,7 @@ public class Tareas {
         return ResponseEntity.ok(tick());
     }
 
-    @Scheduled(fixedDelayString = "${app.tick-ms:60000}", initialDelay = 30000)
+    @Scheduled(fixedDelayString = "${app.tick-ms:3600000}", initialDelay = 30000)
     public synchronized Map<String, Integer> tick() {
         return Map.of("crm", enviarOutbox(), "dropi", despachar());
     }

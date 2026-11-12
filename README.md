@@ -20,7 +20,7 @@ Monorepo del portal de Start IoT (Colombia, modelo sin inventario). Planes: `PLA
   → POST /api/pedidos: precios recalculados en el servidor, pedido PENDIENTE + pago + crm_outbox(registrarPedido)
   → Wompi Web Checkout (firma de integridad) → redirección a /pedido/SIO-XXXXXXXX
   → POST /api/pagos/wompi/eventos (checksum verificado, idempotente) → PAGADO + envío POR_DESPACHAR
-  → tick (cada minuto y por Cloud Scheduler): orden en Dropi → DESPACHADO; outbox → CRM doPost(action)
+  → tick (cada hora, también por Cloud Scheduler): orden en Dropi → DESPACHADO; outbox → CRM doPost(action)
   → /admin/despachos: guía manual si Dropi no está configurado
 ```
 

@@ -203,7 +203,7 @@ resource "google_cloud_run_v2_service_iam_member" "publico" {
   member   = "allUsers"
 }
 
-# ── Tareas: outbox CRM + Dropi cada 10 min aunque Cloud Run esté en cero ──
+# ── Tareas: outbox CRM + Dropi cada hora aunque Cloud Run esté en cero ──
 data "google_secret_manager_secret_version" "internal_token" {
   secret = google_secret_manager_secret.s["INTERNAL_TOKEN"].secret_id
 }
@@ -211,7 +211,7 @@ data "google_secret_manager_secret_version" "internal_token" {
 resource "google_cloud_scheduler_job" "tick" {
   name      = "startiot-tick${local.sufijo}"
   region    = var.region
-  schedule  = "*/10 * * * *"
+  schedule  = "0 * * * *"
   time_zone = "America/Bogota"
   http_target {
     http_method = "POST"
