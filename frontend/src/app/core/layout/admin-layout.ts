@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
 import { NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { AuthService } from '../auth/auth';
 import { BrandService } from '../brand/brand.service';
 import { NavItem } from '../brand/brands';
 import {
@@ -25,6 +26,7 @@ export const ADMIN_NAV: NavItem[] = [
   { label: 'Pagos y facturación', link: '/admin/pagos', icon: 'account_balance' },
   { label: 'Gastos operativos', link: '/admin/gastos', icon: 'receipt_long' },
   { label: 'Márgenes y rentabilidad', link: '/admin/rentabilidad', icon: 'trending_up' },
+  { label: 'Medios 3D', link: '/admin/medios', icon: 'view_in_ar' },
 ];
 
 /** Sidebar del admin (referencia › page_14): marca, entorno, navegación, fuente de datos y usuario. */
@@ -66,9 +68,9 @@ export const ADMIN_NAV: NavItem[] = [
       <div class="flex flex-col gap-1 rounded-sm bg-surface px-space-sm py-space-xs">
         <div class="flex items-center justify-between">
           <span class="eyebrow text-fg-muted">Fuente de datos</span>
-          <ui-status-pill tone="warning">Demo</ui-status-pill>
+          <ui-status-pill tone="success">API</ui-status-pill>
         </div>
-        <span class="truncate text-body-sm text-fg">Pendiente de conectar al backend</span>
+        <span class="truncate text-body-sm text-fg">Postgres · /api/admin</span>
       </div>
       <div class="flex items-center justify-between gap-space-sm pt-space-xs">
         <div class="flex min-w-0 items-center gap-space-sm">
@@ -78,9 +80,9 @@ export const ADMIN_NAV: NavItem[] = [
             <span class="truncate text-label-sm text-fg-subtle">Operaciones</span>
           </div>
         </div>
-        <a uiIconButton variant="ghost" routerLink="/cuenta" aria-label="Cerrar sesión" class="hover:text-danger">
+        <button uiIconButton variant="ghost" type="button" aria-label="Cerrar sesión" class="hover:text-danger" (click)="salir()">
           <ui-icon name="logout" />
-        </a>
+        </button>
       </div>
     </div>
   `,
@@ -89,6 +91,13 @@ export const ADMIN_NAV: NavItem[] = [
 export class AdminSidebar {
   protected readonly nav = ADMIN_NAV;
   readonly navigate = output();
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  protected salir(): void {
+    this.auth.salir();
+    this.router.navigateByUrl('/admin/ingresar');
+  }
 }
 
 /** Barra superior del admin: menú (móvil), migas, buscador, modo de datos, notificaciones, rol y avatar. */

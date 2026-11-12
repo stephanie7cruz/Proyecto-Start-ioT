@@ -165,10 +165,11 @@ export class Personaliza {
       this.cart.add({
         slug: `plan-${this.planId()}-${activo.id}-${this.meses()}`,
         nombre: `Plan ${this.plan().nombre} · ${etiqueta}`,
-        precio: this.costoPlan(),
+        // Precio por equipo GPS; cantidad = equipos. El backend recalcula con la misma tabla (Precios.java).
+        precio: this.plan().mensual * this.meses(),
         imagen: '',
-        detalle: `Rastreo en tiempo real para ${this.totalGps()} equipo(s) · ${activo.nombre}`,
-      });
+        detalle: `Rastreo en tiempo real · ${activo.nombre}`,
+      }, this.totalGps());
     }
     this.agregado.set(true);
   }

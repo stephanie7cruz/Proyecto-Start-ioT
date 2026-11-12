@@ -1,0 +1,132 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
+import { CartService } from '../../core/cart/cart.service';
+import { CATALOGO_LOCAL, Producto, TiendaService } from '../../core/services/tienda.service';
+import { UiBreadcrumb, UiButton, UiChip, UiEmptyState, UiField, UiIcon, UiInput, UiProduct, UiProductCard, UiSegmented } from '../../shared/ui';
+import { ACTIVOS, cld } from '../personaliza/configurador.data';
+
+const CATEGORIAS = [
+  { value: '', label: 'Todo' },
+  { value: 'gps', label: 'Rastreadores GPS' },
+  { value: 'accesorios', label: 'Accesorios' },
+];
+
+export function aTarjeta(p: Producto): UiProduct {
+  const activo = ACTIVOS.find((a) => p.activos.includes(a.id));
+  return {
+    slug: p.slug,
+    nombre: p.nombre,
+    imagen: cld(p.imagen, 640),
+    categoria: p.categoria === 'GPS' ? 'Rastreador GPS' : 'Accesorio',
+    precio: p.precio,
+    compatibilidad: p.activos.map((a) => ACTIVOS.find((x) => x.id === a)?.nombre).filter(Boolean).slice(0, 2).join(' · '),
+    compatibilidadIcon: activo?.icono,
+    spec: p.specs.slice(0, 2).join(' · '),
+  };
+}
+
+/** /tienda y /tienda/:categoria (gps | accesorios). Filtro por activo y búsqueda en el cliente: el catálogo es pequeño. */
+@Component({
+  selector: 'app-tienda',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, UiBreadcrumb, UiButton, UiChip, UiEmptyState, UiField, UiIcon, UiInput, UiProductCard, UiSegmented],
+  template: `
+    <div class="page-container flex flex-col gap-space-lg py-space-xl lg:py-space-2xl">
+      <ui-breadcrumb [items]="[{ label: 'Inicio', link: '/' }, { label: 'Tienda' }]" />
+      <div class="flex flex-col justify-between gap-space-md lg:flex-row lg:items-end">
+        <div>
+          <p class="eyebrow text-brand-text">Tienda Start IoT</p>
+          <h1 class="mt-space-xs text-headline-xl-mobile text-fg md:text-headline-xl">Hardware homologado</h1>
+          <p class="mt-space-xs max-w-2xl text-body-lg text-fg-muted">
+            Rastreadores, cámaras y accesorios probados en Colombia. Envío a todo el país e instalación profesional.
+          </p>
+        </div>
+        <a uiButton variant="outline" routerLink="/personaliza"><ui-icon name="tune" [size]="18" />Prefiero armar mi kit</a>
+      </div>
+
+      <div class="flex flex-col gap-space-md rounded-lg border border-line bg-surface p-space-md">
+        <div class="flex flex-col gap-space-md md:flex-row md:items-center">
+          <ui-segmented label="Categoría" [items]="categorias" [value]="categoria() ?? ''" (valueChange)="irA($event)" />
+          <ui-field for="buscar" icon="search" class="md:ml-auto md:w-72">
+            <input uiInput withIcon id="buscar" type="search" placeholder="Buscar por nombre o función" aria-label="Buscar productos"
+              [value]="q()" (input)="q.set($any($event.target).value)" />
+          </ui-field>
+        </div>
+        <div class="flex flex-wrap gap-space-xs" role="group" aria-label="Para qué lo necesitas">
+          @for (a of activos; track a.id) {
+            <button uiChip type="button" [icon]="a.icono" [selected]="activo() === a.id" [attr.aria-pressed]="activo() === a.id"
+              (click)="activo.set(activo() === a.id ? '' : a.id)">{{ a.nombre }}</button>
+          }
+        </div>
+      </div>
+
+      <p class="text-body-sm text-fg-subtle" aria-live="polite">{{ lista().length }} producto(s)</p>
+
+      @if (lista().length) {
+        <ul class="grid gap-space-md sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          @for (p of lista(); track p.slug; let i = $index) {
+            <li [style.view-transition-name]="'p-' + p.slug">
+              <ui-product-card [product]="tarjeta(p)" [priority]="i < 4" (add)="agregar(p)" (info)="router.navigate(['/producto', p.slug])" />
+            </li>
+          }
+        </ul>
+      } @else {
+        <ui-empty-state icon="search_off" title="Sin resultados" text="Prueba con otra categoría o quita los filtros.">
+          <button uiButton variant="outline" type="button" (click)="limpiar()">Quitar filtros</button>
+        </ui-empty-state>
+      }
+
+      @if (agregado()) {
+        <div role="status" class="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-center gap-space-sm rounded-lg border border-line bg-surface p-space-md shadow-elev-3">
+          <ui-icon name="check_circle" class="text-success" />
+          <span class="flex-1 text-body-md text-fg">{{ agregado() }} quedó en tu carrito.</span>
+          <a uiButton size="sm" routerLink="/carrito">Ver carrito</a>
+        </div>
+      }
+    </div>
+  `,
+})
+export class Tienda {
+  /** Parámetro de ruta :categoria (withComponentInputBinding). */
+  readonly categoria = input<string>();
+
+  protected readonly router = inject(Router);
+  private readonly cart = inject(CartService);
+  private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: CATALOGO_LOCAL });
+
+  protected readonly categorias = CATEGORIAS;
+  protected readonly activos = ACTIVOS;
+  protected readonly q = signal('');
+  protected readonly activo = signal('');
+  protected readonly agregado = signal('');
+
+  protected readonly lista = computed(() => {
+    const cat = this.categoria();
+    const q = this.q().trim().toLowerCase();
+    return this.productos().filter(
+      (p) =>
+        (!cat || (cat === 'gps' ? p.categoria === 'GPS' : p.categoria === 'ACCESORIO')) &&
+        (!this.activo() || p.activos.includes(this.activo())) &&
+        (!q || `${p.nombre} ${p.descripcion} ${p.specs.join(' ')}`.toLowerCase().includes(q)),
+    );
+  });
+
+  protected tarjeta = aTarjeta;
+
+  protected irA(cat: string): void {
+    this.router.navigate(cat ? ['/tienda', cat] : ['/tienda']);
+  }
+
+  protected limpiar(): void {
+    this.q.set('');
+    this.activo.set('');
+    this.irA('');
+  }
+
+  protected agregar(p: Producto): void {
+    this.cart.add({ slug: p.slug, nombre: p.nombre, precio: p.precio, imagen: p.imagen });
+    this.agregado.set(p.nombre);
+    setTimeout(() => this.agregado.set(''), 4000);
+  }
+}

@@ -94,6 +94,10 @@ class StartIotApplicationTests {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         mvc.perform(get("/api/admin/resumen").header("Authorization", "Bearer " + admin)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.ventas").value(426102)).andExpect(jsonPath("$.porDespachar").value(1));
+        for (String vista : new String[]{"pedidos", "envios", "pagos", "productos", "gastos", "medios"}) {
+            mvc.perform(get("/api/admin/" + vista).header("Authorization", "Bearer " + admin)).andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/admin/pedidos").header("Authorization", "Bearer " + admin)).andExpect(jsonPath("$[0].items").value(4));
         mvc.perform(put("/api/admin/pedidos/" + codigo + "/envio").header("Authorization", "Bearer " + admin)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"DESPACHADO\",\"transportadora\":\"Servientrega\",\"guia\":\"123\"}"))
                 .andExpect(status().isOk());

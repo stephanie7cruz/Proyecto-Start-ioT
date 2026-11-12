@@ -5,6 +5,11 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'tienda/:categoria', renderMode: RenderMode.Client },
   { path: 'producto/:slug', renderMode: RenderMode.Client },
   { path: 'pedido/:codigo', renderMode: RenderMode.Client },
+  // Dependen del navegador (sesión, carrito, estado del pago): sin prerender.
+  { path: 'admin', renderMode: RenderMode.Client },
+  { path: 'admin/**', renderMode: RenderMode.Client },
+  { path: 'checkout', renderMode: RenderMode.Client },
+  { path: 'pedido', renderMode: RenderMode.Client },
   // Vitrina interna: no se prerenderiza.
   { path: 'kit', renderMode: RenderMode.Client },
   { path: '**', renderMode: RenderMode.Prerender },

@@ -6,6 +6,7 @@ import com.StartIot.StartIot.repository.Repos.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -19,6 +20,7 @@ import java.util.Map;
 /** /api/admin/** (rol ADMIN, ver SecurityConfig). Alimenta las 7 vistas de /admin del portal. */
 @RestController
 @RequestMapping("/api/admin")
+@Transactional // open-in-view está apagado: las filas leen relaciones perezosas
 public class AdminController {
 
     private final PedidoRepo pedidos;

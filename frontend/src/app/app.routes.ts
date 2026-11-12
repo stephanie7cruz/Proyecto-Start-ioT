@@ -1,6 +1,11 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from './core/auth/auth';
 
 const pendiente = () => import('./features/pendiente/pendiente').then((m) => m.Pendiente);
+const admin = () => import('./features/admin/admin');
+const tienda = () => import('./features/tienda/tienda');
+const eco = () => import('./features/ecosistema/ecosistema');
+const legal = () => import('./features/legal/legal').then((m) => m.Legal);
 
 /**
  * Tres layouts: público (portal + sub-sitios), checkout y admin.
@@ -12,20 +17,28 @@ export const routes: Routes = [
     path: 'checkout',
     loadComponent: () => import('./core/layout/checkout-layout').then((m) => m.CheckoutLayout),
     data: { brand: 'tienda' },
-    children: [{ path: '', loadComponent: pendiente, data: { title: 'Checkout seguro', icon: 'lock' } }],
+    children: [{ path: '', loadComponent: () => import('./features/tienda/checkout').then((m) => m.Checkout) }],
   },
   {
     path: 'admin',
     loadComponent: () => import('./core/layout/admin-layout').then((m) => m.AdminLayout),
     data: { brand: 'startiot' },
     children: [
-      { path: '', loadComponent: pendiente, data: { title: 'Resumen general', icon: 'grid_view' } },
-      { path: 'ordenes', loadComponent: pendiente, data: { title: 'Órdenes', icon: 'inventory_2' } },
-      { path: 'catalogo', loadComponent: pendiente, data: { title: 'Catálogo y dispositivos', icon: 'memory' } },
-      { path: 'despachos', loadComponent: pendiente, data: { title: 'Despachos y logística', icon: 'local_shipping' } },
-      { path: 'pagos', loadComponent: pendiente, data: { title: 'Pagos y facturación', icon: 'account_balance' } },
-      { path: 'gastos', loadComponent: pendiente, data: { title: 'Gastos operativos', icon: 'receipt_long' } },
-      { path: 'rentabilidad', loadComponent: pendiente, data: { title: 'Márgenes y rentabilidad', icon: 'trending_up' } },
+      { path: 'ingresar', loadComponent: () => admin().then((m) => m.AdminIngresar), data: { title: 'Ingresar' } },
+      {
+        path: '',
+        canActivateChild: [adminGuard],
+        children: [
+          { path: '', loadComponent: () => admin().then((m) => m.AdminResumen), data: { title: 'Resumen general', icon: 'grid_view' } },
+          { path: 'ordenes', loadComponent: () => admin().then((m) => m.AdminOrdenes), data: { title: 'Órdenes', icon: 'inventory_2' } },
+          { path: 'catalogo', loadComponent: () => admin().then((m) => m.AdminCatalogo), data: { title: 'Catálogo y dispositivos', icon: 'memory' } },
+          { path: 'despachos', loadComponent: () => admin().then((m) => m.AdminDespachos), data: { title: 'Despachos y logística', icon: 'local_shipping' } },
+          { path: 'pagos', loadComponent: () => admin().then((m) => m.AdminPagos), data: { title: 'Pagos y facturación', icon: 'account_balance' } },
+          { path: 'gastos', loadComponent: () => admin().then((m) => m.AdminGastos), data: { title: 'Gastos operativos', icon: 'receipt_long' } },
+          { path: 'rentabilidad', loadComponent: () => admin().then((m) => m.AdminRentabilidad), data: { title: 'Márgenes y rentabilidad', icon: 'trending_up' } },
+          { path: 'medios', loadComponent: () => admin().then((m) => m.AdminMedios), data: { title: 'Medios 3D y profundidad', icon: 'view_in_ar' } },
+        ],
+      },
     ],
   },
   {
@@ -61,11 +74,11 @@ export const routes: Routes = [
         path: 'tienda',
         data: { brand: 'tienda' },
         children: [
-          { path: '', loadComponent: pendiente, data: { title: 'Tienda y hardware homologado', icon: 'storefront' } },
-          { path: ':categoria', loadComponent: pendiente, data: { title: 'Categoría', icon: 'category' } },
+          { path: '', loadComponent: () => tienda().then((m) => m.Tienda) },
+          { path: ':categoria', loadComponent: () => tienda().then((m) => m.Tienda) },
         ],
       },
-      { path: 'producto/:slug', loadComponent: pendiente, data: { brand: 'tienda', title: 'Detalle de producto', icon: 'memory' } },
+      { path: 'producto/:slug', loadComponent: () => import('./features/tienda/producto').then((m) => m.ProductoPage), data: { brand: 'tienda' } },
       {
         path: 'personaliza',
         loadComponent: () => import('./features/personaliza/personaliza').then((m) => m.Personaliza),
@@ -76,24 +89,25 @@ export const routes: Routes = [
         loadComponent: () => import('./features/carrito/carrito').then((m) => m.Carrito),
         data: { brand: 'startiot' },
       },
-      { path: 'pedido', loadComponent: pendiente, data: { brand: 'tienda', title: 'Seguimiento de pedido', icon: 'local_shipping' } },
-      { path: 'pedido/:codigo', loadComponent: pendiente, data: { brand: 'tienda', title: 'Seguimiento de pedido', icon: 'local_shipping' } },
+      { path: 'pedido', loadComponent: () => import('./features/tienda/pedido').then((m) => m.PedidoPage), data: { brand: 'tienda' } },
+      { path: 'pedido/:codigo', loadComponent: () => import('./features/tienda/pedido').then((m) => m.PedidoPage), data: { brand: 'tienda' } },
 
       // Ecosistema digital
-      { path: 'soluciones', loadComponent: pendiente, data: { brand: 'startiot', title: 'Soluciones del ecosistema', icon: 'apps' } },
+      { path: 'soluciones', loadComponent: () => eco().then((m) => m.Soluciones), data: { brand: 'startiot' } },
       {
         path: 'soluciones/agentwallet',
-        loadComponent: pendiente,
-        data: { brand: 'agentwallet', title: 'AgentWallet', icon: 'account_balance_wallet' },
+        loadComponent: () => eco().then((m) => m.AgentWallet),
+        data: { brand: 'agentwallet' },
       },
-      { path: 'soluciones/driveflow', loadComponent: pendiente, data: { brand: 'driveflow', title: 'DriveFlow', icon: 'route' } },
+      { path: 'soluciones/driveflow', loadComponent: () => eco().then((m) => m.DriveFlow), data: { brand: 'driveflow' } },
 
       // Institucional
-      { path: 'nosotros', loadComponent: pendiente, data: { brand: 'startiot', title: 'Nosotros', icon: 'groups' } },
-      { path: 'contacto', loadComponent: pendiente, data: { brand: 'startiot', title: 'Contacto', icon: 'support_agent' } },
+      { path: 'nosotros', loadComponent: () => eco().then((m) => m.Nosotros), data: { brand: 'startiot' } },
+      { path: 'contacto', loadComponent: () => eco().then((m) => m.Contacto), data: { brand: 'startiot' } },
       { path: 'cuenta', loadComponent: pendiente, data: { brand: 'startiot', title: 'Mi cuenta', icon: 'person' } },
-      { path: 'legal/terminos', loadComponent: pendiente, data: { brand: 'startiot', title: 'Términos y condiciones', icon: 'gavel' } },
-      { path: 'legal/privacidad', loadComponent: pendiente, data: { brand: 'startiot', title: 'Privacidad y datos', icon: 'shield' } },
+      { path: 'legal/terminos', loadComponent: legal, data: { brand: 'startiot', doc: 'terminos' } },
+      { path: 'legal/privacidad', loadComponent: legal, data: { brand: 'startiot', doc: 'privacidad' } },
+      { path: 'legal/devoluciones', loadComponent: legal, data: { brand: 'startiot', doc: 'devoluciones' } },
 
       // Vitrina del sistema de diseño
       { path: 'kit', loadComponent: () => import('./features/kit/kit').then((m) => m.Kit), data: { brand: 'startiot' } },

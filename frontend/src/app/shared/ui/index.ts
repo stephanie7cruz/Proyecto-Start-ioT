@@ -9,3 +9,4 @@ export * from './card';
 export * from './misc';
 export * from './product-card';
 export * from './drawer';
+export * from './depth-photo';

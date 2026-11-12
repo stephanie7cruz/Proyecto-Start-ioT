@@ -37,6 +37,7 @@ export class CartService {
   }
 
   add(item: Omit<CartItem, 'cantidad'>, cantidad = 1): void {
+    item = { ...item, slug: item.slug.toLowerCase() }; // el backend resuelve slugs sin distinguir mayúsculas
     this.items.update((list) => {
       const found = list.find((i) => i.slug === item.slug);
       return found
