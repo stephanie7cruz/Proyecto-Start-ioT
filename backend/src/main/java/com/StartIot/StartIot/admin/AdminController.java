@@ -136,7 +136,8 @@ public class AdminController {
     }
 
     public record ProductoIn(@PositiveOrZero BigDecimal precio, @PositiveOrZero BigDecimal costo,
-                             @Size(max = 80) String dropiId, Boolean publicado) {}
+                             @Size(max = 80) String dropiId, Boolean publicado,
+                             @Size(max = 500) @Pattern(regexp = "(https://[^\\s]+)?") String imagen) {}
 
     @PatchMapping("/productos/{id}")
     public ProductoAdmin editarProducto(@PathVariable Long id, @Valid @RequestBody ProductoIn in) {
@@ -145,6 +146,7 @@ public class AdminController {
         if (in.costo() != null) p.setCosto(in.costo());
         if (in.dropiId() != null) p.setDropiId(in.dropiId());
         if (in.publicado() != null) p.setPublicado(in.publicado());
+        if (in.imagen() != null) p.setImagen(in.imagen().isBlank() ? null : in.imagen());
         productos.save(p);
         return new ProductoAdmin(p.getId(), p.getSlug(), p.getNombre(), p.getCategoria(), p.getPrecio(), p.getCosto(),
                 p.getDropiId(), p.isPublicado(), p.getImagen());

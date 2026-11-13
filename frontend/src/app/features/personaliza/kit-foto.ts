@@ -74,7 +74,7 @@ export interface TarjetaKit {
               <div class="pointer-events-none relative grid min-h-0 flex-1 place-items-center rounded-[6px] bg-surface-2 p-1">
                 <img [ngSrc]="cld(t.equipo.imagen, 240)" width="120" height="120" [alt]="t.equipo.nombre" class="max-h-full w-auto object-contain" />
               </div>
-              <p class="pointer-events-none relative mt-1 truncate text-center text-[15px] leading-tight font-semibold">{{ t.equipo.nombre }}</p>
+              <p class="pointer-events-none relative mt-1 line-clamp-2 text-center text-[15px] leading-tight font-semibold">{{ t.equipo.nombre }}</p>
               @if (interactivo()) {
                 <div class="relative z-10 mt-1 flex justify-center gap-space-sm">
                   <button

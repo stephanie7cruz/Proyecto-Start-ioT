@@ -24,7 +24,9 @@ export interface Dispositivo {
 const CLD = 'https://res.cloudinary.com/dsr4y9xyl/image/upload';
 
 /** Inserta transformaciones de Cloudinary (formato y calidad automáticos, ancho). */
-export function cld(url: string, ancho: number): string {
+export function cld(url: string | null | undefined, ancho: number): string {
+  // Producto sin foto todavía (se carga en /admin/catalogo): imagen neutra.
+  if (!url) return '/img/sin-foto.svg';
   return url.replace('/image/upload/', `/image/upload/f_auto,q_auto,w_${ancho}/`);
 }
 
@@ -181,13 +183,17 @@ export const ACTIVOS: Activo[] = [
   },
   {
     id: 'casa', nombre: 'Casa', icono: 'home', grupo: 'espacio', frase: 'Tu puerta y tu entrada, en el celular.',
-    mensaje: 'Electroimanes, cámaras exteriores y alarmas para tu casa. Elige tus equipos o pide una cotización.',
-    coords: [],
+    mensaje: 'Abre la puerta de tu casa con control remoto, clave o tarjeta. Elige tu kit o pide una cotización.',
+    // Foto: Salman Saqib (Unsplash License). Recorte 1400×584 centrado en la puerta.
+    imagen: 'https://images.unsplash.com/photo-1706808849777-96e0d7be3bb7?w=1400&h=584&fit=crop&crop=focalpoint&fp-x=0.46&fp-y=0.62&fm=jpg&q=75',
+    coords: [{ top: 3, left: 1 }, { top: 50, left: 1 }, { top: 3, left: 85 }, { top: 50, left: 85 }],
   },
   {
     id: 'negocio', nombre: 'Oficina o local', icono: 'storefront', grupo: 'espacio', frase: 'Controla quién entra y mira tu negocio en vivo.',
-    mensaje: 'Control de acceso, cámaras y alarmas para tu oficina o local. Elige tus equipos o pide una cotización.',
-    coords: [],
+    mensaje: 'Controla quién entra a tu oficina o local: control remoto, clave o tarjeta. Elige tu kit o pide una cotización.',
+    // Foto: Unsplash (Unsplash License). Recorte 1400×584 sobre la entrada de vidrio.
+    imagen: 'https://images.unsplash.com/photo-1673551799281-3a08f4dba4f5?w=1400&h=584&fit=crop&crop=focalpoint&fp-x=0.55&fp-y=0.55&fm=jpg&q=75',
+    coords: [{ top: 3, left: 1 }, { top: 50, left: 1 }, { top: 3, left: 85 }, { top: 50, left: 85 }],
   },
   {
     id: 'personas', nombre: 'Personas', icono: 'groups', grupo: 'personal', frase: 'Tu equipo y tu familia, siempre ubicados.',
@@ -253,11 +259,11 @@ export function accesoriosDe(activo: ActivoId, gps: Equipo | undefined, catalogo
   return catalogo.filter((p) => p.categoria !== 'GPS' && p.activos.includes(activo) && funcionaCon(p, gps));
 }
 
-/** Equipos de casa u oficina (acceso, cámaras, alarmas); los sin "dónde se usa" sirven para ambos. */
+/** Equipos de casa u oficina (acceso, cámaras, alarmas); los sin "dónde se usa" sirven para ambos. Primero los kits completos (más caros). */
 export function equiposDeEspacio(activo: ActivoId, catalogo: Equipo[]): Equipo[] {
-  return catalogo.filter(
-    (p) => ['ACCESO', 'CAMARA', 'ALARMA'].includes(p.categoria) && (!p.activos.length || p.activos.includes(activo)),
-  );
+  return catalogo
+    .filter((p) => ['ACCESO', 'CAMARA', 'ALARMA'].includes(p.categoria) && (!p.activos.length || p.activos.includes(activo)))
+    .sort((a, b) => b.precio - a.precio);
 }
 
 

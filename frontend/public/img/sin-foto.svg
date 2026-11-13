@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Foto del producto pronto">
+  <rect width="240" height="240" fill="#f3f5f9"/>
+  <g fill="none" stroke="#9aa6bd" stroke-width="6" stroke-linejoin="round">
+    <rect x="62" y="74" width="116" height="84" rx="10"/>
+    <circle cx="96" cy="104" r="11"/>
+    <path d="M70 150l34-30 22 18 18-14 26 26"/>
+  </g>
+  <text x="120" y="190" text-anchor="middle" font-family="Segoe UI, Roboto, sans-serif" font-size="16" fill="#6b7790">Foto pronto</text>
+</svg>

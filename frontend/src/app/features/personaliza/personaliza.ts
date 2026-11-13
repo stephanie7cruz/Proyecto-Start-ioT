@@ -108,7 +108,7 @@ export class Personaliza {
     if (!c) return [];
     const elegidos = this.sel()[c.id] ?? [];
     const equipos = this.esEspacio()
-      ? equiposDeEspacio(c.id, this.catalogo())
+      ? equiposDeEspacio(c.id, this.catalogo()).slice(0, c.coords.length || undefined)
       : [this.gps(), ...this.accesorios().slice(0, c.coords.length - 1)].filter((e): e is Equipo => !!e);
     return equipos.map((e, i) => ({ equipo: e, coord: c.coords[i], seleccionado: elegidos.includes(e.slug), gps: e.categoria === 'GPS' && i === 0 }));
   });

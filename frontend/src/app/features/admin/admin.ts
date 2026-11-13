@@ -324,16 +324,17 @@ interface ProductoAdmin { id: number; slug: string; nombre: string; categoria: s
     <p class="mb-space-md text-body-sm text-fg-muted">El costo de proveedor alimenta la rentabilidad. El id Dropi se usa al crear la orden.</p>
     <ui-card padding="none" class="overflow-x-auto">
       <table [class]="tabla">
-        <thead><tr><th>Producto</th><th>Precio</th><th>Costo</th><th>Id Dropi</th><th>Publicado</th><th></th></tr></thead>
+        <thead><tr><th>Producto</th><th>Foto (URL https)</th><th>Precio</th><th>Costo</th><th>Id Dropi</th><th>Publicado</th><th></th></tr></thead>
         <tbody>
           @for (p of l.datos(); track p.id) {
             <tr>
               <td><span class="font-semibold text-fg">{{ p.nombre }}</span><br /><span class="font-mono text-fg-subtle">{{ p.slug }}</span></td>
+              <td><input uiInput class="h-9! w-56" #im [value]="p.imagen ?? ''" placeholder="Sin foto" [attr.aria-label]="'URL de la foto de ' + p.nombre" /></td>
               <td><input uiInput class="h-9! w-32" type="number" min="0" #pr [value]="p.precio" [attr.aria-label]="'Precio de ' + p.nombre" /></td>
               <td><input uiInput class="h-9! w-32" type="number" min="0" #co [value]="p.costo ?? ''" [attr.aria-label]="'Costo de ' + p.nombre" /></td>
               <td><input uiInput class="h-9! w-32" #dr [value]="p.dropiId ?? ''" [attr.aria-label]="'Id Dropi de ' + p.nombre" /></td>
               <td><input type="checkbox" class="size-5" #pu [checked]="p.publicado" [attr.aria-label]="'Publicar ' + p.nombre" /></td>
-              <td><button uiButton size="sm" type="button" (click)="guardar(p.id, pr.value, co.value, dr.value, pu.checked)">Guardar</button></td>
+              <td><button uiButton size="sm" type="button" (click)="guardar(p.id, pr.value, co.value, dr.value, pu.checked, im.value)">Guardar</button></td>
             </tr>
           }
         </tbody>
@@ -380,8 +381,8 @@ export class AdminCatalogo {
     });
   }
 
-  protected guardar(id: number, precio: string, costo: string, dropiId: string, publicado: boolean): void {
-    const body = { precio: precio === '' ? null : +precio, costo: costo === '' ? null : +costo, dropiId: dropiId || null, publicado };
+  protected guardar(id: number, precio: string, costo: string, dropiId: string, publicado: boolean, imagen: string): void {
+    const body = { precio: precio === '' ? null : +precio, costo: costo === '' ? null : +costo, dropiId: dropiId || null, publicado, imagen: imagen.trim() };
     this.l.http.patch(`${API}/productos/${id}`, body).subscribe({ next: () => this.msg.set('Producto guardado.'), error: (e) => this.msg.set(mensajeError(e)) });
   }
 }

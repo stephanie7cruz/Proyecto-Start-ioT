@@ -40,7 +40,8 @@ describe('configurador.data', () => {
     for (const a of ACTIVOS) {
       const gps = rastreadoresDe(a.id, CATALOGO_EQ);
       if (a.grupo === 'espacio') {
-        expect(a.imagen).withContext(a.id).toBeUndefined();
+        expect(a.imagen).withContext(a.id).toContain('images.unsplash.com');
+        expect(a.coords.length).withContext(a.id).toBeGreaterThan(0);
         expect(gps.length).withContext(a.id).toBe(0);
         continue;
       }
@@ -63,7 +64,7 @@ describe('configurador.data', () => {
 
   it('casa y oficina toman acceso, cámaras y alarmas del catálogo', () => {
     const cat = [eq('e1', 'ACCESO', { activos: ['casa'] }), eq('c1', 'CAMARA'), eq('c2', 'CAMARA', { activos: ['negocio'] }), eq('g1', 'GPS')];
-    expect(equiposDeEspacio('casa', cat).map((e) => e.slug)).toEqual(['e1', 'c1']);
+    expect(equiposDeEspacio('casa', cat).map((e) => e.slug).sort()).toEqual(['c1', 'e1']);
     expect(funcionaCon(eq('strt8', 'ACCESORIO'), undefined)).toBeFalse();
   });
 });

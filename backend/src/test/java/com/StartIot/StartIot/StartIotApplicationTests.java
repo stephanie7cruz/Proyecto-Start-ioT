@@ -45,7 +45,7 @@ class StartIotApplicationTests {
 
     @Test
     void compraCompletaConWebhookFirmado() throws Exception {
-        mvc.perform(get("/api/tienda/productos")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(24));
+        mvc.perform(get("/api/tienda/productos")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(27));
         mvc.perform(get("/api/tienda/productos/STRT3")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.producto.precio").value(153051)).andExpect(jsonPath("$.producto.costo").doesNotExist());
 
