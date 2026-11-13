@@ -6,8 +6,9 @@ import { provideRouter } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
 import { Personaliza } from './personaliza';
 
-describe('Personaliza (experiencia legacy)', () => {
+describe('Personaliza (docs/DISENO_FRONT.md §4.5)', () => {
   function crear() {
+    localStorage.removeItem('siot-kits-v1');
     TestBed.configureTestingModule({
       imports: [Personaliza],
       providers: [provideZonelessChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -18,39 +19,49 @@ describe('Personaliza (experiencia legacy)', () => {
     return f;
   }
   const boton = (el: HTMLElement, label: string) => el.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+  const porTexto = (el: HTMLElement, texto: string) =>
+    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes(texto))!;
 
-  it('carro: muestra el VT08F con sus accesorios; elegir el SOS elige también su GPS y suma el plan', async () => {
+  it('paso 1: piezas del VT08F; elegir el SOS elige su GPS; la barra suma el kit × cantidad', () => {
     const f = crear();
     const el: HTMLElement = f.nativeElement;
-    expect(boton(el, 'Elegir GPS VT08F')).withContext('GPS inicial').toBeTruthy();
-    expect(boton(el, 'Elegir BOTÓN SOS')).toBeTruthy();
-
+    expect(boton(el, 'Elegir GPS VT08F')).toBeTruthy();
     boton(el, 'Elegir BOTÓN SOS').click();
     f.detectChanges();
-    await f.whenStable();
     expect(boton(el, 'Quitar GPS VT08F')).withContext('el accesorio necesita su GPS').toBeTruthy();
-    // 153.051 + 7.997 + plan Start 20.000 × 3 meses
-    expect(el.textContent).toContain('221.048');
-
+    expect(el.textContent).toContain('161.048'); // 153.051 + 7.997
     boton(el, 'Un kit más').click();
     f.detectChanges();
-    expect(el.textContent).toContain('442.096');
+    expect(el.textContent).toContain('322.096');
   });
 
-  it('agregar al carrito lleva los equipos y el plan, y reinicia la selección', () => {
+  it('flujo completo: agregar kit → mis kits → plan recomendado → resumen → carrito', () => {
     const f = crear();
     const el: HTMLElement = f.nativeElement;
     const cart = TestBed.inject(CartService);
     cart.clear();
-    boton(el, 'Elegir GPS VT08F').click();
+    boton(el, 'Elegir BOTÓN SOS').click();
     f.detectChanges();
-    el.querySelectorAll<HTMLButtonElement>('section[aria-label="Tu kit"] button').forEach((b) => {
-      if (b.textContent?.includes('Agregar al carrito')) b.click();
-    });
+    porTexto(el, 'Agregar kit').click();
     f.detectChanges();
-    expect(cart.list().map((i) => i.slug)).toEqual(['strt3', 'plan-start-carro-3']);
     expect(el.textContent).toContain('¡Excelente elección!');
-    expect(boton(el, 'Elegir GPS VT08F')).toBeTruthy();
+
+    porTexto(el, 'Ver mis kits').click();
+    f.detectChanges();
+    expect(el.textContent).toContain('1 kit para Carro');
+
+    porTexto(el, 'Siguiente: plan de rastreo').click();
+    f.detectChanges();
+    expect(el.textContent).toContain('Recomendado');
+    expect(el.textContent).toContain('1 GPS');
+
+    porTexto(el, 'Siguiente: resumen').click();
+    f.detectChanges();
+    expect(el.textContent).toContain('221.048'); // equipos 161.048 + Start 20.000 × 1 × 3
+
+    porTexto(el, 'Agregar al carrito').click();
+    f.detectChanges();
+    expect(cart.list().map((i) => i.slug)).toEqual(['strt3', 'strt8', 'plan-start-carro-3']);
     cart.clear();
   });
 });

@@ -1,5 +1,5 @@
 import { NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { CopPipe, UiIcon } from '../../shared/ui';
 import { Coord, Equipo, cld } from './configurador.data';
 
@@ -7,118 +7,148 @@ export interface TarjetaKit {
   equipo: Equipo;
   coord: Coord | undefined;
   seleccionado: boolean;
-  /** La tarjeta del rastreador lleva el botón ⟳ para cambiarlo. */
+  /** La pieza del rastreador lleva el botón ⟳ para cambiarlo. */
   gps: boolean;
 }
 
 /**
- * La foto del legacy con las tarjetas de producto encima de sus círculos (desde lg).
- * En pantallas chicas la foto va arriba y las tarjetas en una fila deslizable debajo.
- * Tocar la tarjeta la selecciona; ⌄ muestra la descripción; ⟳ cambia el rastreador.
+ * Escenario del configurador (docs/DISENO_FRONT.md §4.5): la foto del activo con las piezas encima.
+ * Escritorio: pieza 168×208, blanca, radius 8, miniatura sobre surface-2, nombre 15 px 600, acciones "i" y ⟳ (GPS);
+ * elegida: degradado de la marca, texto blanco, salto de 300 ms y medalla. Móvil: puntos numerados de 44 px
+ * sobre la foto y debajo la lista de piezas con miniatura, nombre, precio y check.
  */
 @Component({
   selector: 'sio-kit-foto',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgOptimizedImage, CopPipe, UiIcon],
   template: `
+    @let img = imagen();
     <div class="relative">
-      @if (imagen(); as img) {
-        <div class="relative aspect-[700/292] w-full overflow-hidden rounded-lg bg-white shadow-elev-2">
+      @if (img) {
+        <div class="relative mx-auto aspect-[700/292] max-h-[500px] w-full max-w-[1200px] overflow-hidden rounded-[12px] bg-white shadow-[0_4px_8px_rgb(0_0_0/0.2)]">
           <img [src]="cld(img, 1400)" [attr.fetchpriority]="prioridad() ? 'high' : null" [alt]="alt()" class="absolute inset-0 size-full object-contain" />
+          <!-- Móvil: puntos numerados en las mismas posiciones -->
+          @if (interactivo()) {
+            @for (t of tarjetas(); track t.equipo.slug; let i = $index) {
+              <button
+                type="button"
+                class="absolute z-10 grid size-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-label-md font-bold shadow-elev-2 lg:hidden"
+                [class]="t.seleccionado ? 'bg-gradient-to-br from-[#284170] to-[#943c7a] text-white' : 'border-2 border-[#284170] bg-white text-[#284170]'"
+                [style.top.%]="(t.coord?.top ?? 0) + 20"
+                [style.left.%]="(t.coord?.left ?? 0) + 7"
+                [attr.aria-label]="i + 1 + '. Ver ficha de ' + t.equipo.nombre"
+                (click)="ficha.emit(t.equipo)"
+              >{{ i + 1 }}</button>
+            }
+          }
         </div>
       }
 
+      <!-- Escritorio: piezas sobre la foto (sin foto: cuadrícula) -->
       <ul
-        [class]="
-          imagen()
-            ? 'mt-space-md flex snap-x gap-space-sm overflow-x-auto pb-2 [scrollbar-width:thin] lg:pointer-events-none lg:absolute lg:inset-0 lg:mt-0 lg:block lg:overflow-visible lg:p-0'
-            : 'grid grid-cols-2 gap-space-md rounded-lg bg-[color-mix(in_srgb,var(--color-brand),black_45%)] p-space-lg shadow-elev-2 sm:grid-cols-3 lg:grid-cols-5'
-        "
+        [class]="img ? 'pointer-events-none absolute inset-0 mx-auto hidden max-w-[1200px] lg:block' : 'grid grid-cols-2 gap-space-md sm:grid-cols-3 lg:grid-cols-5'"
         [attr.aria-label]="interactivo() ? 'Equipos para tu kit' : null"
       >
-        @for (t of tarjetas(); track t.equipo.slug; let i = $index) {
-          @let abierta = desc() === t.equipo.slug;
+        @for (t of tarjetas(); track t.equipo.slug) {
           <li
-            [class]="imagen() ? 'static w-40 shrink-0 snap-start lg:pointer-events-auto lg:absolute lg:w-[15%]' : 'static'"
-            [style.top.%]="t.coord?.top ?? 2 + (i % 2) * 50"
-            [style.left.%]="t.coord?.left ?? 2 + i * 16"
+            [class]="img ? 'pointer-events-auto absolute w-[14%] max-w-[168px]' : ''"
+            [style.top.%]="img ? (t.coord?.top ?? 0) : null"
+            [style.left.%]="img ? (t.coord?.left ?? 0) : null"
           >
             <div
-              class="group relative flex h-full flex-col rounded-md border p-2 shadow-elev-1 transition-all duration-300"
-              [class]="
-                t.seleccionado
-                  ? 'kit-sel border-transparent bg-gradient-to-br from-brand to-[color-mix(in_srgb,var(--color-brand),black_35%)] text-on-brand shadow-elev-3'
-                  : 'border-line bg-surface text-fg hover:-translate-y-0.5 hover:shadow-elev-3'
-              "
+              class="pieza relative flex aspect-[168/208] w-full flex-col rounded-[8px] p-2 shadow-elev-1 transition-transform duration-300 hover:scale-105"
+              [class]="t.seleccionado ? 'elegida bg-gradient-to-br from-[#284170] to-[#943c7a] text-white shadow-elev-3' : 'border border-line bg-white text-fg'"
             >
               @if (interactivo()) {
                 <button
                   type="button"
-                  class="absolute inset-0 z-0 cursor-pointer rounded-md focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none"
+                  class="absolute inset-0 z-0 cursor-pointer rounded-[8px] focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none"
                   [attr.aria-pressed]="t.seleccionado"
                   [attr.aria-label]="(t.seleccionado ? 'Quitar ' : 'Elegir ') + t.equipo.nombre"
                   (click)="elegir.emit(t.equipo)"
                 ></button>
               }
               @if (t.seleccionado) {
-                <ui-icon name="workspace_premium" filled [size]="30" class="pointer-events-none absolute -top-2 -right-2 z-10 text-[#d4af37] drop-shadow" />
+                <ui-icon name="workspace_premium" filled [size]="32" class="pointer-events-none absolute -top-3 -right-3 z-10 text-warning drop-shadow" />
               }
-
-              @if (abierta) {
-                <div class="pointer-events-none relative z-0 flex min-h-32 flex-col gap-1 text-left">
-                  <p class="text-label-md font-semibold">{{ t.equipo.nombre }}</p>
-                  <p class="text-body-sm opacity-85">{{ t.equipo.descripcion }}</p>
-                  <p class="text-label-sm opacity-70">{{ t.equipo.specs.join(' · ') }}</p>
-                </div>
-              } @else {
-                <div class="pointer-events-none relative z-0 grid aspect-[4/3] place-items-center rounded-sm bg-white p-1">
-                  <img [ngSrc]="cld(t.equipo.imagen, 240)" width="120" height="90" [alt]="t.equipo.nombre" class="max-h-full w-auto object-contain" />
-                </div>
-                <p class="pointer-events-none relative z-0 mt-1 truncate text-center text-label-md font-semibold">{{ t.equipo.nombre }}</p>
-                <p class="tnum pointer-events-none relative z-0 text-center text-label-sm opacity-80">{{ t.equipo.precio | cop }}</p>
-              }
-
+              <div class="pointer-events-none relative grid min-h-0 flex-1 place-items-center rounded-[6px] bg-surface-2 p-1">
+                <img [ngSrc]="cld(t.equipo.imagen, 240)" width="120" height="120" [alt]="t.equipo.nombre" class="max-h-full w-auto object-contain" />
+              </div>
+              <p class="pointer-events-none relative mt-1 truncate text-center text-[15px] leading-tight font-semibold">{{ t.equipo.nombre }}</p>
               @if (interactivo()) {
                 <div class="relative z-10 mt-1 flex justify-center gap-space-sm">
-                  @if (t.gps && cambiable()) {
-                    <button type="button" class="grid size-7 cursor-pointer place-items-center rounded-full hover:bg-black/10" title="Cambiar GPS" aria-label="Cambiar GPS" (click)="cambiarGps.emit()">
-                      <ui-icon name="sync" [size]="18" />
-                    </button>
-                  }
                   <button
                     type="button"
                     class="grid size-7 cursor-pointer place-items-center rounded-full hover:bg-black/10"
-                    [attr.aria-label]="(abierta ? 'Ocultar' : 'Ver') + ' descripción de ' + t.equipo.nombre"
-                    [attr.aria-expanded]="abierta"
-                    (click)="desc.set(abierta ? null : t.equipo.slug)"
-                  >
-                    <ui-icon [name]="abierta ? 'expand_less' : 'expand_more'" [size]="20" />
-                  </button>
+                    [attr.aria-label]="'Ver ficha de ' + t.equipo.nombre"
+                    (click)="ficha.emit(t.equipo)"
+                  ><ui-icon name="info" [size]="18" /></button>
+                  @if (t.gps && (gpsInfo()?.total ?? 0) > 1) {
+                    <button
+                      type="button"
+                      class="grid size-7 cursor-pointer place-items-center rounded-full hover:bg-black/10"
+                      [title]="'Cambiar GPS (' + gpsInfo()!.n + ' de ' + gpsInfo()!.total + ')'"
+                      [attr.aria-label]="'Cambiar GPS, ' + gpsInfo()!.n + ' de ' + gpsInfo()!.total"
+                      (click)="cambiarGps.emit()"
+                    ><ui-icon name="sync" [size]="18" /></button>
+                  }
                 </div>
               }
             </div>
           </li>
         }
       </ul>
+
+      <!-- Móvil: lista de piezas -->
+      @if (img && interactivo()) {
+        <ul class="mt-space-md flex flex-col divide-y divide-line rounded-lg border border-line bg-surface lg:hidden" aria-label="Lista de equipos">
+          @for (t of tarjetas(); track t.equipo.slug; let i = $index) {
+            <li class="flex items-center gap-space-sm p-space-sm">
+              <button type="button" class="flex min-w-0 flex-1 cursor-pointer items-center gap-space-sm text-left" (click)="ficha.emit(t.equipo)">
+                <span class="tnum grid size-6 shrink-0 place-items-center rounded-full bg-surface-2 text-label-sm font-bold text-fg">{{ i + 1 }}</span>
+                <img [ngSrc]="cld(t.equipo.imagen, 120)" width="48" height="48" alt="" class="size-12 shrink-0 rounded-sm bg-surface-2 object-contain p-0.5" />
+                <span class="flex min-w-0 flex-col">
+                  <span class="truncate text-label-md font-semibold text-fg">{{ t.equipo.nombre }}</span>
+                  <span class="tnum text-body-sm text-fg-muted">{{ t.equipo.precio | cop }}</span>
+                </span>
+              </button>
+              @if (t.gps && (gpsInfo()?.total ?? 0) > 1) {
+                <button type="button" class="grid size-10 cursor-pointer place-items-center rounded-full text-fg-muted hover:bg-surface-2" aria-label="Cambiar GPS" (click)="cambiarGps.emit()">
+                  <ui-icon name="sync" [size]="20" />
+                </button>
+              }
+              <button
+                type="button"
+                class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border-2"
+                [class]="t.seleccionado ? 'border-transparent bg-gradient-to-br from-[#284170] to-[#943c7a] text-white' : 'border-line-strong text-fg-subtle'"
+                [attr.aria-pressed]="t.seleccionado"
+                [attr.aria-label]="(t.seleccionado ? 'Quitar ' : 'Elegir ') + t.equipo.nombre + ' (lista)'"
+                (click)="elegir.emit(t.equipo)"
+              ><ui-icon [name]="t.seleccionado ? 'check' : 'add'" [size]="22" /></button>
+            </li>
+          }
+        </ul>
+      }
     </div>
   `,
   styles: `
-    .kit-sel { animation: salto 0.45s ease; }
-    @keyframes salto { 30% { transform: translateY(-10px) scale(1.04); } 60% { transform: translateY(0) scale(1); } }
-    @media (prefers-reduced-motion: reduce) { .kit-sel { animation: none; } }
+    .elegida { animation: salto 300ms ease; }
+    @keyframes salto { 40% { transform: translateY(-10px); } }
+    @media (prefers-reduced-motion: reduce) { .elegida { animation: none; } .pieza { transition: none; } }
   `,
 })
 export class SioKitFoto {
-  /** Sin foto (casa, oficina): las tarjetas van en una cuadrícula sobre un panel de la marca. */
+  /** Sin foto (casa, oficina): las piezas van en una cuadrícula. */
   readonly imagen = input<string | undefined>();
   readonly alt = input('');
   readonly tarjetas = input<TarjetaKit[]>([]);
   readonly interactivo = input(true);
-  readonly cambiable = input(true);
   readonly prioridad = input(false);
+  /** Posición del GPS mostrado entre los disponibles (para el botón ⟳). */
+  readonly gpsInfo = input<{ n: number; total: number } | null>(null);
   readonly elegir = output<Equipo>();
   readonly cambiarGps = output<void>();
+  readonly ficha = output<Equipo>();
 
   protected readonly cld = cld;
-  protected readonly desc = signal<string | null>(null);
 }
