@@ -56,7 +56,7 @@ export const routes: Routes = [
       {
         path: 'servicios',
         loadComponent: () => import('./features/home/home').then((m) => m.HomeComponent),
-        data: { brand: 'start-ai', legacy: true },
+        data: { brand: 'start-ai' },
       },
       {
         path: 'products',
