@@ -36,7 +36,8 @@ public class CrmController {
     // Solicitud de cotización (lead) desde /billing
     @PostMapping(value = "/leads", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> crearLead(@RequestBody Map<String, Object> lead) {
-        for (String campo : new String[]{"empresa", "contacto", "email"}) {
+        // Empresa opcional: las personas naturales no tienen (el CRM ya no crea cuentas "Persona natural").
+        for (String campo : new String[]{"contacto", "email"}) {
             Object valor = lead.get(campo);
             if (valor == null || valor.toString().isBlank()) {
                 return ResponseEntity.badRequest()

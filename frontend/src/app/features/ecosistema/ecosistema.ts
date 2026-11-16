@@ -86,7 +86,7 @@ export class LeadForm {
     this.enviando.set(true);
     this.error.set('');
     this.crm
-      .createLead({ empresa: v.empresa || 'Persona natural', contacto: v.contacto, email: v.email, telefono: v.telefono, solicitud: v.solicitud, origenLead: this.origen() })
+      .createLead({ empresa: v.empresa.trim(), contacto: v.contacto, email: v.email, telefono: v.telefono, solicitud: v.solicitud, origenLead: this.origen() })
       .subscribe({
         next: (r) => (r.success ? this.enviado.set(true) : this.error.set(r.error ?? 'No se pudo enviar.')),
         error: () => this.error.set('No se pudo enviar. Escríbenos a soporte@startiot.co.'),
