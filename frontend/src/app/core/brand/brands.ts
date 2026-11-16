@@ -61,8 +61,8 @@ const SOPORTE_LINKS: NavItem[] = [
   { label: 'Privacidad y datos', link: '/legal/privacidad' },
 ];
 
+/** Enlaces sueltos del nav; las líneas de negocio van en NAV_GRUPOS (menús desplegables). */
 const PORTAL_NAV: NavItem[] = [
-  { label: 'Tienda', link: '/tienda' },
   { label: 'Nosotros', link: '/nosotros' },
   { label: 'Contacto', link: '/contacto' },
 ];
@@ -220,6 +220,55 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
 };
 
 /** Orden del selector del ecosistema (barra superior). */
+/** Opción de un menú del nav: título, para qué sirve, a dónde lleva y el color (marca) que toma. */
+export interface NavOpcion {
+  label: string;
+  descripcion: string;
+  link: string;
+  fragment?: string;
+  icon: string;
+  marca: BrandId;
+}
+
+/**
+ * Menús del nav, iguales en todo el portal (no cambian con la ruta). Cada grupo usa el color de su línea
+ * sin nombrarla: la marca solo pinta (data-brand), el texto dice qué resuelve.
+ */
+export const NAV_GRUPOS: { id: string; label: string; marca: BrandId; opciones: NavOpcion[] }[] = [
+  {
+    id: 'seguridad',
+    label: 'Seguridad electrónica',
+    marca: 'startiot',
+    opciones: [
+      { label: 'Arma tu kit', descripcion: 'Elige qué proteges y mira cómo queda', link: '/personaliza', icon: 'tune', marca: 'startiot' },
+      { label: 'Rastreo GPS', descripcion: 'Carros, motos, camiones, personas y mascotas', link: '/tienda/gps', icon: 'my_location', marca: 'startiot' },
+      { label: 'Control de acceso', descripcion: 'Electroimanes, controles y teclados', link: '/tienda/acceso', icon: 'door_front', marca: 'startiot' },
+      { label: 'Accesorios', descripcion: 'Botón SOS, micrófono, ramales y sensores', link: '/tienda/accesorios', icon: 'cable', marca: 'startiot' },
+      { label: 'Toda la tienda', descripcion: 'Todos los equipos con envío a Colombia', link: '/tienda', icon: 'storefront', marca: 'startiot' },
+    ],
+  },
+  {
+    id: 'software',
+    label: 'Software e IA',
+    marca: 'start-ai',
+    opciones: [
+      { label: 'Servicios y consultoría', descripcion: 'Ordenamos tu operación con software e IA', link: '/servicios', icon: 'smart_toy', marca: 'start-ai' },
+      { label: 'Módulos', descripcion: 'NEXUS, Ledger y Nucleus', link: '/products', icon: 'apps', marca: 'start-ai' },
+      { label: 'Cotiza en línea', descripcion: 'Arma tu propuesta y recíbela al instante', link: '/billing', icon: 'request_quote', marca: 'start-ai' },
+      { label: 'Pide un diagnóstico', descripcion: 'Un arquitecto revisa tu caso', link: '/servicios', fragment: 'diagnostico', icon: 'event_available', marca: 'start-ai' },
+    ],
+  },
+  {
+    id: 'mas',
+    label: 'Finanzas y movilidad',
+    marca: 'agentwallet',
+    opciones: [
+      { label: 'Controla tus finanzas', descripcion: 'Descuento por venir de Start IoT', link: '/soluciones/agentwallet', icon: 'account_balance_wallet', marca: 'agentwallet' },
+      { label: 'Flotas de motos conectadas', descripcion: 'En desarrollo · únete a la lista de espera', link: '/soluciones/driveflow', icon: 'two_wheeler', marca: 'driveflow' },
+    ],
+  },
+];
+
 export const ECOSISTEMA: { id: BrandId; label: string; link: string; descripcion: string }[] = [
   { id: 'startiot', label: 'Arma tu kit de seguridad', link: '/personaliza', descripcion: 'Vehículos, casa u oficina' },
   { id: 'tienda', label: 'Tienda de equipos', link: '/tienda', descripcion: 'GPS, cámaras, control de acceso' },

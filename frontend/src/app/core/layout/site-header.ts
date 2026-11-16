@@ -1,12 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NavigationStart, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { ThemeService } from '../../../core/services/theme.service';
-import { ProposalService } from '../services/proposal.service';
 import { BrandService } from '../brand/brand.service';
-import { BRANDS, ECOSISTEMA } from '../brand/brands';
+import { BRANDS, NAV_GRUPOS } from '../brand/brands';
 import { CartService } from '../cart/cart.service';
-import { EcosystemMenu } from './ecosystem-menu';
+import { NavGrupo } from './ecosystem-menu';
 import {
   UiAvatar,
   UiButton,
@@ -29,7 +28,7 @@ import {
   imports: [
     RouterLink,
     RouterLinkActive,
-    EcosystemMenu,
+    NavGrupo,
     UiAvatar,
     UiButton,
     UiCount,
@@ -59,10 +58,15 @@ import {
           <img [src]="logo" alt="" width="100" height="48" class="h-10 w-auto dark:brightness-0 dark:invert" />
         </a>
 
-        <app-ecosystem-menu class="hidden lg:block" />
-        <span class="hidden h-6 w-px bg-line-strong lg:block" aria-hidden="true"></span>
+        <!-- Menús por línea: mismos en todo el portal, cada uno con los colores de su línea -->
+        <div class="hidden items-center lg:flex">
+          @for (g of grupos; track g.id) {
+            <app-nav-grupo [grupo]="g" />
+          }
+        </div>
+        <span class="hidden h-6 w-px bg-line-strong xl:block" aria-hidden="true"></span>
 
-        <nav aria-label="Principal" class="hidden h-full lg:block">
+        <nav aria-label="Principal" class="hidden h-full xl:block">
           <ul class="flex h-full items-center">
             @for (item of cfg.nav; track item.label) {
               <li class="h-full">
@@ -123,7 +127,29 @@ import {
         </form>
       }
 
-      <nav aria-label="Principal (móvil)">
+
+      @for (g of grupos; track g.id) {
+        <section [attr.data-brand]="g.marca" class="mt-space-lg bg-transparent" [attr.aria-label]="g.label">
+          <p class="mb-space-xs flex items-center gap-space-xs px-space-md text-label-md font-semibold text-fg">
+            <span class="size-2 rounded-full bg-brand-gradient" aria-hidden="true"></span>{{ g.label }}
+          </p>
+          <ul class="flex flex-col">
+            @for (o of g.opciones; track o.label) {
+              <li [attr.data-brand]="o.marca" class="bg-transparent">
+                <a
+                  [routerLink]="o.link"
+                  [fragment]="o.fragment"
+                  class="flex min-h-11 items-center gap-space-sm rounded-md px-space-md py-space-xs text-body-md text-fg-muted transition-colors hover:bg-brand-soft hover:text-fg"
+                >
+                  <ui-icon [name]="o.icon" [size]="20" class="text-brand-text" />{{ o.label }}
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <nav aria-label="Principal (móvil)" class="mt-space-lg border-t border-line pt-space-md">
         <ul class="flex flex-col gap-space-xs">
           @for (item of cfg.nav; track item.label) {
             <li>
@@ -140,24 +166,6 @@ import {
           }
         </ul>
       </nav>
-
-      <p class="eyebrow mt-space-xl mb-space-sm px-space-md text-fg-subtle">Ecosistema Start IoT</p>
-      <ul class="flex flex-col gap-space-xs">
-        @for (item of ecosistema; track item.id) {
-          <li [attr.data-brand]="item.id" class="bg-transparent">
-            <a
-              [routerLink]="item.link"
-              class="flex h-11 items-center gap-space-sm rounded-md px-space-md text-body-md text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
-              [attr.aria-current]="item.id === brand.id() ? 'true' : null"
-            >
-              <span class="size-2 rounded-full bg-brand" aria-hidden="true"></span>{{ item.label }}
-              @if (item.id === brand.id()) {
-                <ui-icon name="check" [size]="18" class="ml-auto text-brand-text" />
-              }
-            </a>
-          </li>
-        }
-      </ul>
 
       <div drawer-footer class="flex flex-col gap-space-sm border-t border-line p-space-md">
         <a uiButton block [routerLink]="cfg.cta.link" [fragment]="cfg.cta.fragment">
@@ -180,18 +188,16 @@ export class SiteHeader {
   protected readonly brand = inject(BrandService);
   protected readonly theme = inject(ThemeService);
   private readonly cart = inject(CartService);
-  private readonly proposal = inject(ProposalService);
   private readonly router = inject(Router);
 
   protected readonly menu = signal(false);
   /** El nav es el mismo en todo el portal: no cambia con la línea de negocio. */
   protected readonly portal = BRANDS.startiot;
-  protected readonly ecosistema = ECOSISTEMA;
+  protected readonly grupos = NAV_GRUPOS;
   /** Logo real (estrella cian→violeta), el mismo del footer; no cambia con la ruta. */
   protected readonly logo = 'https://res.cloudinary.com/dzlnnpdeu/image/upload/h_100,f_auto,q_auto/v1740524934/logoListo_k2hmwr.png';
-  protected readonly count = computed(() =>
-    this.brand.config().bolsa?.fuente === 'propuesta' ? this.proposal.itemCount() : this.cart.count(),
-  );
+  /** La bolsa del nav lleva siempre al carrito: el contador es el del carrito (antes en Start AI mostraba la propuesta). */
+  protected readonly count = this.cart.count;
 
   constructor() {
     this.router.events.pipe(filter((e) => e instanceof NavigationStart)).subscribe(() => this.menu.set(false));
