@@ -158,7 +158,7 @@ Modelos: Gemini/Vertex para volumen, Claude API solo para redacción compleja. L
 - [ ] `clasp push` + `clasp deploy` del CRM. Va junto con el backend: la acción `registrarContacto` no existe en la versión publicada.
 - [ ] Crear en AgentWallet el código `STARTIOT` (tabla `referral_codes`, ligado al usuario Start IoT) y confirmar el % de descuento (hoy es 10 % por defecto). Opcional: que el checkout de AgentWallet lea `?ref=`.
 - [ ] Verificación de correo en el registro de clientes: así se pueden mostrar también los pedidos de invitado con el mismo correo.
-- [ ] Rehacer `/servicios` (Start AI) con el sistema de diseño del portal: en móvil el titular se corta.
+- [x] `/servicios` (Start AI) rehecho con el sistema de diseño del portal (sin testimonios de ejemplo).
 - [ ] Planes de rastreo: vencimientos y renovaciones visibles en el CRM.
 
 ### P2 — diferenciación
