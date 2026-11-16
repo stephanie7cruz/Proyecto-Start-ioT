@@ -13,7 +13,7 @@ import { UiButton, UiCard, UiFeatureCard, UiIcon, UiSectionHeader } from '../../
   imports: [RouterLink, LeadForm, UiButton, UiCard, UiFeatureCard, UiIcon, UiSectionHeader],
   template: `
     <section class="border-b border-line bg-surface">
-      <div class="page-container grid items-center gap-space-xl py-space-2xl lg:grid-cols-[1.2fr_1fr] lg:py-24">
+      <div class="page-container grid items-center gap-space-xl py-space-2xl lg:grid-cols-2 lg:py-24">
         <div class="flex flex-col gap-space-lg">
           <h1 class="text-headline-xl-mobile text-balance text-fg md:text-headline-xl">Ordenamos tu operación con software e inteligencia artificial</h1>
           <p class="max-w-xl text-body-lg text-fg-muted">

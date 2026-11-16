@@ -60,6 +60,13 @@ import { PLANES, cld } from '../personaliza/configurador.data';
             }
           </ul>
 
+          @if (sinGps(); as aviso) {
+            <div role="alert" class="flex flex-col gap-space-sm rounded-lg border border-danger/40 bg-danger/10 p-space-md sm:flex-row sm:items-center">
+              <ui-icon name="error" class="text-danger" />
+              <p class="flex-1 text-body-md text-fg"><span class="block text-title-md">Falta el GPS</span>{{ aviso }}</p>
+              <a uiButton size="sm" routerLink="/personaliza"><ui-icon name="tune" [size]="18" />Elegir GPS</a>
+            </div>
+          }
           @if (sinPlan(); as falta) {
             <div class="flex flex-col gap-space-sm rounded-lg border border-highlight/40 bg-highlight-soft p-space-md sm:flex-row sm:items-center">
               <ui-icon name="satellite_alt" class="text-highlight" />
@@ -88,7 +95,12 @@ import { PLANES, cld } from '../personaliza/configurador.data';
                 <dd class="tnum text-headline-lg text-fg">{{ cart.total() | cop }}</dd>
               </div>
             </dl>
-            <a uiButton size="lg" block class="mt-space-md" routerLink="/checkout"><ui-icon name="lock" />Continuar al pago</a>
+            @if (sinGps()) {
+              <button uiButton size="lg" block class="mt-space-md" type="button" disabled><ui-icon name="lock" />Continuar al pago</button>
+              <p class="mt-space-xs text-body-sm text-danger">Agrega un GPS o quita lo que lo necesita.</p>
+            } @else {
+              <a uiButton size="lg" block class="mt-space-md" routerLink="/checkout"><ui-icon name="lock" />Continuar al pago</a>
+            }
             <a uiButton variant="link" size="sm" class="mt-space-sm" routerLink="/personaliza">
               <ui-icon name="tune" [size]="16" />Armar otro kit
             </a>
@@ -107,6 +119,15 @@ export class Carrito {
   private readonly gps = computed(() =>
     this.cart.list().filter((i) => this.productos().find((p) => p.slug === i.slug)?.categoria === 'GPS'),
   );
+  /** Accesorios o planes sin un GPS que los reciba (el backend también lo rechaza). */
+  protected readonly sinGps = computed(() => {
+    const nGps = this.gps().reduce((n, i) => n + i.cantidad, 0);
+    const planes = this.cart.list().filter((i) => i.slug.startsWith('plan-')).reduce((n, i) => n + i.cantidad, 0);
+    const accesorios = this.cart.list().filter((i) => this.productos().find((p) => p.slug === i.slug)?.categoria === 'ACCESORIO');
+    if (!nGps && accesorios.length) return accesorios.map((a) => a.nombre).join(', ') + ' se conecta' + (accesorios.length > 1 ? 'n' : '') + ' a un GPS y en tu carrito no hay ninguno.';
+    if (planes > nGps) return `Tienes ${planes} plan${planes > 1 ? 'es' : ''} de rastreo y ${nGps} GPS: cada plan cubre un GPS.`;
+    return '';
+  });
   /** Rastreadores en el carrito sin plan de rastreo que los cubra. */
   protected readonly sinPlan = computed(() => {
     const planes = this.cart.list().filter((i) => i.slug.startsWith('plan-')).reduce((n, i) => n + i.cantidad, 0);

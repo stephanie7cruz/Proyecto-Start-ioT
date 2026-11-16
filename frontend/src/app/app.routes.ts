@@ -14,7 +14,7 @@ const legal = () => import('./features/legal/legal').then((m) => m.Legal);
  */
 export const routes: Routes = [
   {
-    path: 'checkout',
+    path: 'checkout', title: 'Pago seguro | Start IoT',
     loadComponent: () => import('./core/layout/checkout-layout').then((m) => m.CheckoutLayout),
     data: { brand: 'tienda' },
     children: [{ path: '', loadComponent: () => import('./features/tienda/checkout').then((m) => m.Checkout) }],
@@ -48,23 +48,24 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
+        title: 'Rastreo GPS y seguridad electrónica | Start IoT',
         loadComponent: () => import('./features/inicio/inicio').then((m) => m.Inicio),
         data: { brand: 'startiot' },
       },
 
       // Start AI: páginas originales, sin cambios de contenido.
       {
-        path: 'servicios',
+        path: 'servicios', title: 'Software y consultoría con IA | Start AI',
         loadComponent: () => import('./features/home/home').then((m) => m.HomeComponent),
         data: { brand: 'start-ai' },
       },
       {
-        path: 'products',
+        path: 'products', title: 'Módulos de software | Start AI',
         loadComponent: () => import('./features/products/products').then((m) => m.Products),
         data: { brand: 'start-ai', legacy: true },
       },
       {
-        path: 'billing',
+        path: 'billing', title: 'Cotiza tu software | Start AI',
         loadComponent: () => import('./features/billing/billing').then((m) => m.Billing),
         data: { brand: 'start-ai', legacy: true },
       },
@@ -72,6 +73,7 @@ export const routes: Routes = [
       // Tienda
       {
         path: 'tienda',
+        title: 'Tienda de seguridad electrónica | Start IoT',
         data: { brand: 'tienda' },
         children: [
           { path: '', loadComponent: () => tienda().then((m) => m.Tienda) },
@@ -80,40 +82,40 @@ export const routes: Routes = [
       },
       { path: 'producto/:slug', loadComponent: () => import('./features/tienda/producto').then((m) => m.ProductoPage), data: { brand: 'tienda' } },
       {
-        path: 'personaliza',
+        path: 'personaliza', title: 'Personaliza tu kit de seguridad | Start IoT',
         loadComponent: () => import('./features/personaliza/personaliza').then((m) => m.Personaliza),
         data: { brand: 'startiot' },
       },
       {
-        path: 'carrito',
+        path: 'carrito', title: 'Tu carrito | Start IoT',
         loadComponent: () => import('./features/carrito/carrito').then((m) => m.Carrito),
         data: { brand: 'startiot' },
       },
-      { path: 'pedido', loadComponent: () => import('./features/tienda/pedido').then((m) => m.PedidoPage), data: { brand: 'tienda' } },
-      { path: 'pedido/:codigo', loadComponent: () => import('./features/tienda/pedido').then((m) => m.PedidoPage), data: { brand: 'tienda' } },
+      { path: 'pedido', title: 'Sigue tu pedido | Start IoT', loadComponent: () => import('./features/tienda/pedido').then((m) => m.PedidoPage), data: { brand: 'tienda' } },
+      { path: 'pedido/:codigo', title: 'Seguimiento de pedido | Start IoT', loadComponent: () => import('./features/tienda/pedido').then((m) => m.PedidoPage), data: { brand: 'tienda' } },
 
       // Ecosistema digital
-      { path: 'soluciones', loadComponent: () => eco().then((m) => m.Soluciones), data: { brand: 'startiot' } },
+      { path: 'soluciones', title: 'Soluciones | Start IoT', loadComponent: () => eco().then((m) => m.Soluciones), data: { brand: 'startiot' } },
       {
-        path: 'soluciones/agentwallet',
+        path: 'soluciones/agentwallet', title: 'Descuento en AgentWallet | Start IoT',
         loadComponent: () => eco().then((m) => m.AgentWallet),
         data: { brand: 'agentwallet' },
       },
-      { path: 'soluciones/driveflow', loadComponent: () => eco().then((m) => m.DriveFlow), data: { brand: 'driveflow' } },
+      { path: 'soluciones/driveflow', title: 'DriveFlow, lista de espera | Start IoT', loadComponent: () => eco().then((m) => m.DriveFlow), data: { brand: 'driveflow' } },
 
       // Institucional
-      { path: 'nosotros', loadComponent: () => eco().then((m) => m.Nosotros), data: { brand: 'startiot' } },
-      { path: 'contacto', loadComponent: () => eco().then((m) => m.Contacto), data: { brand: 'startiot' } },
-      { path: 'cuenta', loadComponent: () => import('./features/cuenta/cuenta').then((m) => m.Cuenta), data: { brand: 'startiot', title: 'Mi cuenta' } },
-      { path: 'legal/terminos', loadComponent: legal, data: { brand: 'startiot', doc: 'terminos' } },
-      { path: 'legal/privacidad', loadComponent: legal, data: { brand: 'startiot', doc: 'privacidad' } },
-      { path: 'legal/devoluciones', loadComponent: legal, data: { brand: 'startiot', doc: 'devoluciones' } },
+      { path: 'nosotros', title: 'Nosotros | Start IoT', loadComponent: () => eco().then((m) => m.Nosotros), data: { brand: 'startiot' } },
+      { path: 'contacto', title: 'Contacto | Start IoT', loadComponent: () => eco().then((m) => m.Contacto), data: { brand: 'startiot' } },
+      { path: 'cuenta', title: 'Mi cuenta | Start IoT', loadComponent: () => import('./features/cuenta/cuenta').then((m) => m.Cuenta), data: { brand: 'startiot', title: 'Mi cuenta' } },
+      { path: 'legal/terminos', title: 'Términos y condiciones | Start IoT', loadComponent: legal, data: { brand: 'startiot', doc: 'terminos' } },
+      { path: 'legal/privacidad', title: 'Privacidad y datos | Start IoT', loadComponent: legal, data: { brand: 'startiot', doc: 'privacidad' } },
+      { path: 'legal/devoluciones', title: 'Devoluciones y garantía | Start IoT', loadComponent: legal, data: { brand: 'startiot', doc: 'devoluciones' } },
 
       // Vitrina del sistema de diseño
       { path: 'kit', loadComponent: () => import('./features/kit/kit').then((m) => m.Kit), data: { brand: 'startiot' } },
 
       {
-        path: '**',
+        path: '**', title: 'Página no encontrada | Start IoT',
         loadComponent: pendiente,
         data: {
           brand: 'startiot',

@@ -14,9 +14,10 @@ import { UiBreadcrumb, UiButton, UiEmptyState, UiIcon } from '../../shared/ui';
   template: `
     <div class="page-container flex flex-col gap-space-lg py-space-xl lg:py-space-2xl">
       <ui-breadcrumb [items]="[{ label: 'Inicio', link: '/' }, { label: title() }]" />
+      <h1 class="sr-only">{{ title() }}</h1>
       <ui-empty-state [icon]="icon()" [title]="title()" [text]="text()">
         <a uiButton [routerLink]="brand.config().inicio"><ui-icon name="home" [size]="18" />Ir al inicio</a>
-        <a uiButton variant="outline" routerLink="/kit"><ui-icon name="widgets" [size]="18" />Ver componentes</a>
+        <a uiButton variant="outline" routerLink="/tienda"><ui-icon name="storefront" [size]="18" />Ver la tienda</a>
       </ui-empty-state>
     </div>
   `,

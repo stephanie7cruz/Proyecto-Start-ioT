@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
-import { catchError, map, tap } from 'rxjs/operators';
+import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 
 export interface CrmLeadPayload {
@@ -83,14 +83,12 @@ export class CrmService {
     // La apiKey del CRM la agrega el backend; el navegador no la conoce
     const body = JSON.stringify(payload);
 
-    console.log('[CrmService] POST payload:', body);
-    console.log('[CrmService] URL:', `${this.baseUrl}/leads`);
 
     return this.http.post(`${this.baseUrl}/leads`, body, {
       headers: { 'Content-Type': 'application/json' },
       responseType: 'text'
     }).pipe(
-      tap(res => console.log('[CrmService] Response:', res)),
+
       map(res => {
         try {
           return JSON.parse(res) as CrmLeadResponse;

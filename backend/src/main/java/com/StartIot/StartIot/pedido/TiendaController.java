@@ -69,6 +69,12 @@ public class TiendaController {
         return ResponseEntity.status(HttpStatus.CREATED).body(pedidos.crear(in, usuario == null ? null : usuario.getName()));
     }
 
+    /** Reintentar el pago de un pedido pendiente o rechazado (no crea otro pedido). */
+    @PostMapping("/pedidos/{codigo}/pago")
+    public Dto.CheckoutOut reintentarPago(@PathVariable String codigo) {
+        return pedidos.reintentarPago(codigo);
+    }
+
     @GetMapping("/pedidos/{codigo}")
     public Dto.SeguimientoOut seguimiento(@PathVariable String codigo) {
         return pedidos.seguimiento(codigo);

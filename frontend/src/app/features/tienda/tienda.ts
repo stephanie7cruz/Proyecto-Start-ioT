@@ -23,6 +23,9 @@ export function aTarjeta(p: Producto): UiProduct {
   };
 }
 
+const sinTildes = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+const nombreActivo = (id: string) => ACTIVOS.find((a) => a.id === id)?.nombre ?? id;
+
 /** /tienda y /tienda/:categoria (gps | accesorios). Filtro por activo y búsqueda en el cliente: el catálogo es pequeño. */
 @Component({
   selector: 'app-tienda',
@@ -108,12 +111,13 @@ export class Tienda {
 
   protected readonly lista = computed(() => {
     const cat = this.categoria();
-    const q = this.q().trim().toLowerCase();
+    const q = sinTildes(this.q().trim());
     return this.productos().filter(
       (p) =>
         (!cat || p.categoria === deRuta(cat)) &&
         (!this.activo() || p.activos.includes(this.activo())) &&
-        (!q || `${p.nombre} ${p.descripcion} ${p.specs.join(' ')}`.toLowerCase().includes(q)),
+        // Sin tildes ("camara" = "cámara") y también por categoría y dónde se usa ("moto", "control de acceso").
+        (!q || sinTildes([p.nombre, p.descripcion, p.specs.join(' '), nombreCategoria(p.categoria), ...p.activos.map(nombreActivo)].join(' ')).includes(q)),
     );
   });
 

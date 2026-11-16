@@ -1,7 +1,7 @@
 @let c = cfg();
 @let p = paso();
 
-<div class="page-container flex flex-col gap-space-lg py-space-xl" [class.pb-40]="p === 1 && c">
+<div class="page-container flex flex-col gap-space-md py-space-lg" [class.pb-40]="p === 1 && c">
   <!-- Encabezado + stepper de 4 pasos -->
   <div class="text-center">
     <h1 class="text-[32px] leading-tight font-bold text-fg">Personaliza tu kit</h1>
@@ -187,6 +187,7 @@
             <span class="text-body-sm text-fg-muted">{{ pl.para }}</span>
             <span class="tnum text-[32px] leading-none font-bold text-brand-text">{{ pl.mensual | cop }}</span>
             <span class="text-body-sm text-fg-muted">por GPS al mes · {{ pl.alertas.length }} alertas</span>
+            <span class="text-body-sm text-fg">{{ queAgrega(id) }}</span>
             <span class="mt-auto inline-flex items-center gap-1 text-label-md" [class]="sel ? 'text-highlight' : 'text-fg-subtle'">
               <ui-icon [name]="sel ? 'radio_button_checked' : 'radio_button_unchecked'" [size]="18" />{{ sel ? 'Plan elegido' : 'Elegir este plan' }}
             </span>
@@ -199,9 +200,12 @@
           <h2 class="text-title-lg text-fg">Duración</h2>
           <div role="group" aria-label="Duración del plan" class="mt-space-sm flex flex-wrap gap-space-xs">
             @for (s of suscripciones; track s.meses) {
-              <button uiChip [selected]="meses() === s.meses" (click)="meses.set(s.meses)">{{ s.meses === 0 ? 'Demo' : s.label }}</button>
+              <button uiChip [selected]="meses() === s.meses" (click)="meses.set(s.meses)">{{ s.label }}</button>
             }
           </div>
+          <p class="mt-space-sm text-body-sm text-fg-muted">
+            {{ meses() === 0 ? 'Prueba: no pagas plan ahora; puedes contratar los meses de rastreo después.' : 'Pagas ' + meses() + ' meses por adelantado. No se renueva solo: al terminar decides si lo renuevas.' }}
+          </p>
         </div>
         <div class="rounded-lg border border-line bg-surface p-space-md">
           <h2 class="text-title-lg text-fg">Alertas del plan {{ planes[plan()].nombre }}</h2>
@@ -210,6 +214,7 @@
               <li>
                 <label class="flex cursor-pointer items-center gap-space-xs text-body-sm text-fg">
                   <input type="checkbox" class="size-4 accent-brand" [checked]="!alertasOff().includes(a)" (change)="toggleAlerta(a)" />{{ a }}
+                  @if (a === 'Bloqueo de motor') { <span class="text-fg-subtle">(requiere relé de corte e instalación)</span> }
                 </label>
               </li>
             }
@@ -231,7 +236,7 @@
   @if (p === 4) {
     <div class="grid items-start gap-space-lg lg:grid-cols-12">
       <div class="flex flex-col gap-space-sm lg:col-span-7">
-        @for (k of kits(); track k.id) {
+        @for (k of kitsResumen(); track k.id) {
           <div class="flex items-center gap-space-sm rounded-lg border border-line bg-surface p-space-md">
             <span class="grid size-10 place-items-center rounded-md bg-brand-gradient text-white"><ui-icon [name]="iconoActivo(k.activo)" [size]="20" /></span>
             <span class="min-w-0 flex-1">
@@ -241,12 +246,12 @@
             <span class="tnum text-title-md text-fg">{{ subtotal(k) | cop }}</span>
           </div>
         }
-        @if (gpsPlan()) {
+        @if (gpsPlanResumen()) {
           <div class="flex items-center gap-space-sm rounded-lg border border-line bg-surface p-space-md">
             <span class="grid size-10 place-items-center rounded-md bg-surface-2 text-brand-text"><ui-icon name="satellite_alt" [size]="20" /></span>
             <span class="min-w-0 flex-1">
-              <span class="block text-title-md text-fg">Plan {{ planes[plan()].nombre }} · {{ meses() ? meses() + ' meses' : 'Demo' }}</span>
-              <span class="block text-body-sm text-fg-muted">{{ alertasActivas().length }} alertas activas</span>
+              <span class="block text-title-md text-fg">Plan {{ planes[plan()].nombre }} · {{ meses() ? meses() + ' meses' : 'Prueba' }}</span>
+              <span class="block text-body-sm text-fg-muted">{{ alertasActivas().length }} alertas activas{{ meses() ? ' · no se renueva solo' : '' }}</span>
             </span>
           </div>
         }
@@ -254,17 +259,17 @@
 
       <div class="rounded-lg border border-line bg-surface p-space-lg shadow-elev-2 lg:sticky lg:top-20 lg:col-span-5">
         <dl class="flex flex-col gap-space-xs text-body-md">
-          <div class="flex justify-between"><dt class="text-fg-muted">Equipos</dt><dd class="tnum text-fg">{{ costoEquipos() | cop }}</dd></div>
-          @if (gpsPlan()) {
+          <div class="flex justify-between"><dt class="text-fg-muted">Equipos</dt><dd class="tnum text-fg">{{ resumen().equipos | cop }}</dd></div>
+          @if (gpsPlanResumen()) {
             <div class="flex justify-between gap-space-sm">
-              <dt class="text-fg-muted">Plan {{ planes[plan()].nombre }}: {{ planes[plan()].mensual | cop }} × {{ gpsPlan() }} GPS × {{ meses() }} meses</dt>
-              <dd class="tnum text-fg">{{ costoPlan() | cop }}</dd>
+              <dt class="text-fg-muted">Plan {{ planes[plan()].nombre }}: {{ planes[plan()].mensual | cop }} × {{ gpsPlanResumen() }} GPS × {{ meses() }} meses</dt>
+              <dd class="tnum text-fg">{{ resumen().plan | cop }}</dd>
             </div>
           }
           <div class="flex justify-between"><dt class="text-fg-muted">Envío</dt><dd class="text-fg">Incluido</dd></div>
           <div class="mt-space-xs flex items-baseline justify-between border-t border-line pt-space-sm">
             <dt class="text-title-md text-fg">Total</dt>
-            <dd class="tnum text-[32px] leading-none font-bold text-brand-text">{{ total() | cop }}</dd>
+            <dd class="tnum text-[32px] leading-none font-bold text-brand-text">{{ resumen().equipos + resumen().plan | cop }}</dd>
           </div>
         </dl>
         @if (agregadoCarrito()) {
@@ -303,7 +308,9 @@
         <div>
           <p class="text-label-md text-fg-muted">Kit para {{ c.nombre }}{{ seleccionados().length ? ' · ' + seleccionados().length + ' equipo' + (seleccionados().length > 1 ? 's' : '') : '' }}</p>
           <p class="tnum text-[32px] leading-none font-bold text-brand-text" aria-live="polite">{{ totalKitActual() | cop }}</p>
-          @if (!seleccionados().length) {
+          @if (avisoGps()) {
+            <p class="text-body-sm text-highlight" role="status">{{ avisoGps() }}</p>
+          } @else if (!seleccionados().length) {
             <p class="text-body-sm text-fg-muted max-md:hidden">Toca un equipo en la foto para empezar.</p>
           }
         </div>
@@ -327,7 +334,7 @@
           [disabled]="!seleccionados().length"
           (click)="agregarKit()"
         >
-          <ui-icon name="add_shopping_cart" />Agregar kit
+          <ui-icon name="playlist_add" />Agregar kit
         </button>
       </div>
     </div>
@@ -372,7 +379,7 @@
   <div role="status" class="fixed inset-x-4 bottom-28 z-50 mx-auto flex max-w-md flex-col items-center gap-space-sm rounded-lg border border-line bg-surface p-space-lg text-center shadow-elev-3">
     <ui-icon name="check_circle" filled [size]="44" class="text-success" />
     <p class="text-title-lg text-fg">¡Excelente elección!</p>
-    <p class="text-body-md text-fg-muted">Agregaste un nuevo kit. Arma otro o sigue a Mis kits.</p>
+    <p class="text-body-md text-fg-muted">Tu kit quedó en «Mis kits». Aún no está en el carrito: eliges el plan y lo pagas en los siguientes pasos.</p>
     <div class="flex flex-wrap justify-center gap-space-sm">
       <button uiButton type="button" (click)="aviso.set(false); ir(2)">Ver mis kits</button>
       <button uiButton variant="outline" type="button" (click)="aviso.set(false)">Armar otro kit</button>

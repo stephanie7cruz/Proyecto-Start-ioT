@@ -67,6 +67,17 @@ class StartIotApplicationTests {
 
         mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON).content(body.replace("STRT3", "NOEXISTE")))
                 .andExpect(status().isUnprocessableEntity());
+        // Accesorio y plan sin GPS: se rechaza (antes se podía quitar el GPS del carrito y pagar lo demás).
+        mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON)
+                        .content(body.replace("\"slug\":\"STRT3\",\"cantidad\":2,\"precio\":1", "\"slug\":\"STRT8\",\"cantidad\":1")))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("GPS")));
+        // Más planes que GPS: se rechaza.
+        mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON)
+                        .content(body.replace("{\"slug\":\"plan-start-carro-3\",\"cantidad\":2}", "{\"slug\":\"plan-start-carro-3\",\"cantidad\":3}")))
+                .andExpect(status().isUnprocessableEntity());
+        // Reintentar el pago de un pedido pendiente no crea otro pedido.
+        mvc.perform(post("/api/pedidos/" + codigo + "/pago")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.codigo").value(codigo)).andExpect(jsonPath("$.checkoutUrl").exists());
         mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON).content(body.replace("true}", "false}")))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.aceptaTerminos").exists());
 

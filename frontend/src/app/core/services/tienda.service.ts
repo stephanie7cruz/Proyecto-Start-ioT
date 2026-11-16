@@ -113,6 +113,11 @@ export class TiendaService {
     return this.http.post<CheckoutOut>(`${this.api}/pedidos`, body);
   }
 
+  /** Volver a pagar un pedido pendiente o rechazado sin crear otro. */
+  reintentarPago(codigo: string): Observable<CheckoutOut> {
+    return this.http.post<CheckoutOut>(`${this.api}/pedidos/${encodeURIComponent(codigo)}/pago`, {});
+  }
+
   seguimiento(codigo: string): Observable<Seguimiento> {
     return this.http.get<Seguimiento>(`${this.api}/pedidos/${encodeURIComponent(codigo)}`);
   }

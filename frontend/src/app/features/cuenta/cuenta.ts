@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth';
 import { Seguimiento, TiendaService, mensajeError } from '../../core/services/tienda.service';
 import { CopPipe, UiButton, UiCard, UiEmptyState, UiField, UiIcon, UiInput, UiSegmented, UiSkeleton, UiStatusPill } from '../../shared/ui';
@@ -129,6 +129,9 @@ const ESTADOS: Record<Seguimiento['estado'], { label: string; tone: Tone }> = {
   `,
 })
 export class Cuenta {
+  /** ?volver=/checkout: después de ingresar regresa ahí (solo rutas internas). */
+  readonly volver = input<string>();
+  private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
   private readonly tienda = inject(TiendaService);
 
@@ -178,7 +181,11 @@ export class Cuenta {
       ? this.auth.registrar(v.nombre.trim(), v.correo.trim(), v.contrasena, v.telefono.trim())
       : this.auth.login(v.correo.trim(), v.contrasena);
     req.subscribe({
-      next: () => this.form.controls.contrasena.reset(),
+      next: () => {
+        this.form.controls.contrasena.reset();
+        const v = this.volver();
+        if (v && v.startsWith('/') && !v.startsWith('//')) this.router.navigateByUrl(v);
+      },
       error: (e) => {
         this.error.set(e?.status === 401 ? 'Correo o contraseña incorrectos.' : e?.status === 409 ? 'Ese correo ya tiene cuenta: ingresa.' : mensajeError(e));
         this.enviando.set(false);

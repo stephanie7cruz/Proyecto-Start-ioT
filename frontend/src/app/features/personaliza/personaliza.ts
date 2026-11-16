@@ -1,5 +1,5 @@
 import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
@@ -55,6 +55,9 @@ export class Personaliza {
 
   /** ?activo=moto (withComponentInputBinding). */
   readonly activo = input<string>();
+  /** ?equipo=strt3: llega elegido (p. ej. el GPS que se ve marcado en la foto del inicio). */
+  readonly equipo = input<string>();
+  private equipoAplicado = false;
 
   protected readonly activos = ACTIVOS;
   protected readonly cld = cld;
@@ -83,6 +86,13 @@ export class Personaliza {
   /** Alertas desmarcadas por el usuario (todas vienen activas). */
   protected readonly alertasOff = signal<string[]>([]);
   protected readonly agregadoCarrito = signal(false);
+  /** Lo que se pasó al carrito: el resumen lo sigue mostrando (antes quedaba en $0 y parecía borrado). */
+  private readonly enviado = signal<{ kits: Kit[]; gps: number; equipos: number; plan: number } | null>(null);
+  protected readonly kitsResumen = computed(() => this.enviado()?.kits ?? this.kits());
+  protected readonly gpsPlanResumen = computed(() => this.enviado()?.gps ?? this.gpsPlan());
+  protected readonly resumen = computed(() => this.enviado() ?? { equipos: this.costoEquipos(), plan: this.costoPlan() });
+  /** Aviso cuando un accesorio agrega su GPS solo. */
+  protected readonly avisoGps = signal('');
 
   // ── Paso 1 ──
   protected readonly cfg = computed(() => ACTIVOS.find((a) => a.id === this.activoId()));
@@ -145,6 +155,13 @@ export class Personaliza {
       if (a && ACTIVOS.some((x) => x.id === a) && a !== this.activoId()) this.activoId.set(a as ActivoId);
     });
     effect(() => {
+      const slug = this.equipo()?.toLowerCase();
+      const t = this.tarjetas().find((x) => x.equipo.slug === slug);
+      if (!slug || !t || this.equipoAplicado) return;
+      this.equipoAplicado = true;
+      if (!t.seleccionado) untracked(() => this.elegir(t.equipo));
+    });
+    effect(() => {
       const k = this.kits();
       if (!this.browser) return;
       try {
@@ -201,7 +218,11 @@ export class Personaliza {
         if (e.categoria === 'GPS') l = l.filter((x) => this.catalogo().find((p) => p.slug === x)?.categoria !== 'ACCESORIO');
       } else {
         l = [...l, e.slug];
-        if (!this.esEspacio() && e.categoria !== 'GPS' && gps && !l.includes(gps.slug)) l = [gps.slug, ...l];
+        if (!this.esEspacio() && e.categoria !== 'GPS' && gps && !l.includes(gps.slug)) {
+          l = [gps.slug, ...l];
+          this.avisoGps.set('Agregamos el ' + gps.nombre + ': el ' + e.nombre + ' se conecta a él.');
+          setTimeout(() => this.avisoGps.set(''), 6000);
+        }
       }
       return { ...s, [a]: l };
     });
@@ -264,6 +285,15 @@ export class Personaliza {
     this.alertasOff.update((l) => (l.includes(a) ? l.filter((x) => x !== a) : [...l, a]));
   }
 
+  /** Qué suma cada plan frente al anterior (las tarjetas solo decían el número de alertas). */
+  protected queAgrega(id: PlanId): string {
+    const i = ORDEN_PLAN.indexOf(id);
+    if (i === 0) return 'Ubicación en tiempo real, SOS, geocerca, velocidad y encendido.';
+    const antes = new Set(PLANES[ORDEN_PLAN[i - 1]].alertas);
+    const extra = PLANES[id].alertas.filter((a) => !antes.has(a));
+    return 'Todo el plan ' + PLANES[ORDEN_PLAN[i - 1]].nombre + ' más: ' + extra.slice(0, 4).join(', ').toLowerCase() + (extra.length > 4 ? ' y ' + (extra.length - 4) + ' más.' : '.');
+  }
+
   protected elegirPlan(p: PlanId): void {
     this.planElegido.set(p);
     this.alertasOff.set([]);
@@ -300,6 +330,7 @@ export class Personaliza {
         n,
       );
     }
+    this.enviado.set({ kits: this.kits(), gps: this.gpsPlan(), equipos: this.costoEquipos(), plan: this.costoPlan() });
     this.kits.set([]);
     this.agregadoCarrito.set(true);
   }

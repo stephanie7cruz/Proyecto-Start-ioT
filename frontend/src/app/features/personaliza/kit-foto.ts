@@ -56,7 +56,8 @@ export interface TarjetaKit {
             [style.left.%]="img ? (t.coord?.left ?? 0) : null"
           >
             <div
-              class="pieza relative flex aspect-[168/208] w-full flex-col rounded-[8px] p-2 shadow-elev-1 transition-transform duration-300 hover:scale-105"
+              class="pieza relative flex aspect-[168/208] w-full flex-col rounded-[8px] p-2 shadow-elev-1 transition-transform duration-300"
+              [class.hover:scale-105]="interactivo()"
               [class]="t.seleccionado ? 'elegida bg-brand-gradient text-white shadow-elev-3' : 'border border-line bg-white text-fg'"
             >
               @if (interactivo()) {

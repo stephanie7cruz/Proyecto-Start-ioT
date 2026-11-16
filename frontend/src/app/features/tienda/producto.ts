@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { isPlatformBrowser } from '@angular/common';
 import { CUSTOM_ELEMENTS_SCHEMA, ChangeDetectionStrategy, Component, PLATFORM_ID, computed, effect, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -78,8 +79,8 @@ import { ACTIVOS, CATALOGO, PLANES, cld, instalacion, nombreCategoria, voltaje }
               </div>
             }
             @if (kitPara(); as a) {
-              <a uiButton variant="outline" routerLink="/personaliza" [queryParams]="{ activo: a.id }">
-                <ui-icon name="tune" [size]="18" />Arma tu kit de {{ a.nombre.toLowerCase() }} con este equipo
+              <a uiButton variant="outline" routerLink="/personaliza" [queryParams]="{ activo: a.id, equipo: p.slug }">
+                <ui-icon name="tune" [size]="18" />{{ usos().length > 1 ? 'Arma tu kit con este equipo' : 'Arma tu kit de ' + a.nombre.toLowerCase() + ' con este equipo' }}
               </a>
             }
 
@@ -166,6 +167,11 @@ export class ProductoPage {
   protected readonly voltaje = computed(() => (this.dispositivo() ? voltaje(this.dispositivo()!) : null));
 
   constructor() {
+    const titulo = inject(Title);
+    effect(() => {
+      const p = this.producto();
+      if (p) titulo.setTitle(p.nombre + ' | Start IoT');
+    });
     // <model-viewer> (~200 KB) se descarga solo cuando hay un modelo aprobado y el usuario abre la vista 3D.
     effect(() => {
       if (this.browser && this.vista() === '3d') import('@google/model-viewer');

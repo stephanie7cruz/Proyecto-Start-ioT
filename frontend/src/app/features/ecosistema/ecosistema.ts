@@ -44,7 +44,7 @@ import { SioDepthPhoto, UiButton, UiCard, UiCtaBand, UiFeatureCard, UiField, UiI
         @if (error()) {
           <p role="alert" class="text-body-sm text-danger">{{ error() }}</p>
         }
-        <button uiButton type="submit" [disabled]="enviando()"><ui-icon name="send" [size]="18" />{{ boton() }}</button>
+        <button uiButton type="submit" [disabled]="enviando()"><ui-icon name="send" [size]="18" />{{ enviando() ? 'Enviando…' : boton() }}</button>
       </form>
     }
   `,
@@ -142,7 +142,7 @@ export class LeadForm {
         @if (error()) {
           <p role="alert" class="text-body-sm text-danger">{{ error() }}</p>
         }
-        <button uiButton size="lg" type="submit" [disabled]="enviando()"><ui-icon [name]="icono()" [size]="18" />{{ boton() }}</button>
+        <button uiButton size="lg" type="submit" [disabled]="enviando()"><ui-icon [name]="icono()" [size]="18" />{{ enviando() ? 'Enviando…' : boton() }}</button>
       </form>
     }
   `,

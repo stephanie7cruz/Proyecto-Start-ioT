@@ -103,6 +103,7 @@ public class PedidoService {
             subtotal = subtotal.add(linea.precio().multiply(BigDecimal.valueOf(i.cantidad())));
         }
         if (subtotal.signum() <= 0) throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "El pedido no tiene valor a pagar.");
+        validarKits(p);
         p.setSubtotal(subtotal);
         p.setEnvio(costoEnvio);
         p.setTotal(subtotal.add(costoEnvio));
@@ -117,6 +118,30 @@ public class PedidoService {
         encolar("registrarPedido", p);
         return new Dto.CheckoutOut(p.getCodigo(), p.getTotal(),
                 wompi.urlCheckout(pago.getReferencia(), pago.getMontoCentavos(), p.getCodigo(), c.getEmail()));
+    }
+
+    /**
+     * Volver a pagar un pedido PENDIENTE o RECHAZADO sin rehacerlo: nueva referencia de pago y URL de Wompi.
+     * checkoutUrl es null si Wompi no está configurado (el front lo explica y ofrece contacto).
+     */
+    @Transactional
+    public Dto.CheckoutOut reintentarPago(String codigo) {
+        Pedido p = pedidos.findByCodigo(codigo.toUpperCase())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado"));
+        if (p.getEstado() != EstadoPedido.PENDIENTE && p.getEstado() != EstadoPedido.RECHAZADO) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Este pedido ya no tiene pagos pendientes.");
+        }
+        if (p.getEstado() == EstadoPedido.RECHAZADO) {
+            p.setEstado(EstadoPedido.PENDIENTE);
+            pedidos.save(p);
+        }
+        Pago pago = new Pago();
+        pago.setPedido(p);
+        pago.setReferencia(p.getCodigo() + "-" + codigo("", 4));
+        pago.setMontoCentavos(p.getTotal().movePointRight(2).longValueExact());
+        pagos.save(pago);
+        return new Dto.CheckoutOut(p.getCodigo(), p.getTotal(),
+                wompi.urlCheckout(pago.getReferencia(), pago.getMontoCentavos(), p.getCodigo(), p.getCliente().getEmail()));
     }
 
     @Transactional(readOnly = true)
@@ -219,6 +244,29 @@ public class PedidoService {
             throw new IllegalStateException(ex);
         }
         outbox.save(o);
+    }
+
+    /**
+     * Un accesorio (botón SOS, micrófono, ramal…) o un plan de rastreo no sirven sin un GPS que los reciba.
+     * Antes se podía quitar el GPS del carrito y pagar el botón SOS y el plan solos.
+     */
+    static void validarKits(Pedido p) {
+        int gps = 0, planes = 0;
+        boolean accesorios = false;
+        for (PedidoItem i : p.getItems()) {
+            String cat = i.getProducto() == null ? null : i.getProducto().getCategoria();
+            if ("GPS".equals(cat)) gps += i.getCantidad();
+            else if ("ACCESORIO".equals(cat)) accesorios = true;
+            else if (i.getSlug() != null && i.getSlug().startsWith("plan-")) planes += i.getCantidad();
+        }
+        if (gps == 0 && (accesorios || planes > 0)) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Los accesorios y el plan de rastreo necesitan un GPS. Agrega un GPS o quítalos del carrito.");
+        }
+        if (planes > gps) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Hay más planes de rastreo (" + planes + ") que GPS (" + gps + "). Cada plan cubre un GPS.");
+        }
     }
 
     public List<Pedido> recientes() {

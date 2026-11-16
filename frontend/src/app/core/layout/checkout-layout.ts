@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Injectable, inject, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
-import { UiButton, UiIcon, UiLogo, UiStatusPill } from '../../shared/ui';
+import { UiButton, UiIcon, UiStatusPill } from '../../shared/ui';
 
 /** Paso actual del checkout. La página de checkout lo actualiza; el header lo muestra. */
 @Injectable({ providedIn: 'root' })
@@ -13,10 +13,10 @@ export class CheckoutProgress {
 @Component({
   selector: 'app-checkout-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, UiButton, UiIcon, UiLogo, UiStatusPill],
+  imports: [RouterLink, UiButton, UiIcon, UiStatusPill],
   template: `
     <div class="page-container flex h-16 items-center gap-space-lg">
-      <a routerLink="/" class="shrink-0 rounded-md" aria-label="Start IoT, inicio"><ui-logo [showTagline]="false" /></a>
+      <a routerLink="/" class="shrink-0 rounded-md" aria-label="Start IoT, inicio"><img [src]="logo" alt="" width="100" height="48" class="h-10 w-auto dark:brightness-0 dark:invert" /></a>
       <ui-status-pill class="max-xl:hidden" tone="success" icon="lock">Checkout seguro</ui-status-pill>
 
       <ol class="mx-auto hidden items-center gap-space-sm md:flex" aria-label="Pasos de la compra">
@@ -57,6 +57,8 @@ export class CheckoutProgress {
 })
 export class CheckoutHeader {
   protected readonly progress = inject(CheckoutProgress);
+  /** Mismo logo real del encabezado del portal. */
+  protected readonly logo = 'https://res.cloudinary.com/dzlnnpdeu/image/upload/h_100,f_auto,q_auto/v1740524934/logoListo_k2hmwr.png';
 }
 
 /** Footer de una línea del checkout: confianza y legales. */

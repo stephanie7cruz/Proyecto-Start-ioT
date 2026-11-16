@@ -1,9 +1,11 @@
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnDestroy, PLATFORM_ID, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { CheckoutProgress } from '../../core/layout/checkout-layout';
 import { CartService } from '../../core/cart/cart.service';
+import { AuthService } from '../../core/auth/auth';
 import { TiendaService, mensajeError } from '../../core/services/tienda.service';
 import { CopPipe, UiButton, UiCard, UiEmptyState, UiField, UiIcon, UiInput } from '../../shared/ui';
 
@@ -26,9 +28,16 @@ export const DEPARTAMENTOS = [
           <a uiButton routerLink="/tienda">Ir a la tienda</a>
         </ui-empty-state>
       } @else {
+        @if (!auth.activa()) {
+          <p class="mb-space-md flex flex-wrap items-center gap-space-sm rounded-lg border border-line bg-surface p-space-md text-body-md text-fg">
+            <ui-icon name="person" class="text-brand-text" />
+            <span class="flex-1">¿Tienes cuenta? Ingresa y verás este pedido y su envío en «Mi cuenta».</span>
+            <a uiButton variant="outline" size="sm" routerLink="/cuenta" [queryParams]="{ volver: '/checkout' }">Ingresar o crear cuenta</a>
+          </p>
+        }
         <form [formGroup]="form" (ngSubmit)="pagar()" class="grid items-start gap-space-lg lg:grid-cols-12" novalidate>
           <div class="flex flex-col gap-space-lg lg:col-span-7">
-            <fieldset formGroupName="cliente" class="flex flex-col gap-space-md rounded-lg border border-line bg-surface p-space-lg" (focusin)="progress.paso.set(1)">
+            <fieldset formGroupName="cliente" class="flex flex-col gap-space-md rounded-lg border border-line bg-surface p-space-lg">
               <legend class="px-space-xs text-headline-md text-fg">1. Tus datos</legend>
               <ui-field for="nombre" label="Nombre completo" required [error]="err('cliente.nombre')">
                 <input uiInput id="nombre" formControlName="nombre" autocomplete="name" />
@@ -46,7 +55,7 @@ export const DEPARTAMENTOS = [
               </ui-field>
             </fieldset>
 
-            <fieldset formGroupName="direccion" class="flex flex-col gap-space-md rounded-lg border border-line bg-surface p-space-lg" (focusin)="progress.paso.set(2)">
+            <fieldset formGroupName="direccion" class="flex flex-col gap-space-md rounded-lg border border-line bg-surface p-space-lg">
               <legend class="px-space-xs text-headline-md text-fg">2. Entrega</legend>
               <div class="grid gap-space-md sm:grid-cols-2">
                 <ui-field for="departamento" label="Departamento" required [error]="err('direccion.departamento')">
@@ -101,7 +110,7 @@ export const DEPARTAMENTOS = [
             @if (error()) {
               <p role="alert" class="rounded-md bg-danger/10 p-space-sm text-body-sm text-danger">{{ error() }}</p>
             }
-            <button uiButton size="lg" block type="submit" [disabled]="enviando()" (click)="progress.paso.set(3)">
+            <button uiButton size="lg" block type="submit" [disabled]="enviando()">
               <ui-icon name="lock" />{{ enviando() ? 'Creando tu pedido…' : 'Pagar con Wompi' }}
             </button>
             <p class="text-center text-body-sm text-fg-subtle">Tarjeta, PSE, Nequi o Bancolombia. Serás redirigido a Wompi.</p>
@@ -114,6 +123,7 @@ export const DEPARTAMENTOS = [
 export class Checkout implements OnDestroy {
   protected readonly cart = inject(CartService);
   protected readonly progress = inject(CheckoutProgress);
+  protected readonly auth = inject(AuthService);
   private readonly tienda = inject(TiendaService);
   private readonly router = inject(Router);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -138,6 +148,14 @@ export class Checkout implements OnDestroy {
     }),
     aceptaTerminos: [false, Validators.requiredTrue],
   });
+
+  constructor() {
+    // El paso sale de lo que está completo (antes se marcaban con check al hacer clic, aunque estuvieran vacíos).
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      const f = this.form.controls;
+      this.progress.paso.set(f.cliente.invalid ? 1 : f.direccion.invalid ? 2 : 3);
+    });
+  }
 
   protected err(ruta: string): string {
     const c = this.form.get(ruta);
@@ -169,7 +187,8 @@ export class Checkout implements OnDestroy {
       })
       .subscribe({
         next: (r) => {
-          // El carrito se vacía en /pedido cuando Wompi confirma el pago; si lo rechaza, el cliente reintenta.
+          // El pedido ya existe: se vacía el carrito para no pedir dos veces. Si el pago falla, /pedido ofrece pagar de nuevo.
+          this.cart.clear();
           if (r.checkoutUrl && this.browser) location.assign(r.checkoutUrl);
           else this.router.navigate(['/pedido', r.codigo]);
         },

@@ -17,7 +17,6 @@ import { SioKitFoto, TarjetaKit } from '../personaliza/kit-foto';
     <section class="border-b border-line bg-surface">
       <div class="page-container flex flex-col gap-space-xl py-space-2xl lg:py-space-3xl">
         <div class="flex flex-col items-center gap-space-lg text-center">
-          <p class="eyebrow text-brand-text">Start IoT</p>
           <h1 class="text-headline-xl-mobile text-fg sm:text-display lg:text-[3.25rem] lg:leading-[1.1]">
             Somos la revolución del IoT.
           </h1>
@@ -36,7 +35,7 @@ import { SioKitFoto, TarjetaKit } from '../personaliza/kit-foto';
         </div>
         <a
           routerLink="/personaliza"
-          [queryParams]="{ activo: 'carro' }"
+          [queryParams]="{ activo: 'carro', equipo: tarjetasHero()[0]?.equipo?.slug }"
           class="group relative mx-auto block w-full max-w-6xl"
           aria-label="Arma tu kit para carro"
         >
@@ -137,8 +136,10 @@ export class Inicio {
   private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: CATALOGO_LOCAL });
   /** El kit del carro como en el configurador: el GPS (elegido) y sus accesorios sobre la foto. */
   protected readonly tarjetasHero = computed<TarjetaKit[]>(() => {
-    const gps = rastreadoresDe('carro', this.productos())[0];
-    return [gps, ...accesoriosDe('carro', gps, this.productos())]
+    // Misma selección y orden que Personaliza (cupo = posiciones de la foto menos la del GPS).
+    const cupo = this.carro.coords.length - 1;
+    const gps = rastreadoresDe('carro', this.productos(), cupo)[0];
+    return [gps, ...accesoriosDe('carro', gps, this.productos()).slice(0, cupo)]
       .filter((e): e is Equipo => !!e)
       .map((e, i) => ({ equipo: e, coord: this.carro.coords[i], seleccionado: i === 0, gps: i === 0 }));
   });

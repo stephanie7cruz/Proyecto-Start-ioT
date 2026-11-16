@@ -2,7 +2,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, PLATFORM_ID, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
-import { Seguimiento, TiendaService } from '../../core/services/tienda.service';
+import { Seguimiento, TiendaService, mensajeError } from '../../core/services/tienda.service';
 import { CopPipe, UiBreadcrumb, UiButton, UiCard, UiField, UiIcon, UiInput, UiSkeleton } from '../../shared/ui';
 
 const PASOS = [
@@ -50,12 +50,20 @@ const PASOS = [
           </h1>
         </div>
 
-        @if (p.estado === 'RECHAZADO') {
-          <ui-card padding="md" class="flex flex-col items-start gap-space-sm border-danger">
-            <p class="text-body-md text-fg">Tus productos siguen en el carrito. Puedes intentar con otro medio de pago.</p>
-            <a uiButton routerLink="/checkout"><ui-icon name="refresh" [size]="18" />Reintentar el pago</a>
+        @if (p.estado === 'PENDIENTE' || p.estado === 'RECHAZADO') {
+          <ui-card padding="md" class="flex flex-col items-start gap-space-sm" [class.border-danger]="p.estado === 'RECHAZADO'">
+            <p class="text-body-md text-fg">
+              {{ p.estado === 'RECHAZADO' ? 'Puedes pagar este mismo pedido con otro medio de pago.' : '¿Cerraste la pasarela o el pago no terminó? Puedes pagar este mismo pedido ahora.' }}
+            </p>
+            <button uiButton type="button" [disabled]="pagando()" (click)="pagar(p.codigo)">
+              <ui-icon name="lock" [size]="18" />{{ pagando() ? 'Abriendo el pago…' : 'Pagar ahora' }}
+            </button>
+            @if (pagoError()) {
+              <p role="alert" class="text-body-sm text-danger">{{ pagoError() }}</p>
+            }
           </ui-card>
-        } @else {
+        }
+        @if (p.estado !== 'RECHAZADO') {
           <ol class="grid gap-space-sm sm:grid-cols-4" aria-label="Estado del pedido">
             @for (s of pasos; track s.estado; let i = $index) {
               <li class="flex items-center gap-space-sm rounded-lg border p-space-md transition-colors duration-500 sm:flex-col sm:items-start"
@@ -107,6 +115,8 @@ export class PedidoPage {
   protected readonly pasos = PASOS;
   protected readonly pedido = signal<Seguimiento | null>(null);
   protected readonly error = signal(false);
+  protected readonly pagando = signal(false);
+  protected readonly pagoError = signal('');
   protected readonly paso = computed(() => PASOS.findIndex((s) => s.estado === this.pedido()?.estado));
 
   constructor() {
@@ -130,6 +140,25 @@ export class PedidoPage {
           error: () => this.error.set(true),
         });
       cargar();
+    });
+  }
+
+  /** Mismo pedido, nuevo intento de pago (POST /api/pedidos/{codigo}/pago). */
+  protected pagar(codigo: string): void {
+    this.pagando.set(true);
+    this.pagoError.set('');
+    this.tienda.reintentarPago(codigo).subscribe({
+      next: (r) => {
+        if (r.checkoutUrl && this.browser) location.assign(r.checkoutUrl);
+        else {
+          this.pagando.set(false);
+          this.pagoError.set('El pago en línea no está disponible en este momento. Escríbenos con tu código ' + codigo + ' y te enviamos el enlace de pago.');
+        }
+      },
+      error: (e) => {
+        this.pagando.set(false);
+        this.pagoError.set(mensajeError(e));
+      },
     });
   }
 
