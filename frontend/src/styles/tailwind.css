@@ -76,7 +76,7 @@
 }
 
 @theme {
-  --font-sans: 'Roboto', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: var(--brand-font, 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', Arial, sans-serif);
   --font-mono: 'Roboto Mono', 'Segoe UI Mono', 'SFMono-Regular', Consolas, Menlo, monospace;
 
   /* Escala tipográfica (DESIGN.md › typography) */
@@ -232,4 +232,9 @@
   body {
     background: #fff !important;
   }
+}
+
+/* Degradado de la marca (docs/DISENO_FRONT.md §1.4 gradient-brand). Sin token propio: color sólido de la marca. */
+@utility bg-brand-gradient {
+  background-image: var(--gradient-brand, linear-gradient(var(--brand-primary), var(--brand-primary)));
 }

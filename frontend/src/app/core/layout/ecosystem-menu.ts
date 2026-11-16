@@ -24,7 +24,7 @@ import { UiIcon } from '../../shared/ui';
       (click)="open.set(!open())"
     >
       <ui-icon name="apps" [size]="18" />
-      <span>Ecosistema</span>
+      <span>Soluciones</span>
       <ui-icon name="expand_more" [size]="16" class="transition-transform" [class.rotate-180]="open()" />
     </button>
 
@@ -33,10 +33,10 @@ import { UiIcon } from '../../shared/ui';
         id="menu-ecosistema"
         class="absolute top-full left-0 z-50 mt-2 w-80 rounded-lg border border-line bg-raised p-space-sm shadow-elev-3"
       >
-        <p class="eyebrow px-space-sm pt-space-xs pb-space-sm text-fg-subtle">Ecosistema Start IoT</p>
+        <p class="eyebrow px-space-sm pt-space-xs pb-space-sm text-fg-subtle">Lo que hacemos</p>
         <ul class="flex flex-col gap-0.5">
           @for (item of items; track item.id) {
-            @let actual = item.id === brand.id();
+            @let actual = false;
             <li [attr.data-brand]="item.id" class="bg-transparent">
               <a
                 [routerLink]="item.link"

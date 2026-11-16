@@ -4,7 +4,7 @@ import { filter } from 'rxjs';
 import { ThemeService } from '../../../core/services/theme.service';
 import { ProposalService } from '../services/proposal.service';
 import { BrandService } from '../brand/brand.service';
-import { ECOSISTEMA } from '../brand/brands';
+import { BRANDS, ECOSISTEMA } from '../brand/brands';
 import { CartService } from '../cart/cart.service';
 import { EcosystemMenu } from './ecosystem-menu';
 import {
@@ -42,7 +42,7 @@ import {
     UiLogo,
   ],
   template: `
-    @let cfg = brand.config();
+    @let cfg = portal;
     <header class="sticky top-0 z-50 border-b border-line bg-canvas/95 backdrop-blur-xl">
       <div class="page-container flex h-16 items-center gap-space-sm lg:gap-space-md">
         <button
@@ -174,6 +174,7 @@ import {
   `,
   host: {
     class: 'contents',
+    'data-brand': 'startiot',
     '(document:keydown)': 'atajo($event)',
   },
 })
@@ -185,6 +186,8 @@ export class SiteHeader {
   private readonly router = inject(Router);
 
   protected readonly menu = signal(false);
+  /** El nav es el mismo en todo el portal: no cambia con la línea de negocio. */
+  protected readonly portal = BRANDS.startiot;
   protected readonly ecosistema = ECOSISTEMA;
   protected readonly count = computed(() =>
     this.brand.config().bolsa?.fuente === 'propuesta' ? this.proposal.itemCount() : this.cart.count(),

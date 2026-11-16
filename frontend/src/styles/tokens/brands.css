@@ -24,46 +24,35 @@
   --brand-primary-soft: color-mix(in srgb, var(--brand-primary) 18%, transparent);
 }
 
-/* ── Start IoT · paraguas (también el valor por defecto) ──────────── */
+/* ── Start IoT · paraguas y tienda (manual: estrella del logo, degradado cian → azul → violeta) ── */
 :root,
 [data-brand='startiot'] {
-  --sys-bg-canvas: var(--p-siot-canvas-light);
-  --brand-primary: var(--p-siot-navy-700);
-  --brand-on-primary: var(--p-white);
-  --brand-text: var(--p-siot-navy-700);
-  --brand-secondary: var(--p-slate-800);
-  --brand-highlight: var(--p-siot-cyan-700);
+  --sys-bg-canvas: #f8fafc;
+  --brand-primary: #1d2b5c;
+  --brand-on-primary: #ffffff;
+  --brand-text: #2b4c9a;
+  --brand-secondary: #0b1026;
+  --brand-highlight: #6b3fa0;
+  --gradient-brand: linear-gradient(135deg, #1fc4cf 0%, #3a8fc0 45%, #6b3fa0 100%);
+  --sys-text-primary: #111827;
+  --sys-text-muted: #5b6475;
+  --brand-font: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', Arial, sans-serif;
 }
 :root.dark,
 .dark[data-brand='startiot'],
 .dark [data-brand='startiot'] {
-  --sys-bg-canvas: var(--p-navy-950);
-  --brand-primary: var(--p-siot-navy-400);
-  --brand-text: var(--p-siot-navy-200);
-  --brand-highlight: var(--p-siot-cyan-300);
+  --sys-bg-canvas: #0b1026;
+  --brand-primary: #3a8fc0;
+  --brand-text: #7fd8e0;
+  --brand-highlight: #b79be0;
+  --sys-text-primary: #f1f5f9;
+  --sys-text-muted: #94a3b8;
 }
-
-/* ── Tienda · misma paleta que Start IoT (navy + un solo acento cian; sin violeta ni magenta) ── */
-[data-brand='tienda'] {
-  --sys-bg-canvas: var(--p-shop-canvas-light);
-  --brand-primary: var(--p-siot-navy-700);
-  --brand-on-primary: var(--p-white);
-  --brand-text: var(--p-siot-navy-700);
-  --brand-secondary: var(--p-slate-800);
-  --brand-highlight: var(--p-siot-cyan-700);
-}
-.dark[data-brand='tienda'],
-.dark [data-brand='tienda'] {
-  --sys-bg-canvas: var(--p-navy-950);
-  --brand-primary: var(--p-siot-navy-400);
-  --brand-on-primary: var(--p-white);
-  --brand-text: var(--p-siot-navy-200);
-  --brand-secondary: var(--p-slate-800);
-  --brand-highlight: var(--p-siot-cyan-300);
-}
+/* La tienda es Start IoT: sin bloque propio, hereda el manual de :root. */
 
 /* ── Start AI · automatizaciones ───────────────────────────────────── */
 [data-brand='start-ai'] {
+  --gradient-brand: linear-gradient(135deg, #2563eb, #0ea5e9);
   --sys-bg-canvas: var(--p-sai-canvas-light);
   --brand-primary: var(--p-sai-cobalt-600);
   --brand-on-primary: var(--p-white);
@@ -80,6 +69,8 @@
 
 /* ── AgentWallet · fintech ─────────────────────────────────────────── */
 [data-brand='agentwallet'] {
+  --gradient-brand: linear-gradient(135deg, #023047, #219ebc);
+  --brand-font: 'Roboto', 'Segoe UI', Arial, sans-serif;
   --sys-bg-canvas: var(--p-aw-canvas-light);
   --brand-primary: var(--p-aw-sky-700);
   --brand-on-primary: var(--p-white);
@@ -89,6 +80,7 @@
 }
 .dark[data-brand='agentwallet'],
 .dark [data-brand='agentwallet'] {
+  --brand-font: 'Roboto', 'Segoe UI', Arial, sans-serif;
   --sys-bg-canvas: var(--p-aw-canvas-dark);
   --brand-primary: var(--p-aw-sky-500);
   --brand-on-primary: var(--p-aw-canvas-dark);
@@ -98,6 +90,8 @@
 
 /* ── DriveFlow · telemetría ────────────────────────────────────────── */
 [data-brand='driveflow'] {
+  --gradient-brand: linear-gradient(135deg, #2563eb, #10b981);
+  --brand-font: 'Roboto', 'Segoe UI', Arial, sans-serif;
   --sys-bg-canvas: var(--p-df-canvas-light);
   --brand-primary: var(--p-df-blue-700);
   --brand-on-primary: var(--p-white);
@@ -107,6 +101,7 @@
 }
 .dark[data-brand='driveflow'],
 .dark [data-brand='driveflow'] {
+  --brand-font: 'Roboto', 'Segoe UI', Arial, sans-serif;
   --sys-bg-canvas: var(--p-df-canvas-dark);
   --brand-primary: var(--p-df-blue-500);
   --brand-text: var(--p-df-blue-300);

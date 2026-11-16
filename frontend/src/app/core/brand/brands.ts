@@ -46,10 +46,10 @@ export interface BrandConfig {
 }
 
 const ECOSISTEMA_LINKS: NavItem[] = [
-  { label: 'Tienda IoT', link: '/tienda' },
-  { label: 'Start AI · Automatización', link: '/servicios' },
-  { label: 'AgentWallet · Finanzas', link: '/soluciones/agentwallet' },
-  { label: 'DriveFlow · Flotas', link: '/soluciones/driveflow' },
+  { label: 'Tienda de equipos', link: '/tienda' },
+  { label: 'Automatiza tu negocio con IA', link: '/servicios' },
+  { label: 'Controla tus finanzas', link: '/soluciones/agentwallet' },
+  { label: 'Flotas de motos conectadas', link: '/soluciones/driveflow' },
   { label: 'Todas las soluciones', link: '/soluciones' },
 ];
 
@@ -63,8 +63,6 @@ const SOPORTE_LINKS: NavItem[] = [
 
 const PORTAL_NAV: NavItem[] = [
   { label: 'Tienda', link: '/tienda' },
-  { label: 'Servicios', link: '/servicios' },
-  { label: 'Soluciones', link: '/soluciones' },
   { label: 'Nosotros', link: '/nosotros' },
   { label: 'Contacto', link: '/contacto' },
 ];
@@ -93,13 +91,13 @@ const STARTIOT: BrandConfig = {
         titulo: 'Equipos',
         links: [
           { label: 'Rastreo GPS', link: '/tienda/gps' },
-          { label: 'Cámaras y dashcams', link: '/tienda/camaras' },
-          { label: 'Control de acceso', link: '/tienda/control-de-acceso' },
-          { label: 'Sensores', link: '/tienda/sensores' },
+          { label: 'Cámaras y dashcams', link: '/tienda/camara' },
+          { label: 'Control de acceso', link: '/tienda/acceso' },
+          { label: 'Accesorios y sensores', link: '/tienda/accesorio' },
           { label: 'Arma tu kit', link: '/personaliza' },
         ],
       },
-      { titulo: 'Ecosistema digital', links: ECOSISTEMA_LINKS },
+      { titulo: 'Soluciones', links: ECOSISTEMA_LINKS },
       { titulo: 'Soporte y legal', links: SOPORTE_LINKS },
     ],
     confianza: [
@@ -223,9 +221,9 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
 
 /** Orden del selector del ecosistema (barra superior). */
 export const ECOSISTEMA: { id: BrandId; label: string; link: string; descripcion: string }[] = [
-  { id: 'startiot', label: 'Start IoT', link: '/', descripcion: 'Inicio del ecosistema' },
-  { id: 'tienda', label: 'Tienda', link: '/tienda', descripcion: 'GPS, cámaras, accesos y sensores' },
-  { id: 'start-ai', label: 'Start AI', link: '/servicios', descripcion: 'Automatización e inteligencia artificial' },
-  { id: 'agentwallet', label: 'AgentWallet', link: '/soluciones/agentwallet', descripcion: 'Finanzas personales y de negocio' },
-  { id: 'driveflow', label: 'DriveFlow', link: '/soluciones/driveflow', descripcion: 'Movilidad y flotas · beta' },
+  { id: 'startiot', label: 'Arma tu kit de seguridad', link: '/personaliza', descripcion: 'Vehículos, casa u oficina' },
+  { id: 'tienda', label: 'Tienda de equipos', link: '/tienda', descripcion: 'GPS, cámaras, control de acceso' },
+  { id: 'start-ai', label: 'Automatiza tu negocio con IA', link: '/servicios', descripcion: 'Agentes, procesos e integraciones' },
+  { id: 'agentwallet', label: 'Controla tus finanzas', link: '/soluciones/agentwallet', descripcion: 'Personales y de tu empresa' },
+  { id: 'driveflow', label: 'Flotas de motos conectadas', link: '/soluciones/driveflow', descripcion: 'Telemetría y seguridad · beta' },
 ];

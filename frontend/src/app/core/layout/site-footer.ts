@@ -1,24 +1,24 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ThemeService } from '../../../core/services/theme.service';
-import { BrandService } from '../brand/brand.service';
-import { UiButton, UiIcon, UiLogo, UiStatusPill } from '../../shared/ui';
+import { BRANDS } from '../brand/brands';
+import { UiButton, UiIcon, UiStatusPill } from '../../shared/ui';
 
 /**
  * Footer de 5 columnas (referencia › page_01): marca (2 col.) + 3 columnas de enlaces,
- * y barra inferior con © e indicadores. El contenido sale de la configuración de la marca activa.
+ * y barra inferior con © e indicadores. Igual en todo el portal (no cambia con la línea de negocio).
  */
 @Component({
   selector: 'app-site-footer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, UiButton, UiIcon, UiLogo, UiStatusPill],
+  imports: [RouterLink, UiButton, UiIcon, UiStatusPill],
   template: `
-    @let cfg = brand.config();
+    @let cfg = marca;
     <div class="page-container py-space-2xl">
       <div class="grid grid-cols-1 gap-space-xl md:grid-cols-2 lg:grid-cols-5">
         <div class="flex flex-col gap-space-md lg:col-span-2">
-          <a [routerLink]="cfg.inicio" class="w-fit rounded-md" [attr.aria-label]="cfg.nombre + ', inicio'">
-            <ui-logo [showTagline]="false" />
+          <a routerLink="/" class="w-fit" aria-label="Start IoT, inicio">
+            <img [src]="logo" alt="Start IoT" width="100" height="48" class="h-12 w-auto dark:brightness-0 dark:invert" />
           </a>
           <p class="max-w-sm text-body-md text-fg-muted">{{ cfg.footer.descripcion }}</p>
           <div class="flex flex-wrap items-center gap-space-sm pt-space-xs">
@@ -71,10 +71,11 @@ import { UiButton, UiIcon, UiLogo, UiStatusPill } from '../../shared/ui';
       </div>
     </div>
   `,
-  host: { class: 'block border-t border-line bg-sunken' },
+  host: { class: 'block border-t border-line bg-sunken', 'data-brand': 'startiot' },
 })
 export class SiteFooter {
-  protected readonly brand = inject(BrandService);
+  protected readonly marca = BRANDS.startiot;
+  protected readonly logo = 'https://res.cloudinary.com/dzlnnpdeu/image/upload/h_100,f_auto,q_auto/v1740524934/logoListo_k2hmwr.png';
   protected readonly theme = inject(ThemeService);
   protected readonly year = new Date().getFullYear();
 }
