@@ -80,7 +80,8 @@ class StartIotApplicationTests {
                 .andExpect(jsonPath("$.estado").value("PAGADO")).andExpect(jsonPath("$.envio").value("POR_DESPACHAR"))
                 .andExpect(jsonPath("$.nombre").value("Ana")).andExpect(jsonPath("$.email").doesNotExist());
         assertThat(envios.findByEstado("POR_DESPACHAR")).hasSize(1); // el evento repetido no duplica
-        assertThat(outbox.findAll()).extracting("accion").containsExactly("registrarPedido", "actualizarPedido");
+        assertThat(outbox.findAll()).extracting("accion").filteredOn(a -> !a.equals("registrarContacto"))
+                .containsExactly("registrarPedido", "actualizarPedido");
 
         // Admin
         mvc.perform(get("/api/admin/resumen")).andExpect(status().isUnauthorized());
@@ -125,6 +126,25 @@ class StartIotApplicationTests {
         mvc.perform(get("/api/tienda/productos/electroiman-280")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.producto.categoria").value("ACCESO"));
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+    }
+
+    @Test
+    void registrosDeOtrasLineasVanAlCrmUnaVez() throws Exception {
+        String aw = "{\"linea\":\"agentwallet\",\"nombre\":\"Luis\",\"email\":\"Luis@Example.com\",\"aceptaDatos\":true}";
+        mvc.perform(post("/api/registros").contentType(MediaType.APPLICATION_JSON).content(aw))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.tipo").value("referido"))
+                .andExpect(jsonPath("$.codigoReferido").value("STARTIOT")).andExpect(jsonPath("$.url").exists());
+        // Repetir (mismo correo, otra mayúscula) devuelve el mismo registro y no vuelve a encolar.
+        mvc.perform(post("/api/registros").contentType(MediaType.APPLICATION_JSON).content(aw.replace("Luis@", "luis@")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.nuevo").value(false));
+        mvc.perform(post("/api/registros").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"linea\":\"driveflow\",\"nombre\":\"Luis\",\"email\":\"luis@example.com\",\"aceptaDatos\":true}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.tipo").value("lista_espera")).andExpect(jsonPath("$.codigoReferido").doesNotExist());
+        mvc.perform(post("/api/registros").contentType(MediaType.APPLICATION_JSON).content(aw.replace("true", "false")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/registros").contentType(MediaType.APPLICATION_JSON).content(aw.replace("agentwallet", "otra")))
+                .andExpect(status().isBadRequest());
+        assertThat(outbox.findAll()).filteredOn(o -> o.getAccion().equals("registrarContacto")).hasSize(2);
     }
 
     private String token(String json) throws Exception {

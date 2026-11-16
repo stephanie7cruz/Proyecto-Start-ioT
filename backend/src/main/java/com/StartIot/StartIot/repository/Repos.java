@@ -66,4 +66,8 @@ public final class Repos {
     }
 
     public interface KitRepo extends JpaRepository<KitConfigurado, Long> {}
+
+    public interface RegistroRepo extends JpaRepository<RegistroLinea, Long> {
+        Optional<RegistroLinea> findByEmailAndLineaAndTipo(String email, String linea, String tipo);
+    }
 }

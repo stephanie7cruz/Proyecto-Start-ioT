@@ -58,11 +58,26 @@ export interface CrmNegociosResponse {
   error?: string;
 }
 
+/** Respuesta de POST /api/registros (AgentWallet: referido con código; DriveFlow: lista de espera). */
+export interface RegistroOut {
+  codigo: string;
+  linea: 'agentwallet' | 'driveflow';
+  tipo: 'referido' | 'lista_espera';
+  nuevo: boolean;
+  codigoReferido?: string;
+  url?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CrmService {
   private readonly baseUrl = `${environment.apiUrl}/api`;
 
   constructor(private http: HttpClient) {}
+
+  /** Registro de una línea que no se vende en el portal; el backend lo pasa al CRM por la cola. */
+  registrar(body: { linea: 'agentwallet' | 'driveflow'; nombre: string; email: string; telefono?: string; aceptaDatos: boolean }): Observable<RegistroOut> {
+    return this.http.post<RegistroOut>(`${this.baseUrl}/registros`, body);
+  }
 
   createLead(payload: CrmLeadPayload): Observable<CrmLeadResponse> {
     // La apiKey del CRM la agrega el backend; el navegador no la conoce

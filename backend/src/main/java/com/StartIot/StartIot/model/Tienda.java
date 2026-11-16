@@ -254,4 +254,22 @@ public final class Tienda {
         private BigDecimal total;
         private String email;
     }
+
+    /** Registro de AgentWallet (referido) o DriveFlow (lista de espera). Uno por correo, línea y tipo. */
+    @Entity(name = "RegistroLinea")
+    @Table(name = "registro_linea")
+    @Getter
+    @Setter
+    public static class RegistroLinea {
+        @Id
+        @GeneratedValue(strategy = GenerationType.IDENTITY)
+        private Long id;
+        private String codigo;
+        private String linea;
+        private String tipo;
+        private String nombre;
+        private String email;
+        private String telefono;
+        private Instant creadoEn = Instant.now();
+    }
 }

@@ -29,7 +29,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/usuarios/login", "/usuarios/crear").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/tienda/**", "/api/pedidos/*", "/api/catalogo/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/pedidos", "/api/kits", "/api/leads",
+                        .requestMatchers(HttpMethod.POST, "/api/pedidos", "/api/kits", "/api/leads", "/api/registros",
                                 "/api/pagos/wompi/eventos", "/internal/tick").permitAll()
                         .requestMatchers("/actuator/health/**", "/actuator/health", "/error").permitAll()
                         .requestMatchers("/api/admin/**", "/actuator/**").hasRole("ADMIN")

@@ -53,7 +53,7 @@ public class PedidoService {
         this.costoEnvio = costoEnvio;
     }
 
-    static String codigo(String prefijo, int largo) {
+    public static String codigo(String prefijo, int largo) {
         StringBuilder sb = new StringBuilder(prefijo);
         for (int i = 0; i < largo; i++) sb.append(ALFABETO.charAt(RANDOM.nextInt(ALFABETO.length())));
         return sb.toString();
