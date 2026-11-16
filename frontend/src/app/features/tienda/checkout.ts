@@ -35,8 +35,9 @@ export const DEPARTAMENTOS = [
             <a uiButton variant="outline" size="sm" routerLink="/cuenta" [queryParams]="{ volver: '/checkout' }">Ingresar o crear cuenta</a>
           </p>
         }
+        <h1 class="sr-only">Pago seguro</h1>
         <form [formGroup]="form" (ngSubmit)="pagar()" class="grid items-start gap-space-lg lg:grid-cols-12" novalidate>
-          <div class="flex flex-col gap-space-lg lg:col-span-7">
+          <div class="flex min-w-0 flex-col gap-space-lg lg:col-span-7">
             <fieldset formGroupName="cliente" class="flex flex-col gap-space-md rounded-lg border border-line bg-surface p-space-lg">
               <legend class="px-space-xs text-headline-md text-fg">1. Tus datos</legend>
               <ui-field for="nombre" label="Nombre completo" required [error]="err('cliente.nombre')">

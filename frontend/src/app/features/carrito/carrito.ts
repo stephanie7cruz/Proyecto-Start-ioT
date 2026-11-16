@@ -25,19 +25,19 @@ import { PLANES, cld } from '../personaliza/configurador.data';
         </ui-empty-state>
       } @else {
         <div class="grid items-start gap-space-lg lg:grid-cols-12">
-          <div class="flex flex-col gap-space-md lg:col-span-8">
+          <div class="flex min-w-0 flex-col gap-space-md lg:col-span-8">
           <ul class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
             @for (i of cart.list(); track i.slug) {
-              <li class="flex items-center gap-space-md p-space-md">
+              <li class="flex items-center gap-space-sm p-space-sm sm:gap-space-md sm:p-space-md">
                 @if (i.imagen) {
-                  <img [ngSrc]="cld(i.imagen, 160)" width="72" height="72" [alt]="i.nombre" class="size-18 shrink-0 rounded-md bg-surface-2 object-contain p-1" />
+                  <img [ngSrc]="cld(i.imagen, 160)" width="72" height="72" [alt]="i.nombre" class="size-14 shrink-0 rounded-md bg-surface-2 object-contain p-1 sm:size-18" />
                 } @else {
-                  <span class="grid size-18 shrink-0 place-items-center rounded-md bg-highlight-soft text-highlight">
+                  <span class="grid size-14 shrink-0 place-items-center rounded-md bg-highlight-soft text-highlight sm:size-18">
                     <ui-icon name="satellite_alt" [size]="28" />
                   </span>
                 }
                 <div class="min-w-0 flex-1">
-                  <p class="truncate text-title-md text-fg">{{ i.nombre }}</p>
+                  <p class="line-clamp-2 text-title-md text-fg">{{ i.nombre }}</p>
                   @if (i.detalle) {
                     <p class="truncate text-body-sm text-fg-muted">{{ i.detalle }}</p>
                   }
