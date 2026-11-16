@@ -117,6 +117,11 @@ export class TiendaService {
     return this.http.get<Seguimiento>(`${this.api}/pedidos/${encodeURIComponent(codigo)}`);
   }
 
+  /** Pedidos hechos con la sesión actual (requiere JWT). */
+  misPedidos(): Observable<Seguimiento[]> {
+    return this.http.get<Seguimiento[]>(`${this.api}/cuenta/pedidos`);
+  }
+
   guardarKit(body: { linea: string; activo: string; items: { slug: string; cantidad: number }[]; email?: string }) {
     return this.http.post<{ codigo: string; total: number }>(`${this.api}/kits`, body);
   }

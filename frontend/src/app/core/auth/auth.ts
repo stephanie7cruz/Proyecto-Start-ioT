@@ -23,6 +23,23 @@ export class AuthService {
   readonly token = computed(() => this.sesion()?.token ?? null);
   readonly esAdmin = computed(() => this.sesion()?.rol === 'ADMIN' && !this.vencido(this.sesion()!.token));
   readonly nombre = computed(() => this.sesion()?.nombre ?? '');
+  /** Cualquier sesión vigente (cliente o admin). */
+  readonly activa = computed(() => !!this.sesion() && !this.vencido(this.sesion()!.token));
+  /** Correo de la sesión (subject del JWT). */
+  readonly correo = computed(() => {
+    const t = this.sesion()?.token;
+    try {
+      return t ? (JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub as string) : '';
+    } catch {
+      return '';
+    }
+  });
+
+  registrar(nombre: string, correo: string, contrasena: string, telefono: string) {
+    return this.http
+      .post<Sesion>(`${environment.apiUrl}/usuarios/crear`, { nombre, correo, contrasena, telefono })
+      .pipe(tap((s) => this.guardar({ ...s, nombre })));
+  }
 
   login(correo: string, contrasena: string) {
     return this.http.post<Sesion>(`${environment.apiUrl}/usuarios/login`, { correo, contrasena }).pipe(tap((s) => this.guardar(s)));

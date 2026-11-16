@@ -89,6 +89,15 @@ class StartIotApplicationTests {
                 .content("{\"nombre\":\"Ana\",\"correo\":\"ana@example.com\",\"contrasena\":\"una-clave-larga\"}"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
         mvc.perform(get("/api/admin/resumen").header("Authorization", "Bearer " + cliente)).andExpect(status().isForbidden());
+        // Mis pedidos: sin sesión 401; el pedido de invitado con el mismo correo NO aparece (no hay verificación de correo);
+        // el hecho con la sesión sí.
+        mvc.perform(get("/api/cuenta/pedidos")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/cuenta/pedidos").header("Authorization", "Bearer " + cliente))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(post("/api/pedidos").header("Authorization", "Bearer " + cliente)
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isCreated());
+        mvc.perform(get("/api/cuenta/pedidos").header("Authorization", "Bearer " + cliente))
+                .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].estado").value("PENDIENTE"));
         String admin = token(mvc.perform(post("/usuarios/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"correo\":\"admin@startiot.co\",\"contrasena\":\"clave-admin-de-prueba\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());

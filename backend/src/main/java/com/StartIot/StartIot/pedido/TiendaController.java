@@ -65,13 +65,19 @@ public class TiendaController {
     }
 
     @PostMapping("/pedidos")
-    public ResponseEntity<Dto.CheckoutOut> checkout(@Valid @RequestBody Dto.CheckoutIn in) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(pedidos.crear(in));
+    public ResponseEntity<Dto.CheckoutOut> checkout(@Valid @RequestBody Dto.CheckoutIn in, java.security.Principal usuario) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(pedidos.crear(in, usuario == null ? null : usuario.getName()));
     }
 
     @GetMapping("/pedidos/{codigo}")
     public Dto.SeguimientoOut seguimiento(@PathVariable String codigo) {
         return pedidos.seguimiento(codigo);
+    }
+
+    /** Mis pedidos: los hechos con la sesión de este correo (JWT). Requiere estar autenticado (regla general de SecurityConfig). */
+    @GetMapping("/cuenta/pedidos")
+    public java.util.List<Dto.SeguimientoOut> misPedidos(java.security.Principal usuario) {
+        return pedidos.delCliente(usuario.getName());
     }
 
     /** Guarda un kit del configurador para retomarlo o cotizarlo. */

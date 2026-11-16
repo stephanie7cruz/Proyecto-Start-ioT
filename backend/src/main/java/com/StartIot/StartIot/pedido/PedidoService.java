@@ -61,6 +61,11 @@ public class PedidoService {
 
     @Transactional
     public Dto.CheckoutOut crear(Dto.CheckoutIn in) {
+        return crear(in, null);
+    }
+
+    @Transactional
+    public Dto.CheckoutOut crear(Dto.CheckoutIn in, String cuentaCorreo) {
         Cliente c = new Cliente();
         c.setNombre(in.cliente().nombre().trim());
         c.setEmail(in.cliente().email().trim().toLowerCase());
@@ -82,6 +87,7 @@ public class PedidoService {
         p.setCliente(c);
         p.setDireccion(d);
         p.setOrigen(in.origen());
+        p.setCuentaCorreo(cuentaCorreo == null ? null : cuentaCorreo.trim().toLowerCase());
         BigDecimal subtotal = BigDecimal.ZERO;
         for (Dto.ItemIn i : in.items()) {
             Precios.Linea linea = precios.precio(i.slug());
@@ -115,8 +121,16 @@ public class PedidoService {
 
     @Transactional(readOnly = true)
     public Dto.SeguimientoOut seguimiento(String codigo) {
-        Pedido p = pedidos.findByCodigo(codigo.toUpperCase())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado"));
+        return seguimiento(pedidos.findByCodigo(codigo.toUpperCase())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado")));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Dto.SeguimientoOut> delCliente(String correo) {
+        return pedidos.findTop50ByCuentaCorreoOrderByCreadoEnDesc(correo.trim().toLowerCase()).stream().map(this::seguimiento).toList();
+    }
+
+    private Dto.SeguimientoOut seguimiento(Pedido p) {
         Envio e = envios.findByPedido(p).orElse(null);
         String pago = pagos.findFirstByPedidoOrderByIdDesc(p).map(Pago::getEstado).orElse(null);
         return new Dto.SeguimientoOut(p.getCodigo(), p.getEstado().name(), p.getCliente().getNombre().split(" ")[0],

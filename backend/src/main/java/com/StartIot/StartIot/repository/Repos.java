@@ -24,6 +24,8 @@ public final class Repos {
     public interface PedidoRepo extends JpaRepository<Pedido, Long> {
         Optional<Pedido> findByCodigo(String codigo);
         List<Pedido> findTop200ByOrderByCreadoEnDesc();
+        /** Pedidos hechos con la sesión de esa cuenta (no por el correo del cliente: no hay verificación de correo). */
+        List<Pedido> findTop50ByCuentaCorreoOrderByCreadoEnDesc(String cuentaCorreo);
         long countByEstado(EstadoPedido estado);
 
         @Query("select coalesce(sum(p.total), 0) from Pedido p where p.estado in ('PAGADO','DESPACHADO','ENTREGADO')")

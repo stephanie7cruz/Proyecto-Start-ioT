@@ -99,6 +99,8 @@ public final class Tienda {
         private BigDecimal envio = BigDecimal.ZERO;
         private BigDecimal total;
         private String origen;
+        /** Correo de la cuenta que hizo el pedido con sesión iniciada (null = invitado). Solo esos aparecen en Mis pedidos. */
+        private String cuentaCorreo;
         @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
         @OrderBy("id")
         private List<PedidoItem> items = new ArrayList<>();

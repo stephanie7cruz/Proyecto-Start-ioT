@@ -104,7 +104,7 @@ export const routes: Routes = [
       // Institucional
       { path: 'nosotros', loadComponent: () => eco().then((m) => m.Nosotros), data: { brand: 'startiot' } },
       { path: 'contacto', loadComponent: () => eco().then((m) => m.Contacto), data: { brand: 'startiot' } },
-      { path: 'cuenta', loadComponent: pendiente, data: { brand: 'startiot', title: 'Mi cuenta', icon: 'person' } },
+      { path: 'cuenta', loadComponent: () => import('./features/cuenta/cuenta').then((m) => m.Cuenta), data: { brand: 'startiot', title: 'Mi cuenta' } },
       { path: 'legal/terminos', loadComponent: legal, data: { brand: 'startiot', doc: 'terminos' } },
       { path: 'legal/privacidad', loadComponent: legal, data: { brand: 'startiot', doc: 'privacidad' } },
       { path: 'legal/devoluciones', loadComponent: legal, data: { brand: 'startiot', doc: 'devoluciones' } },
