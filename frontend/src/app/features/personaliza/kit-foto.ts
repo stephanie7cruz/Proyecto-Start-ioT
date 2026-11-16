@@ -1,5 +1,5 @@
 import { NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { CopPipe, UiIcon } from '../../shared/ui';
 import { Coord, Equipo, cld } from './configurador.data';
 
@@ -74,7 +74,11 @@ export interface TarjetaKit {
               <div class="pointer-events-none relative grid min-h-0 flex-1 place-items-center rounded-[6px] bg-surface-2 p-1">
                 <img [ngSrc]="cld(t.equipo.imagen, 240)" width="120" height="120" [alt]="t.equipo.nombre" class="max-h-full w-auto object-contain" />
               </div>
+              @if (interactivo() && t.gps && !algunaElegida()) {
+                <span class="pointer-events-none absolute -top-3 left-1/2 z-10 -translate-x-1/2 rounded-full bg-highlight px-2 py-0.5 text-label-sm font-bold whitespace-nowrap text-white shadow-elev-1">Empieza aquí</span>
+              }
               <p class="pointer-events-none relative mt-1 line-clamp-2 text-center text-[15px] leading-tight font-semibold">{{ t.equipo.nombre }}</p>
+              <p class="tnum pointer-events-none relative text-center text-label-md" [class]="t.seleccionado ? 'text-white/90' : 'text-fg-muted'">{{ t.equipo.precio | cop }}</p>
               @if (interactivo()) {
                 <div class="relative z-10 mt-1 flex justify-center gap-space-sm">
                   <button
@@ -151,4 +155,5 @@ export class SioKitFoto {
   readonly ficha = output<Equipo>();
 
   protected readonly cld = cld;
+  protected readonly algunaElegida = computed(() => this.tarjetas().some((t) => t.seleccionado));
 }

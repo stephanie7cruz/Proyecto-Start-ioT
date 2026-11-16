@@ -11,7 +11,6 @@ import {
   ActivoId,
   Equipo,
   PLANES,
-  PORTADA,
   PlanId,
   SUSCRIPCIONES,
   accesoriosDe,
@@ -52,12 +51,12 @@ export class Personaliza {
   private readonly router = inject(Router);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   protected readonly cart = inject(CartService);
+  private readonly tienda = inject(TiendaService);
 
   /** ?activo=moto (withComponentInputBinding). */
   readonly activo = input<string>();
 
   protected readonly activos = ACTIVOS;
-  protected readonly portada = PORTADA;
   protected readonly cld = cld;
   protected readonly nombreCategoria = nombreCategoria;
   protected readonly suscripciones = SUSCRIPCIONES;
@@ -65,10 +64,11 @@ export class Personaliza {
   protected readonly planes = PLANES;
   protected readonly pasos = ['Arma tu kit', 'Mis kits', 'Plan de rastreo', 'Resumen'];
 
-  private readonly catalogo = toSignal(inject(TiendaService).productos$, { initialValue: CATALOGO_LOCAL });
+  private readonly catalogo = toSignal(this.tienda.productos$, { initialValue: CATALOGO_LOCAL });
 
   protected readonly paso = signal(1);
-  protected readonly activoId = signal<ActivoId | null>(null);
+  /** Arranca en Carro: la portada sin acción no ayudaba a empezar. */
+  protected readonly activoId = signal<ActivoId | null>('carro');
   private readonly gpsIdx = signal<Record<string, number>>({});
   /** Selección en curso por activo (paso 1). */
   private readonly sel = signal<Record<string, string[]>>({});
@@ -275,6 +275,10 @@ export class Personaliza {
     const etiqueta = SUSCRIPCIONES.find((s) => s.meses === this.meses())?.label ?? '';
     const gpsPorActivo = new Map<ActivoId, number>();
     for (const k of this.kits()) {
+      // Registro del kit (tabla kit_configurado → CRM). Si falla, la compra sigue igual.
+      this.tienda
+        .guardarKit({ linea: 'startiot', activo: k.activo, items: k.equipos.map((e) => ({ slug: e.slug, cantidad: k.cantidad })) })
+        .subscribe({ error: () => {} });
       for (const e of k.equipos) {
         this.cart.add({ slug: e.slug, nombre: e.nombre, precio: e.precio, imagen: e.imagen, detalle: `Kit ${this.nombreActivo(k.activo)}` }, k.cantidad);
       }

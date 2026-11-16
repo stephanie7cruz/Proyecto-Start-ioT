@@ -5,7 +5,6 @@
   <!-- Encabezado + stepper de 4 pasos -->
   <div class="text-center">
     <h1 class="text-[32px] leading-tight font-bold text-fg">Personaliza tu kit</h1>
-    <p class="mt-space-xs text-body-lg text-fg-muted">Toca los componentes que mejor se adapten a ti</p>
   </div>
 
   <ol class="mx-auto grid w-full max-w-4xl grid-cols-4 gap-space-xs" aria-label="Pasos">
@@ -51,14 +50,16 @@
       }
     </div>
 
-    <p class="mx-auto max-w-3xl text-center text-[18px] text-fg-muted">
-      {{ c ? c.mensaje : 'Descubre cómo proteger lo que más te importa.' }}
-    </p>
+    @if (c && tarjetas().length) {
+      <ol class="mx-auto flex max-w-4xl flex-wrap justify-center gap-x-space-lg gap-y-space-xs text-body-md text-fg-muted" aria-label="Cómo armar tu kit">
+        <li class="flex items-center gap-space-xs"><span class="tnum grid size-6 place-items-center rounded-full bg-brand text-label-sm font-bold text-white">1</span>Elige qué proteges</li>
+        <li class="flex items-center gap-space-xs"><span class="tnum grid size-6 place-items-center rounded-full bg-brand text-label-sm font-bold text-white">2</span>Toca los equipos que quieres{{ esEspacio() ? '' : ' (el GPS va primero)' }}</li>
+        <li class="flex items-center gap-space-xs"><span class="tnum grid size-6 place-items-center rounded-full bg-brand text-label-sm font-bold text-white">3</span>Pulsa «Agregar kit»</li>
+      </ol>
+    }
 
     @if (!c) {
-      <button type="button" class="relative mx-auto block aspect-[700/292] w-full max-w-[1200px] cursor-pointer overflow-hidden rounded-[12px] shadow-[0_4px_8px_rgb(0_0_0/0.2)]" aria-label="Empezar con un carro" (click)="elegirActivo('carro')">
-        <img [src]="cld(portada, 1400)" fetchpriority="high" alt="Diseña tu kit GPS" class="absolute inset-0 size-full object-cover" />
-      </button>
+      <p class="text-center text-body-lg text-fg-muted">Elige arriba qué quieres proteger.</p>
     } @else if (tarjetas().length) {
       <div class="flex items-start gap-space-lg">
         <div class="min-w-0 flex-1">
@@ -300,13 +301,16 @@
     <div class="page-container grid gap-space-sm py-space-sm md:grid-cols-2 md:items-center">
       <div class="flex items-center justify-between gap-space-md md:justify-start">
         <div>
-          <p class="text-label-md text-fg-muted">Kit para {{ c.nombre }}</p>
+          <p class="text-label-md text-fg-muted">Kit para {{ c.nombre }}{{ seleccionados().length ? ' · ' + seleccionados().length + ' equipo' + (seleccionados().length > 1 ? 's' : '') : '' }}</p>
           <p class="tnum text-[32px] leading-none font-bold text-brand-text" aria-live="polite">{{ totalKitActual() | cop }}</p>
+          @if (!seleccionados().length) {
+            <p class="text-body-sm text-fg-muted max-md:hidden">Toca un equipo en la foto para empezar.</p>
+          }
         </div>
         @if (!esEspacio()) {
           <span class="flex flex-col items-center gap-0.5">
             <ui-toggle [(checked)]="rastreo" label="Rastreo en tiempo real" />
-            <span class="text-label-sm font-bold tracking-wide" [class]="rastreo() ? 'text-highlight' : 'text-fg-subtle'">TRACKING {{ rastreo() ? 'ON' : 'OFF' }}</span>
+            <span class="text-label-sm" [class]="rastreo() ? 'font-semibold text-highlight' : 'text-fg-subtle'">{{ rastreo() ? 'Con rastreo (plan mensual)' : 'Sin rastreo' }}</span>
           </span>
         }
       </div>
@@ -319,7 +323,7 @@
         <button uiButton variant="ghost" type="button" [disabled]="!seleccionados().length" (click)="quitarSeleccion()">Quitar</button>
         <button
           type="button"
-          class="flex h-14 cursor-pointer items-center gap-space-xs rounded-md bg-success px-space-lg text-title-md font-semibold text-white shadow-elev-2 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          class="flex h-14 cursor-pointer items-center gap-space-xs rounded-md bg-success px-space-lg text-title-md font-semibold text-white shadow-elev-2 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-fg-subtle disabled:shadow-none"
           [disabled]="!seleccionados().length"
           (click)="agregarKit()"
         >
