@@ -96,7 +96,7 @@ export interface UiProduct {
           <ui-icon name="add_shopping_cart" [size]="18" />Agregar
         </button>
         <button uiIconButton type="button" [attr.aria-label]="'Ver detalle de ' + p.nombre" (click)="info.emit(p)">
-          <ui-icon name="help" />
+          <ui-icon name="info" />
         </button>
       </div>
     </div>

@@ -62,9 +62,9 @@ export function aTarjeta(p: Producto): UiProduct {
 
       @if (lista().length) {
         <ul class="grid gap-space-md sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          @for (p of lista(); track p.slug; let i = $index) {
+          @for (p of lista(); track p.slug) {
             <li [style.view-transition-name]="'p-' + p.slug">
-              <ui-product-card [product]="tarjeta(p)" [priority]="i < 4" (add)="agregar(p)" (info)="router.navigate(['/producto', p.slug])" />
+              <ui-product-card [product]="tarjeta(p)" [priority]="prioritarios.has(p.slug)" (add)="agregar(p)" (info)="router.navigate(['/producto', p.slug])" />
             </li>
           }
         </ul>
@@ -99,6 +99,8 @@ export class Tienda {
     { value: '', label: 'Todo' },
     ...CATEGORIAS.filter((c) => this.productos().some((p) => p.categoria === c.value)).map((c) => ({ value: c.value.toLowerCase(), label: c.label })),
   ]);
+  /** Fijo por slug: si dependiera del índice cambiaría al llegar la API y NgOptimizedImage lanza NG02953 (corta el render). */
+  protected readonly prioritarios = new Set(CATALOGO_LOCAL.slice(0, 4).map((p) => p.slug));
   protected readonly activos = ACTIVOS;
   protected readonly q = signal('');
   protected readonly activo = signal('');

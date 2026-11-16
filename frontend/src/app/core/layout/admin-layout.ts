@@ -121,7 +121,7 @@ export class AdminSidebar {
         <ui-icon name="notifications" class="text-brand-text" />
         <ui-count [value]="0" />
       </button>
-      <ui-status-pill class="hidden lg:inline-flex" boxed tone="highlight" icon="verified_user">
+      <ui-status-pill class="max-lg:hidden" boxed tone="highlight" icon="verified_user">
         <span class="text-fg">Rol: Administrador</span>
       </ui-status-pill>
       <ui-avatar />

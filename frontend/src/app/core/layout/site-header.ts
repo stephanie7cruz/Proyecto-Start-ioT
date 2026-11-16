@@ -16,7 +16,6 @@ import {
   UiIcon,
   UiIconButton,
   UiInput,
-  UiLogo,
 } from '../../shared/ui';
 
 /**
@@ -39,7 +38,6 @@ import {
     UiIcon,
     UiIconButton,
     UiInput,
-    UiLogo,
   ],
   template: `
     @let cfg = portal;
@@ -57,8 +55,8 @@ import {
           <ui-icon name="menu" />
         </button>
 
-        <a [routerLink]="cfg.inicio" class="shrink-0 rounded-md" [attr.aria-label]="cfg.nombre + ', inicio'">
-          <ui-logo [showTagline]="false" />
+        <a routerLink="/" class="shrink-0 rounded-md" aria-label="Start IoT, inicio">
+          <img [src]="logo" alt="" width="100" height="48" class="h-10 w-auto dark:brightness-0 dark:invert" />
         </a>
 
         <app-ecosystem-menu class="hidden lg:block" />
@@ -89,7 +87,7 @@ import {
             uiIconButton
             variant="ghost"
             type="button"
-            class="hidden sm:inline-flex"
+            class="max-sm:hidden"
             aria-label="Buscar (Ctrl K)"
             (click)="menu.set(true)"
           >
@@ -104,7 +102,7 @@ import {
               <ui-count [value]="count()" />
             </a>
           }
-          <a uiButton class="hidden sm:inline-flex" [routerLink]="cfg.cta.link" [fragment]="cfg.cta.fragment">
+          <a uiButton class="max-sm:hidden" [routerLink]="cfg.cta.link" [fragment]="cfg.cta.fragment">
             <ui-icon [name]="cfg.cta.icon!" [size]="18" />{{ cfg.cta.label }}
           </a>
           <a routerLink="/cuenta" aria-label="Mi cuenta" class="rounded-full p-1 transition-colors hover:bg-surface-2">
@@ -115,7 +113,7 @@ import {
     </header>
 
     <ui-drawer [(open)]="menu" title="Menú principal" side="left">
-      <a drawer-header [routerLink]="cfg.inicio" (click)="menu.set(false)"><ui-logo compact /></a>
+      <a drawer-header routerLink="/" aria-label="Start IoT, inicio" (click)="menu.set(false)"><img [src]="logo" alt="" width="100" height="48" class="h-9 w-auto dark:brightness-0 dark:invert" /></a>
 
       @if (cfg.buscador) {
         <form role="search" class="mb-space-lg" (submit)="buscar($event, qm.value)">
@@ -189,6 +187,8 @@ export class SiteHeader {
   /** El nav es el mismo en todo el portal: no cambia con la línea de negocio. */
   protected readonly portal = BRANDS.startiot;
   protected readonly ecosistema = ECOSISTEMA;
+  /** Logo real (estrella cian→violeta), el mismo del footer; no cambia con la ruta. */
+  protected readonly logo = 'https://res.cloudinary.com/dzlnnpdeu/image/upload/h_100,f_auto,q_auto/v1740524934/logoListo_k2hmwr.png';
   protected readonly count = computed(() =>
     this.brand.config().bolsa?.fuente === 'propuesta' ? this.proposal.itemCount() : this.cart.count(),
   );

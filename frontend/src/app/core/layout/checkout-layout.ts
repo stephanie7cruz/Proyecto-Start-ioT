@@ -17,7 +17,7 @@ export class CheckoutProgress {
   template: `
     <div class="page-container flex h-16 items-center gap-space-lg">
       <a routerLink="/" class="shrink-0 rounded-md" aria-label="Start IoT, inicio"><ui-logo [showTagline]="false" /></a>
-      <ui-status-pill class="hidden xl:inline-flex" tone="success" icon="lock">Checkout seguro</ui-status-pill>
+      <ui-status-pill class="max-xl:hidden" tone="success" icon="lock">Checkout seguro</ui-status-pill>
 
       <ol class="mx-auto hidden items-center gap-space-sm md:flex" aria-label="Pasos de la compra">
         @for (nombre of progress.pasos; track nombre; let i = $index, last = $last) {

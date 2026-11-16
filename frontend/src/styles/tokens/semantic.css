@@ -15,7 +15,8 @@
 
   --sys-text-primary: var(--p-slate-900);
   --sys-text-muted: var(--p-slate-600);
-  --sys-text-subtle: var(--p-slate-500);
+  /* 500 puro da 4.2:1 sobre surface-2; mezclado con 600 pasa AA (≈5.5:1). */
+  --sys-text-subtle: color-mix(in srgb, var(--p-slate-500), var(--p-slate-600));
   --sys-text-inverse: var(--p-white);
 
   --sys-border-subtle: color-mix(in srgb, var(--p-black) 8%, transparent);
