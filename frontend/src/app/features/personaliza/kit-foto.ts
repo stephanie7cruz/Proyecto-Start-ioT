@@ -91,7 +91,7 @@ export interface TarjetaKit {
                 <span class="pointer-events-none absolute -top-3 left-1/2 z-10 -translate-x-1/2 rounded-full bg-highlight px-2 py-0.5 text-label-sm font-bold whitespace-nowrap text-white shadow-elev-1">Empieza aquí</span>
               }
               <p class="pointer-events-none relative mt-1 line-clamp-2 text-center text-[15px] leading-tight font-semibold">{{ t.equipo.nombre }}</p>
-              <p class="tnum pointer-events-none relative text-center text-label-md" [class]="t.seleccionado ? 'text-white/90' : 'text-fg-muted'">{{ t.equipo.precio | cop }}</p>
+              <p class="tnum pointer-events-none relative text-center text-label-md" [class]="t.seleccionado ? 'text-white' : 'text-fg-muted'">{{ t.equipo.precio | cop }}</p>
               @if (interactivo()) {
                 <div class="relative z-10 mt-1 flex justify-center gap-space-sm">
                   <button

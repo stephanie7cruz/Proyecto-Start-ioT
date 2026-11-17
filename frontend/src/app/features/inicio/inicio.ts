@@ -119,7 +119,7 @@ import { SioKitFoto, TarjetaKit } from '../personaliza/kit-foto';
       <div class="flex flex-col items-start justify-between gap-space-lg rounded-lg bg-action p-space-xl md:flex-row md:items-center">
         <div>
           <h2 class="text-headline-xl-mobile md:text-headline-xl">Tu kit empieza con un toque.</h2>
-          <p class="mt-space-xs text-body-lg opacity-85">Elige qué proteger y mira cómo queda.</p>
+          <p class="mt-space-xs text-body-lg">Elige qué proteger y mira cómo queda.</p>
         </div>
         <a routerLink="/personaliza" class="inline-flex h-12 items-center gap-space-sm rounded-md bg-surface px-space-lg text-title-md font-semibold text-brand-text transition-opacity hover:opacity-90">
           <ui-icon name="tune" />Arma tu kit
