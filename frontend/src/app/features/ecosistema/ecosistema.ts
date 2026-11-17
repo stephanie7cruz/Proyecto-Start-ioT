@@ -38,7 +38,7 @@ import { SioDepthPhoto, UiButton, UiCard, UiCtaBand, UiFeatureCard, UiField, UiI
           </ui-field>
         }
         <label class="flex items-start gap-space-sm text-body-sm text-fg-muted">
-          <input type="checkbox" formControlName="acepta" class="mt-0.5 size-5" />
+          <input type="checkbox" formControlName="acepta" class="mt-0.5 size-5 shrink-0" />
           <span>Autorizo el tratamiento de mis datos según la <a href="/legal/privacidad" class="underline">política de privacidad</a>.</span>
         </label>
         @if (error()) {
@@ -136,7 +136,7 @@ export class LeadForm {
           <input uiInput [id]="linea() + '-t'" type="tel" formControlName="telefono" autocomplete="tel" />
         </ui-field>
         <label class="flex items-start gap-space-sm text-body-sm text-fg-muted">
-          <input type="checkbox" formControlName="aceptaDatos" class="mt-0.5 size-5" />
+          <input type="checkbox" formControlName="aceptaDatos" class="mt-0.5 size-5 shrink-0" />
           <span>Autorizo el tratamiento de mis datos según la <a href="/legal/privacidad" class="underline">política de privacidad</a>.</span>
         </label>
         @if (error()) {

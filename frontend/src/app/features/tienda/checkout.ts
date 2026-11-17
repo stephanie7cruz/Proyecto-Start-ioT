@@ -38,8 +38,8 @@ export const DEPARTAMENTOS = [
         <h1 class="sr-only">Pago seguro</h1>
         <form [formGroup]="form" (ngSubmit)="pagar()" class="grid items-start gap-space-lg lg:grid-cols-12" novalidate>
           <div class="flex min-w-0 flex-col gap-space-lg lg:col-span-7">
-            <fieldset formGroupName="cliente" class="flex flex-col gap-space-md rounded-lg border border-line bg-surface p-space-lg">
-              <legend class="px-space-xs text-headline-md text-fg">1. Tus datos</legend>
+            <div formGroupName="cliente" role="group" aria-labelledby="g-datos" class="flex flex-col gap-space-md rounded-lg border border-line bg-surface p-space-lg">
+              <h2 id="g-datos" class="text-headline-md text-fg">1. Tus datos</h2>
               <ui-field for="nombre" label="Nombre completo" required [error]="err('cliente.nombre')">
                 <input uiInput id="nombre" formControlName="nombre" autocomplete="name" />
               </ui-field>
@@ -54,10 +54,10 @@ export const DEPARTAMENTOS = [
               <ui-field for="documento" label="Cédula o NIT" hint="Para la factura electrónica.">
                 <input uiInput id="documento" formControlName="documento" />
               </ui-field>
-            </fieldset>
+            </div>
 
-            <fieldset formGroupName="direccion" class="flex flex-col gap-space-md rounded-lg border border-line bg-surface p-space-lg">
-              <legend class="px-space-xs text-headline-md text-fg">2. Entrega</legend>
+            <div formGroupName="direccion" role="group" aria-labelledby="g-entrega" class="flex flex-col gap-space-md rounded-lg border border-line bg-surface p-space-lg">
+              <h2 id="g-entrega" class="text-headline-md text-fg">2. Entrega</h2>
               <div class="grid gap-space-md sm:grid-cols-2">
                 <ui-field for="departamento" label="Departamento" required [error]="err('direccion.departamento')">
                   <select uiInput id="departamento" formControlName="departamento" autocomplete="address-level1">
@@ -80,7 +80,7 @@ export const DEPARTAMENTOS = [
               <ui-field for="notas" label="Notas para la entrega o la instalación">
                 <textarea uiInput multiline id="notas" formControlName="notas"></textarea>
               </ui-field>
-            </fieldset>
+            </div>
           </div>
 
           <ui-card padding="md" class="flex flex-col gap-space-md lg:sticky lg:top-20 lg:col-span-5">
@@ -100,7 +100,7 @@ export const DEPARTAMENTOS = [
             <p class="text-body-sm text-fg-subtle">El valor final se confirma en el servidor. Envío incluido.</p>
 
             <label class="flex items-start gap-space-sm text-body-sm text-fg-muted">
-              <input type="checkbox" formControlName="aceptaTerminos" aria-label="Acepto términos, devoluciones y tratamiento de datos" class="mt-0.5 size-5 accent-[var(--color-brand)]" />
+              <input type="checkbox" formControlName="aceptaTerminos" aria-label="Acepto términos, devoluciones y tratamiento de datos" class="shrink-0 mt-0.5 size-5 accent-[var(--color-brand)]" />
               <span>Acepto los <a routerLink="/legal/terminos" target="_blank" class="text-brand-text underline">términos</a>, la
                 <a routerLink="/legal/devoluciones" target="_blank" class="text-brand-text underline">política de devoluciones</a> y el
                 <a routerLink="/legal/privacidad" target="_blank" class="text-brand-text underline">tratamiento de mis datos</a> (Ley 1581 de 2012).</span>

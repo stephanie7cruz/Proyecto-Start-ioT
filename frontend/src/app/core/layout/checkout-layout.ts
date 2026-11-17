@@ -6,7 +6,7 @@ import { UiButton, UiIcon, UiStatusPill } from '../../shared/ui';
 @Injectable({ providedIn: 'root' })
 export class CheckoutProgress {
   readonly paso = signal(1);
-  readonly pasos = ['Identificación', 'Entrega y dispositivo', 'Pago seguro'] as const;
+  readonly pasos = ['Tus datos', 'Entrega', 'Pago seguro'] as const;
 }
 
 /** Header reducido del checkout (referencia › page_06): seguridad, logo, pasos y soporte. Sin nav para no distraer. */

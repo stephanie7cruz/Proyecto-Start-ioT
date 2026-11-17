@@ -70,9 +70,9 @@ export interface UiProduct {
           </span>
         }
       </div>
-      <h3 class="text-title-md text-fg">
+      <h2 class="text-title-md text-fg">
         <a [routerLink]="['/producto', p.slug]" class="after:absolute after:inset-0 hover:text-brand-text">{{ p.nombre }}</a>
-      </h3>
+      </h2>
       @if (p.spec) {
         <p class="inline-flex items-center gap-1 text-body-sm text-fg-muted">
           <ui-icon [name]="p.specIcon ?? 'memory'" [size]="16" />{{ p.spec }}

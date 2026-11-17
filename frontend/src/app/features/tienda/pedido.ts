@@ -22,11 +22,11 @@ const PASOS = [
       <ui-breadcrumb [items]="[{ label: 'Inicio', link: '/' }, { label: 'Seguimiento de pedido' }]" />
       @if (!codigo()) {
         <h1 class="text-headline-xl-mobile text-fg md:text-headline-xl">Sigue tu pedido</h1>
-        <form class="flex flex-col gap-space-sm sm:flex-row sm:items-end" (submit)="$event.preventDefault(); buscar(cod.value)">
+        <form class="flex flex-col gap-space-sm sm:flex-row sm:items-start" (submit)="$event.preventDefault(); buscar(cod.value)">
           <ui-field for="cod" label="Código del pedido" hint="Lo encuentras en el correo de confirmación (SIO-XXXXXXXX)." class="flex-1">
             <input uiInput #cod id="cod" required pattern="[Ss][Ii][Oo]-[A-Za-z0-9]{8}" placeholder="SIO-XXXXXXXX" />
           </ui-field>
-          <button uiButton type="submit"><ui-icon name="search" [size]="18" />Buscar</button>
+          <button uiButton type="submit" class="sm:mt-6"><ui-icon name="search" [size]="18" />Buscar</button>
         </form>
       } @else if (error()) {
         <ui-card padding="lg" class="flex flex-col items-start gap-space-sm">
