@@ -238,3 +238,10 @@
 @utility bg-brand-gradient {
   background-image: var(--gradient-brand, linear-gradient(var(--brand-primary), var(--brand-primary)));
 }
+
+/* Degradado de acción: mismos tonos de la línea, más profundos para texto blanco AA (≥ 5:1). Botones y selección. */
+@utility bg-action {
+  background-image: var(--gradient-action, linear-gradient(var(--brand-primary), var(--brand-primary)));
+  background-color: var(--brand-primary);
+  color: var(--p-white); /* todos los degradados de acción son profundos: blanco en claro y oscuro */
+}

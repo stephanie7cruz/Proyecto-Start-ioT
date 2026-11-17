@@ -14,8 +14,7 @@ import { PLANES, cld } from '../personaliza/configurador.data';
   template: `
     <div class="page-container flex flex-col gap-space-lg py-space-xl lg:py-space-2xl">
       <div>
-        <p class="eyebrow text-brand-text">Carrito</p>
-        <h1 class="mt-space-xs text-headline-xl-mobile text-fg md:text-headline-xl">Tu pedido</h1>
+        <h1 class="text-headline-xl-mobile text-fg md:text-headline-xl">Tu pedido</h1>
       </div>
 
       @if (!cart.list().length) {

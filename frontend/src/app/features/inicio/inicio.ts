@@ -116,7 +116,7 @@ import { SioKitFoto, TarjetaKit } from '../personaliza/kit-foto';
 
     <!-- Cierre -->
     <section class="page-container py-space-2xl">
-      <div class="flex flex-col items-start justify-between gap-space-lg rounded-lg bg-brand p-space-xl text-on-brand md:flex-row md:items-center">
+      <div class="flex flex-col items-start justify-between gap-space-lg rounded-lg bg-action p-space-xl md:flex-row md:items-center">
         <div>
           <h2 class="text-headline-xl-mobile md:text-headline-xl">Tu kit empieza con un toque.</h2>
           <p class="mt-space-xs text-body-lg opacity-85">Elige qué proteger y mira cómo queda.</p>

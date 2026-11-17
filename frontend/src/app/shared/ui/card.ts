@@ -53,14 +53,6 @@ export class UiCard {
   imports: [UiIcon],
   template: `
     <div class="flex max-w-3xl flex-col gap-space-xs" [class.items-center]="center()" [class.mx-auto]="center()">
-      @if (eyebrow()) {
-        <p class="eyebrow inline-flex items-center gap-space-xs text-brand-text">
-          @if (eyebrowIcon()) {
-            <ui-icon [name]="eyebrowIcon()" [size]="16" />
-          }
-          {{ eyebrow() }}
-        </p>
-      }
       @if (level() === 1) {
         <h1 class="text-headline-xl-mobile text-fg md:text-headline-xl">{{ title() }}</h1>
       } @else {
@@ -108,7 +100,7 @@ export class UiSectionHeader {
       <a
         [routerLink]="link()"
         [fragment]="fragment() || undefined"
-        class="mt-space-lg inline-flex items-center gap-space-xs text-title-md text-highlight transition-colors hover:text-brand-text"
+        class="mt-space-lg inline-flex items-center gap-space-xs text-title-md text-brand-text transition-colors hover:text-highlight"
       >
         {{ linkLabel() }}
         <ui-icon name="arrow_forward" [size]="18" />

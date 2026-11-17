@@ -221,7 +221,6 @@ export class Soluciones {
     <section class="border-b border-line bg-surface">
       <div class="page-container grid items-center gap-space-xl py-space-2xl lg:grid-cols-2 lg:py-24">
         <div class="flex flex-col gap-space-lg">
-          <p class="eyebrow text-brand-text">AgentWallet</p>
           <h1 class="text-headline-xl-mobile text-fg sm:text-display">Maximiza.</h1>
           <p class="max-w-xl text-body-lg text-fg-muted">El sistema de control financiero que te ayuda a hacer crecer tu patrimonio.</p>
           <div class="flex flex-wrap gap-space-sm">
@@ -302,7 +301,6 @@ export class AgentWallet {
     <section class="border-b border-line bg-surface">
       <div class="page-container grid items-center gap-space-xl py-space-2xl lg:grid-cols-2 lg:py-24">
         <div class="flex flex-col gap-space-lg">
-          <p class="eyebrow text-highlight">DriveFlow · beta privada</p>
           <h1 class="text-headline-xl-mobile font-light text-fg sm:text-display">Tu moto, conectada.</h1>
           <p class="max-w-xl text-body-lg text-fg-muted">Telemetría, rutas y seguridad para conductores y flotas de motos, con un dispositivo que se instala en minutos.</p>
         </div>

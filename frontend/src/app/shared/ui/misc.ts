@@ -164,11 +164,6 @@ export class UiEmptyState {
   imports: [UiIcon],
   template: `
     <div class="relative flex flex-col gap-space-sm">
-      @if (eyebrow()) {
-        <p class="eyebrow inline-flex items-center gap-space-xs text-highlight">
-          <ui-icon [name]="eyebrowIcon()" [size]="16" />{{ eyebrow() }}
-        </p>
-      }
       <h2 class="text-headline-xl-mobile text-fg md:text-headline-xl">{{ title() }}</h2>
       @if (text()) {
         <p class="max-w-2xl text-body-lg text-fg-muted">{{ text() }}</p>

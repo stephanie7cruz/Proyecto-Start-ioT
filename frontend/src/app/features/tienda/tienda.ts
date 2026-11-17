@@ -36,7 +36,6 @@ const nombreActivo = (id: string) => ACTIVOS.find((a) => a.id === id)?.nombre ??
       <ui-breadcrumb [items]="[{ label: 'Inicio', link: '/' }, { label: 'Tienda' }]" />
       <div class="flex flex-col justify-between gap-space-md lg:flex-row lg:items-end">
         <div>
-          <p class="eyebrow text-brand-text">Tienda Start IoT</p>
           <h1 class="mt-space-xs text-headline-xl-mobile text-fg md:text-headline-xl">Hardware homologado</h1>
           <p class="mt-space-xs max-w-2xl text-body-lg text-fg-muted">
             Rastreo GPS, cámaras, control de acceso y alarmas probados en Colombia. Envío a todo el país.

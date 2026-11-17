@@ -42,7 +42,7 @@
           role="radio"
           [attr.aria-checked]="actual"
           class="flex h-12 shrink-0 cursor-pointer snap-start items-center gap-space-xs rounded-md border px-space-md text-label-md font-semibold transition-colors"
-          [class]="actual ? 'border-transparent bg-brand-gradient text-white shadow-elev-2' : 'border-line-strong bg-surface text-fg hover:border-brand'"
+          [class]="actual ? 'border-transparent bg-action text-white shadow-elev-2' : 'border-line-strong bg-surface text-fg hover:border-brand'"
           (click)="elegirActivo(a.id)"
         >
           <ui-icon [name]="a.icono" [size]="20" [filled]="actual" />{{ a.nombre }}
@@ -89,10 +89,9 @@
         }
       </div>
     } @else {
-      <div class="grid gap-space-lg rounded-[12px] bg-brand-gradient p-space-xl text-white shadow-elev-2 lg:grid-cols-2 lg:items-center">
+      <div class="grid gap-space-lg rounded-[12px] bg-action p-space-xl text-white shadow-elev-2 lg:grid-cols-2 lg:items-center">
         <div>
-          <p class="eyebrow text-white/80">{{ c.nombre }}</p>
-          <h2 class="mt-space-xs text-headline-lg">Te armamos el sistema a tu medida</h2>
+          <h2 class="text-headline-lg">Te armamos el sistema de tu {{ c.nombre.toLowerCase() }} a tu medida</h2>
           <p class="mt-space-sm text-body-lg opacity-90">
             Electroimanes, lectores, cámaras exteriores e interiores y alarmas. Cuéntanos qué necesitas y te enviamos la cotización con
             instalación en menos de un día hábil.
@@ -116,7 +115,7 @@
     @if (activosConKit().length) {
       <ul class="flex flex-wrap justify-center gap-space-xs" aria-label="Activos con kit">
         @for (a of activosConKit(); track a.id) {
-          <li class="inline-flex h-9 items-center gap-1 rounded-full bg-brand-gradient px-space-sm text-label-md text-white">
+          <li class="inline-flex h-9 items-center gap-1 rounded-full bg-action px-space-sm text-label-md text-white">
             <ui-icon [name]="a.icono" [size]="16" />{{ a.nombre }}
           </li>
         }
@@ -127,7 +126,7 @@
         @for (k of kits(); track k.id) {
           <li class="flex flex-col gap-space-sm rounded-lg border border-line bg-surface p-space-md shadow-elev-1">
             <div class="flex items-center gap-space-sm">
-              <span class="grid size-11 place-items-center rounded-md bg-brand-gradient text-white"><ui-icon [name]="iconoActivo(k.activo)" /></span>
+              <span class="grid size-11 place-items-center rounded-md bg-action text-white"><ui-icon [name]="iconoActivo(k.activo)" /></span>
               <div class="min-w-0 flex-1">
                 <p class="text-title-md text-fg">{{ k.cantidad }} kit{{ k.cantidad > 1 ? 's' : '' }} para {{ nombreActivo(k.activo) }}</p>
                 <p class="text-body-sm text-fg-muted">{{ k.rastreo ? 'Con rastreo en tiempo real' : 'Sin rastreo' }}</p>
@@ -181,7 +180,7 @@
             (click)="elegirPlan(id)"
           >
             @if (recomendado() === id) {
-              <span class="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand-gradient px-space-sm py-0.5 text-label-sm font-bold text-white">Recomendado</span>
+              <span class="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-action px-space-sm py-0.5 text-label-sm font-bold text-white">Recomendado</span>
             }
             <span class="text-title-lg text-fg">Plan {{ pl.nombre }}</span>
             <span class="text-body-sm text-fg-muted">{{ pl.para }}</span>
@@ -238,7 +237,7 @@
       <div class="flex flex-col gap-space-sm lg:col-span-7">
         @for (k of kitsResumen(); track k.id) {
           <div class="flex items-center gap-space-sm rounded-lg border border-line bg-surface p-space-md">
-            <span class="grid size-10 place-items-center rounded-md bg-brand-gradient text-white"><ui-icon [name]="iconoActivo(k.activo)" [size]="20" /></span>
+            <span class="grid size-10 place-items-center rounded-md bg-action text-white"><ui-icon [name]="iconoActivo(k.activo)" [size]="20" /></span>
             <span class="min-w-0 flex-1">
               <span class="block text-title-md text-fg">{{ k.cantidad }} kit{{ k.cantidad > 1 ? 's' : '' }} para {{ nombreActivo(k.activo) }}</span>
               <span class="block truncate text-body-sm text-fg-muted">{{ k.equipos.map(nombreEquipo).join(' · ') }}</span>
@@ -280,7 +279,7 @@
         } @else {
           <button
             type="button"
-            class="mt-space-md flex h-14 w-full cursor-pointer items-center justify-center gap-space-xs rounded-md bg-brand-gradient text-title-md font-semibold text-white shadow-elev-2 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            class="mt-space-md flex h-14 w-full cursor-pointer items-center justify-center gap-space-xs rounded-md bg-action text-title-md font-semibold text-white shadow-elev-2 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             [disabled]="!kits().length"
             (click)="agregarAlCarrito()"
           >
@@ -330,7 +329,7 @@
         <button uiButton variant="ghost" type="button" [disabled]="!seleccionados().length" (click)="quitarSeleccion()">Quitar</button>
         <button
           type="button"
-          class="flex h-14 cursor-pointer items-center gap-space-xs rounded-md bg-success px-space-lg text-title-md font-semibold text-white shadow-elev-2 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-fg-subtle disabled:shadow-none"
+          class="flex h-14 cursor-pointer items-center gap-space-xs rounded-md bg-action px-space-lg text-title-md font-semibold text-white shadow-elev-2 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-none disabled:bg-surface-2 disabled:text-fg-subtle disabled:shadow-none"
           [disabled]="!seleccionados().length"
           (click)="agregarKit()"
         >
@@ -367,7 +366,7 @@
   <button
     type="button"
     class="mt-space-md flex h-12 w-full cursor-pointer items-center justify-center gap-space-xs rounded-md text-title-md font-semibold"
-    [class]="estaElegido(e) ? 'border border-line text-fg' : 'bg-brand-gradient text-white'"
+    [class]="estaElegido(e) ? 'border border-line text-fg' : 'bg-action text-white'"
     (click)="elegir(e)"
   >
     <ui-icon [name]="estaElegido(e) ? 'remove' : 'add'" />{{ estaElegido(e) ? 'Quitar del kit' : 'Agregar al kit' }}

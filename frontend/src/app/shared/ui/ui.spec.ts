@@ -45,7 +45,7 @@ describe('UI kit', () => {
 
   it('uiButton maps variant, size and block to token classes', () => {
     const primary = el.querySelector('#primary')!;
-    expect(primary.classList).toContain('bg-brand');
+    expect(primary.classList).toContain('bg-action'); // degradado de acción de la línea
     expect(primary.classList).toContain('h-11');
     const outline = el.querySelector('#outline')!;
     expect(outline.classList).toContain('border-line-strong');

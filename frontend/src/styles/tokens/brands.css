@@ -34,6 +34,8 @@
   --brand-secondary: #0b1026;
   --brand-highlight: #6b3fa0;
   --gradient-brand: linear-gradient(135deg, #1fc4cf 0%, #3a8fc0 45%, #6b3fa0 100%);
+  /* Acción: el mismo degradado del logo, profundo para texto blanco (5.1:1 en el tramo más claro). */
+  --gradient-action: linear-gradient(135deg, #0a7a86 0%, #2a6a9c 45%, #5b3592 100%);
   --sys-text-primary: #111827;
   --sys-text-muted: #5b6475;
   --brand-font: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', Arial, sans-serif;
@@ -42,7 +44,7 @@
 .dark[data-brand='startiot'],
 .dark [data-brand='startiot'] {
   --sys-bg-canvas: #0b1026;
-  --brand-primary: #3a8fc0;
+  --brand-primary: #2b78a8; /* 4.8:1 con blanco (antes #3a8fc0, 3.6:1) */
   --brand-text: #7fd8e0;
   --brand-highlight: #b79be0;
   --sys-text-primary: #f1f5f9;
@@ -53,6 +55,7 @@
 /* ── Start AI · automatizaciones ───────────────────────────────────── */
 [data-brand='start-ai'] {
   --gradient-brand: linear-gradient(135deg, #2563eb, #0ea5e9);
+  --gradient-action: linear-gradient(135deg, #1d4ed8, #0369a1);
   --sys-bg-canvas: var(--p-sai-canvas-light);
   --brand-primary: var(--p-sai-cobalt-600);
   --brand-on-primary: var(--p-white);
@@ -70,6 +73,7 @@
 /* ── AgentWallet · fintech ─────────────────────────────────────────── */
 [data-brand='agentwallet'] {
   --gradient-brand: linear-gradient(135deg, #023047, #219ebc);
+  --gradient-action: linear-gradient(135deg, #023047, #1a6f87);
   --brand-font: 'Roboto', 'Segoe UI', Arial, sans-serif;
   --sys-bg-canvas: var(--p-aw-canvas-light);
   --brand-primary: var(--p-aw-sky-700);
@@ -91,6 +95,7 @@
 /* ── DriveFlow · telemetría ────────────────────────────────────────── */
 [data-brand='driveflow'] {
   --gradient-brand: linear-gradient(135deg, #2563eb, #10b981);
+  --gradient-action: linear-gradient(135deg, #1d4ed8, #047857);
   --brand-font: 'Roboto', 'Segoe UI', Arial, sans-serif;
   --sys-bg-canvas: var(--p-df-canvas-light);
   --brand-primary: var(--p-df-blue-700);

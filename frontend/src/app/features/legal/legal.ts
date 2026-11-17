@@ -106,7 +106,7 @@ const DOCS: Record<string, Doc> = {
     <article class="page-container flex max-w-3xl flex-col gap-space-lg py-space-xl lg:py-space-2xl">
       <ui-breadcrumb [items]="[{ label: 'Inicio', link: '/' }, { label: d().titulo }]" />
       <header>
-        <p class="eyebrow text-brand-text">Legal</p>
+        
         <h1 class="mt-space-xs text-headline-xl-mobile text-fg md:text-headline-xl">{{ d().titulo }}</h1>
         <p class="mt-space-sm text-body-lg text-fg-muted">{{ d().intro }}</p>
       </header>

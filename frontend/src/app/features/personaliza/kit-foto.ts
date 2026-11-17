@@ -33,7 +33,7 @@ export interface TarjetaKit {
               <button
                 type="button"
                 class="absolute z-10 grid size-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-label-md font-bold shadow-elev-2 lg:hidden"
-                [class]="t.seleccionado ? 'bg-brand-gradient text-white' : 'border-2 border-brand bg-white text-brand-text'"
+                [class]="t.seleccionado ? 'bg-action text-white' : 'border-2 border-brand bg-white text-brand-text'"
                 [style.top.%]="(t.coord?.top ?? 0) + 20"
                 [style.left.%]="(t.coord?.left ?? 0) + 7"
                 [attr.aria-label]="i + 1 + '. Ver ficha de ' + t.equipo.nombre"
@@ -58,7 +58,7 @@ export interface TarjetaKit {
             <div
               class="pieza relative flex aspect-[168/208] w-full flex-col rounded-[8px] p-2 shadow-elev-1 transition-transform duration-300"
               [class.hover:scale-105]="interactivo()"
-              [class]="t.seleccionado ? 'elegida bg-brand-gradient text-white shadow-elev-3' : 'border border-line bg-white text-fg'"
+              [class]="t.seleccionado ? 'elegida bg-action text-white shadow-elev-3' : 'border border-line bg-white text-fg'"
             >
               @if (interactivo()) {
                 <button
@@ -125,7 +125,7 @@ export interface TarjetaKit {
               <button
                 type="button"
                 class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border-2"
-                [class]="t.seleccionado ? 'border-transparent bg-brand-gradient text-white' : 'border-line-strong text-fg-subtle'"
+                [class]="t.seleccionado ? 'border-transparent bg-action text-white' : 'border-line-strong text-fg-subtle'"
                 [attr.aria-pressed]="t.seleccionado"
                 [attr.aria-label]="(t.seleccionado ? 'Quitar ' : 'Elegir ') + t.equipo.nombre + ' (lista)'"
                 (click)="elegir.emit(t.equipo)"
