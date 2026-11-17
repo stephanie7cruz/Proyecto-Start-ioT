@@ -33,13 +33,11 @@ const nombreActivo = (id: string) => ACTIVOS.find((a) => a.id === id)?.nombre ??
   imports: [RouterLink, UiBreadcrumb, UiButton, UiChip, UiEmptyState, UiField, UiIcon, UiInput, UiProductCard, UiSegmented],
   template: `
     <div class="page-container flex flex-col gap-space-lg py-space-xl lg:py-space-2xl">
-      <ui-breadcrumb [items]="[{ label: 'Inicio', link: '/' }, { label: 'Tienda' }]" />
+      <ui-breadcrumb [items]="migas()" />
       <div class="flex flex-col justify-between gap-space-md lg:flex-row lg:items-end">
         <div>
-          <h1 class="mt-space-xs text-headline-xl-mobile text-fg md:text-headline-xl">Hardware homologado</h1>
-          <p class="mt-space-xs max-w-2xl text-body-lg text-fg-muted">
-            Rastreo GPS, cámaras, control de acceso y alarmas probados en Colombia. Envío a todo el país.
-          </p>
+          <h1 class="mt-space-xs text-headline-xl-mobile text-fg md:text-headline-xl">{{ encabezado().titulo }}</h1>
+          <p class="mt-space-xs max-w-2xl text-body-lg text-fg-muted">{{ encabezado().texto }}</p>
         </div>
         <a uiButton variant="outline" routerLink="/personaliza"><ui-icon name="tune" [size]="18" />Prefiero armar mi kit</a>
       </div>
@@ -97,6 +95,26 @@ export class Tienda {
   private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: CATALOGO_LOCAL });
 
   /** Solo las categorías con productos publicados, para no llevar a páginas vacías. */
+  /** Título y texto según la categoría (antes siempre "Hardware homologado"). */
+  protected readonly encabezado = computed(() => {
+    const c = this.categoria() ? CATEGORIAS.find((x) => x.value === deRuta(this.categoria()!)) : undefined;
+    const textos: Record<string, string> = {
+      GPS: 'Rastreadores para carros, motos, camiones, personas y mascotas. Necesitan un plan de rastreo mensual.',
+      ACCESORIO: 'Botón SOS, micrófono, ramales y sensores que se conectan a tu GPS.',
+      ACCESO: 'Electroimanes, controles remotos y teclados para abrir puertas de casa u oficina.',
+      CAMARA: 'Cámaras para tu vehículo, casa o negocio.',
+      ALARMA: 'Alarmas y sensores para avisarte cuando algo pasa.',
+      CORTE: 'Relés para apagar el motor a distancia.',
+    };
+    return c
+      ? { titulo: c.label, texto: textos[c.value] ?? 'Equipos probados en Colombia. Envío a todo el país.' }
+      : { titulo: 'Tienda de seguridad electrónica', texto: 'Rastreo GPS, control de acceso, accesorios y sensores probados en Colombia. Envío a todo el país.' };
+  });
+  protected readonly migas = computed(() =>
+    this.categoria()
+      ? [{ label: 'Inicio', link: '/' }, { label: 'Tienda', link: '/tienda' }, { label: this.encabezado().titulo }]
+      : [{ label: 'Inicio', link: '/' }, { label: 'Tienda' }],
+  );
   protected readonly categorias = computed(() => [
     { value: '', label: 'Todo' },
     ...CATEGORIAS.filter((c) => this.productos().some((p) => p.categoria === c.value)).map((c) => ({ value: c.value.toLowerCase(), label: c.label })),

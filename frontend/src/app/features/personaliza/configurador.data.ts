@@ -134,6 +134,8 @@ export type Grupo = 'vehiculo' | 'espacio' | 'personal';
 export interface Coord {
   top: number;
   left: number;
+  /** Punto de instalación sobre la foto (%), para escenas cuya foto no trae líneas dibujadas. */
+  punto?: { top: number; left: number };
 }
 
 export interface Activo {
@@ -186,14 +188,24 @@ export const ACTIVOS: Activo[] = [
     mensaje: 'Abre la puerta de tu casa con control remoto, clave o tarjeta. Elige tu kit o pide una cotización.',
     // Foto: Salman Saqib (Unsplash License). Recorte 1400×584 centrado en la puerta.
     imagen: 'https://images.unsplash.com/photo-1706808849777-96e0d7be3bb7?w=1400&h=584&fit=crop&crop=focalpoint&fp-x=0.46&fp-y=0.62&fm=jpg&q=75',
-    coords: [{ top: 3, left: 1 }, { top: 50, left: 1 }, { top: 3, left: 85 }, { top: 50, left: 85 }],
+    coords: [
+      { top: 3, left: 1, punto: { top: 33, left: 46 } }, // electroimán en el marco de la puerta
+      { top: 50, left: 1, punto: { top: 50, left: 42 } }, // teclado al lado de la puerta
+      { top: 3, left: 85, punto: { top: 52, left: 50 } }, // control: abre la misma puerta
+      { top: 50, left: 85 },
+    ],
   },
   {
     id: 'negocio', nombre: 'Oficina o local', icono: 'storefront', grupo: 'espacio', frase: 'Controla quién entra y mira tu negocio en vivo.',
     mensaje: 'Controla quién entra a tu oficina o local: control remoto, clave o tarjeta. Elige tu kit o pide una cotización.',
     // Foto: Unsplash (Unsplash License). Recorte 1400×584 sobre la entrada de vidrio.
     imagen: 'https://images.unsplash.com/photo-1673551799281-3a08f4dba4f5?w=1400&h=584&fit=crop&crop=focalpoint&fp-x=0.55&fp-y=0.55&fm=jpg&q=75',
-    coords: [{ top: 3, left: 1 }, { top: 50, left: 1 }, { top: 3, left: 85 }, { top: 50, left: 85 }],
+    coords: [
+      { top: 3, left: 1, punto: { top: 19, left: 38 } }, // electroimán en el marco superior de la puerta de vidrio
+      { top: 50, left: 1, punto: { top: 53, left: 34 } }, // teclado al lado de la manija
+      { top: 3, left: 85, punto: { top: 47, left: 40 } }, // control: abre esa puerta
+      { top: 50, left: 85 },
+    ],
   },
   {
     id: 'personas', nombre: 'Personas', icono: 'groups', grupo: 'personal', frase: 'Tu equipo y tu familia, siempre ubicados.',

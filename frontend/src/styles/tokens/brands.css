@@ -33,6 +33,8 @@
   --brand-text: #2b4c9a;
   --brand-secondary: #0b1026;
   --brand-highlight: #6b3fa0;
+  /* Cian de la estrella del logo: anclas y puntos de instalación del configurador. */
+  --brand-accent: #1fc4cf;
   --gradient-brand: linear-gradient(135deg, #1fc4cf 0%, #3a8fc0 45%, #6b3fa0 100%);
   /* Acción: el mismo degradado del logo, profundo para texto blanco (5.1:1 en el tramo más claro). */
   --gradient-action: linear-gradient(135deg, #0a7a86 0%, #2a6a9c 45%, #5b3592 100%);

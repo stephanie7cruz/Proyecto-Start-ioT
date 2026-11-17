@@ -44,6 +44,18 @@ export interface TarjetaKit {
         </div>
       }
 
+      <!-- Anclas (escritorio): línea cian de marca desde la pieza al punto de instalación. Solo escenas con 'punto'. -->
+      @if (img && anclas().length) {
+        <svg class="pointer-events-none absolute inset-0 mx-auto hidden h-full w-full max-w-[1200px] lg:block" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          @for (a of anclas(); track $index) {
+            <line [attr.x1]="a.x1" [attr.y1]="a.y1" [attr.x2]="a.x2" [attr.y2]="a.y2" class="ancla-linea" [class.ancla-activa]="a.activa" vector-effect="non-scaling-stroke" />
+          }
+        </svg>
+        @for (a of anclas(); track $index) {
+          <span class="ancla-punto pointer-events-none absolute hidden -translate-x-1/2 -translate-y-1/2 rounded-full lg:block" [class.ancla-activa]="a.activa" [style.left.%]="a.x2" [style.top.%]="a.y2" aria-hidden="true"></span>
+        }
+      }
+
       <!-- Escritorio: piezas sobre la foto (sin foto: cuadrícula) -->
       <ul
         [class]="img ? 'placa-clara pointer-events-none absolute inset-0 mx-auto hidden max-w-[1200px] lg:block' : 'grid grid-cols-2 gap-space-md sm:grid-cols-3 lg:grid-cols-5'"
@@ -72,8 +84,8 @@ export interface TarjetaKit {
               @if (t.seleccionado) {
                 <ui-icon name="workspace_premium" filled [size]="32" class="pointer-events-none absolute -top-3 -right-3 z-10 text-warning drop-shadow" />
               }
-              <div class="pointer-events-none relative grid min-h-0 flex-1 place-items-center rounded-[6px] bg-surface-2 p-1">
-                <img [ngSrc]="cld(t.equipo.imagen, 240)" width="120" height="120" [alt]="t.equipo.nombre" class="max-h-full w-auto object-contain mix-blend-multiply" />
+              <div class="pointer-events-none relative min-h-0 flex-1 overflow-hidden rounded-[6px] bg-surface-2 p-1">
+                <img [ngSrc]="cld(t.equipo.imagen, 240)" width="120" height="120" [alt]="t.equipo.nombre" class="size-full object-contain mix-blend-multiply" />
               </div>
               @if (interactivo() && t.gps && !algunaElegida()) {
                 <span class="pointer-events-none absolute -top-3 left-1/2 z-10 -translate-x-1/2 rounded-full bg-highlight px-2 py-0.5 text-label-sm font-bold whitespace-nowrap text-white shadow-elev-1">Empieza aquí</span>
@@ -137,6 +149,10 @@ export interface TarjetaKit {
     </div>
   `,
   styles: `
+    .ancla-linea { stroke: var(--brand-accent, var(--brand-primary)); stroke-width: 2.5; stroke-dasharray: 6 5; opacity: .9; }
+    .ancla-linea.ancla-activa { stroke: var(--brand-highlight); stroke-dasharray: none; stroke-width: 3; }
+    .ancla-punto { width: 18px; height: 18px; background: var(--brand-accent, var(--brand-primary)); box-shadow: 0 0 0 5px color-mix(in srgb, var(--brand-accent, var(--brand-primary)) 30%, transparent), var(--elev-1); }
+    .ancla-punto.ancla-activa { background: var(--brand-highlight); box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand-highlight) 30%, transparent), var(--elev-1); }
     .elegida { animation: salto 300ms ease; }
     @keyframes salto { 40% { transform: translateY(-10px); } }
     @media (prefers-reduced-motion: reduce) { .elegida { animation: none; } .pieza { transition: none; } }
@@ -157,4 +173,17 @@ export class SioKitFoto {
 
   protected readonly cld = cld;
   protected readonly algunaElegida = computed(() => this.tarjetas().some((t) => t.seleccionado));
+  /**
+   * Líneas de las piezas con punto de instalación. La pieza mide 14 % del ancho y ~41 % del alto del escenario
+   * (168×208 sobre 1200×500): la línea sale del borde de la pieza que mira hacia el punto, a media altura.
+   */
+  protected readonly anclas = computed(() =>
+    this.tarjetas()
+      .filter((t) => t.coord?.punto)
+      .map((t) => {
+        const c = t.coord!;
+        const derecha = c.punto!.left > c.left;
+        return { x1: derecha ? c.left + 14 : c.left, y1: c.top + 20, x2: c.punto!.left, y2: c.punto!.top, activa: t.seleccionado };
+      }),
+  );
 }
