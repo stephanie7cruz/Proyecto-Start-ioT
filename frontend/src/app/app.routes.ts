@@ -62,12 +62,12 @@ export const routes: Routes = [
       {
         path: 'products', title: 'Módulos de software | Start AI',
         loadComponent: () => import('./features/products/products').then((m) => m.Products),
-        data: { brand: 'start-ai', legacy: true },
+        data: { brand: 'start-ai' },
       },
       {
         path: 'billing', title: 'Cotiza tu software | Start AI',
         loadComponent: () => import('./features/billing/billing').then((m) => m.Billing),
-        data: { brand: 'start-ai', legacy: true },
+        data: { brand: 'start-ai' },
       },
 
       // Tienda

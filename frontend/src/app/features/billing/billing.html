@@ -1,222 +1,126 @@
-<section class="checkout" *ngIf="currentStep === 1">
-  <div class="container">
-    <h1>Solicita tu Cotización Personalizada</h1>
-    <p class="billing-process-info">
-      <i class="fas fa-info-circle"></i>
-      Completa tus datos y un arquitecto de soluciones te contactará en menos de 24h para agendar tu diagnóstico gratuito.
-      Después de la reunión, recibirás una propuesta personalizada con alcance, inversión y plan de implementación.
-    </p>
-
-    <div class="checkout-steps">
-      <div class="step" [class.active]="isStep1()">
-        <div class="step-icon"><i class="fas fa-clipboard-list"></i></div>
-        <span class="step-label">Contexto Operativo</span>
-      </div>
-      <div class="step" [class.active]="isStep2()">
-        <div class="step-icon"><i class="fas fa-check"></i></div>
-        <span class="step-label">Confirmación</span>
-      </div>
+<div class="page-container flex flex-col gap-space-lg py-space-xl lg:py-space-2xl">
+  @if (currentStep === 1) {
+    <div class="max-w-3xl">
+      <h1 class="text-headline-xl-mobile text-balance text-fg md:text-headline-xl">Cotiza tu software</h1>
+      <p class="mt-space-xs text-body-lg text-fg-muted">
+        Déjanos tus datos y un arquitecto de soluciones te contacta en menos de un día hábil para agendar el diagnóstico gratuito.
+        Después recibes la propuesta con alcance, inversión y plan de implementación.
+      </p>
     </div>
 
-    <div class="checkout-container">
-      <div class="checkout-form">
-        <h2>Información del Lead</h2>
-        <form #leadForm="ngForm">
-          <div class="form-group">
-            <label class="form-label" for="fullName">Nombre Completo <span class="required">*</span></label>
-            <input
-              type="text"
-              id="fullName"
-              class="form-input"
-              [(ngModel)]="fullName"
-              name="fullName"
-              placeholder="Nombre y apellido del responsable"
-              required
-              minlength="2">
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="email">Correo Corporativo <span class="required">*</span></label>
-            <input
-              type="email"
-              id="email"
-              class="form-input"
-              [(ngModel)]="email"
-              name="email"
-              placeholder="contacto@empresa.com"
-              required
-              email>
-            <span class="form-hint">Aquí te enviaremos la propuesta y el enlace para agendar tu diagnóstico.</span>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="phone">Teléfono (WhatsApp) <span class="required">*</span></label>
-            <div class="phone-input-group">
-              <select
-                class="form-select phone-code-select"
-                [(ngModel)]="country"
-                name="country"
-                aria-label="País y código telefónico"
-                required>
-                <option *ngFor="let c of countries" [value]="c.name">{{ c.dialCode ? c.dialCode + ' ' : '' }}{{ c.name }}</option>
+    <div class="grid items-start gap-space-lg lg:grid-cols-12">
+      <form #leadForm="ngForm" class="flex min-w-0 flex-col gap-space-md rounded-lg border border-line bg-surface p-space-lg lg:col-span-7" (submit)="$event.preventDefault(); submitRequest()">
+        <h2 class="text-headline-md text-fg">Tus datos</h2>
+        <ui-field for="fullName" label="Nombre y apellido" required>
+          <input uiInput id="fullName" name="fullName" autocomplete="name" [(ngModel)]="fullName" required minlength="2" />
+        </ui-field>
+        <ui-field for="email" label="Correo" required hint="Aquí te enviamos la propuesta y el enlace para agendar.">
+          <input uiInput id="email" name="email" type="email" autocomplete="email" [(ngModel)]="email" required email />
+        </ui-field>
+        <ui-field for="phone" label="Celular (WhatsApp)" required hint="Te escribimos por WhatsApp para coordinar el diagnóstico.">
+          <div class="flex gap-space-sm">
+            <div class="w-36 shrink-0 sm:w-44">
+              <select uiInput name="country" aria-label="País y código" [(ngModel)]="country" required>
+                @for (c of countries; track c.name) {
+                  <option [value]="c.name">{{ c.dialCode ? c.dialCode + ' ' : '' }}{{ c.name }}</option>
+                }
               </select>
-              <input
-                type="tel"
-                id="phone"
-                class="form-input"
-                [(ngModel)]="phoneLocal"
-                name="phone"
-                placeholder="300 123 4567"
-                required
-                pattern="[0-9\s\-()]{7,}">
             </div>
-            <span class="form-hint">Te escribiremos por WhatsApp a este número para coordinar tu diagnóstico gratuito.</span>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="company">Empresa <span class="required">*</span></label>
-              <input
-                type="text"
-                id="company"
-                class="form-input"
-                [(ngModel)]="company"
-                name="company"
-                placeholder="Razón social de la empresa"
-                required>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="city">Ciudad</label>
-              <input
-                type="text"
-                id="city"
-                class="form-input"
-                [(ngModel)]="city"
-                name="city"
-                placeholder="Ej: Bogotá">
-              <span class="form-hint">Nos ayuda a coordinar horarios y, si aplica, visitas presenciales.</span>
+            <div class="min-w-0 flex-1">
+              <input uiInput id="phone" name="phone" type="tel" autocomplete="tel-national" inputmode="tel" [(ngModel)]="phoneLocal" required pattern="[0-9\s\-()]{7,}" />
             </div>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="industry">Industria <span class="required">*</span></label>
-            <select
-              id="industry"
-              class="form-select"
-              [(ngModel)]="industry"
-              name="industry"
-              required>
-              <option value="">Seleccionar</option>
-              <option value="tecnologia-software">Tecnología / Software</option>
-              <option value="retail-comercio">Retail / Comercio</option>
-              <option value="manufactura">Manufactura</option>
-              <option value="servicios">Servicios</option>
-              <option value="salud">Salud</option>
-              <option value="finanzas-banca">Finanzas / Banca</option>
-              <option value="gobierno">Gobierno</option>
-              <option value="logistica">Logística</option>
-              <option value="otro">Otro</option>
-            </select>
-            <span class="form-hint">Nos permite mostrarte casos de éxito y métricas relevantes para tu sector.</span>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="mainChallenge">Describe tu principal reto operativo actual <span class="required">*</span></label>
-            <textarea
-              id="mainChallenge"
-              class="form-input form-textarea"
-              [(ngModel)]="mainChallenge"
-              name="mainChallenge"
-              rows="3"
-              placeholder="Cuéntanos sobre los desafíos que enfrenta tu operación..."
-              required></textarea>
-            <span class="form-hint">Mientras más detalle nos des, más precisa será tu propuesta.</span>
-          </div>
-          <button
-            type="button"
-            class="btn btn-primary"
-            [disabled]="!isFormValid() || submitting"
-            (click)="submitRequest()">
-            <span *ngIf="submitting" class="btn-spinner"></span>
-            <span *ngIf="!submitting">Enviar solicitud de diagnóstico</span>
-            <span *ngIf="submitting">Enviando solicitud...</span>
-          </button>
-          <p class="billing-process-note">Al enviar, aceptas ser contactado por nuestro equipo comercial.</p>
-        </form>
-      </div>
+        </ui-field>
+        <div class="grid gap-space-md sm:grid-cols-2">
+          <ui-field for="company" label="Empresa" required>
+            <input uiInput id="company" name="company" autocomplete="organization" [(ngModel)]="company" required />
+          </ui-field>
+          <ui-field for="city" label="Ciudad">
+            <input uiInput id="city" name="city" autocomplete="address-level2" [(ngModel)]="city" />
+          </ui-field>
+        </div>
+        <ui-field for="industry" label="Sector" required>
+          <select uiInput id="industry" name="industry" [(ngModel)]="industry" required>
+            <option value="">Elige…</option>
+            <option value="tecnologia-software">Tecnología / Software</option>
+            <option value="retail-comercio">Comercio</option>
+            <option value="manufactura">Manufactura</option>
+            <option value="servicios">Servicios</option>
+            <option value="salud">Salud</option>
+            <option value="finanzas-banca">Finanzas / Banca</option>
+            <option value="gobierno">Gobierno</option>
+            <option value="logistica">Logística</option>
+            <option value="otro">Otro</option>
+          </select>
+        </ui-field>
+        <ui-field for="mainChallenge" label="¿Qué quieres resolver?" required hint="Mientras más detalle, más precisa la propuesta.">
+          <textarea uiInput multiline id="mainChallenge" name="mainChallenge" rows="4" [(ngModel)]="mainChallenge" required></textarea>
+        </ui-field>
+        @if (toastType === 'error' && toastMessage) {
+          <p role="alert" class="rounded-md bg-danger/10 p-space-sm text-body-sm text-danger">{{ toastMessage }}</p>
+        }
+        <button uiButton size="lg" type="submit" [disabled]="!isFormValid() || submitting">
+          <ui-icon name="send" [size]="18" />{{ submitting ? 'Enviando…' : 'Enviar solicitud' }}
+        </button>
+        <p class="text-body-sm text-fg-subtle">Al enviar aceptas que nuestro equipo te contacte.</p>
+      </form>
 
-      <div class="order-summary">
-        <h3>Módulos Seleccionados para Implementación</h3>
-        <div class="order-items" *ngIf="orderItems.length; else emptyModules">
-          <div class="order-item" *ngFor="let item of orderItems">
-            <div class="order-item-icon"><i class="fas fa-{{ getItemIcon(item.category) }}"></i></div>
-            <div class="order-item-info">
-              <div class="order-item-name">{{ item.name }}</div>
-              <div class="order-item-quantity">Cantidad: {{ item.quantity }}</div>
+      <aside class="flex flex-col gap-space-sm rounded-lg border border-line bg-surface p-space-lg lg:sticky lg:top-24 lg:col-span-5">
+        <h2 class="text-title-lg text-fg">Tu propuesta</h2>
+        @if (orderItems.length) {
+          <ul class="flex flex-col divide-y divide-line">
+            @for (item of orderItems; track item.name) {
+              <li class="flex items-center gap-space-sm py-space-sm">
+                <span class="grid size-9 shrink-0 place-items-center rounded-md bg-brand-soft text-brand-text"><ui-icon [name]="icono(item.category)" [size]="20" /></span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-title-md text-fg">{{ item.name }}</span>
+                  <span class="block text-body-sm text-fg-muted">Cantidad: {{ item.quantity }}</span>
+                </span>
+                <span class="tnum text-body-md text-fg">{{ item.price | cop }}</span>
+              </li>
+            }
+          </ul>
+          <dl class="flex flex-col gap-space-xs border-t border-line pt-space-sm text-body-md">
+            <div class="flex justify-between"><dt class="text-fg-muted">Subtotal</dt><dd class="tnum text-fg">{{ subtotal | cop }}</dd></div>
+            @if (hasSetupFee) {
+              <div class="flex justify-between"><dt class="text-fg-muted">Implementación</dt><dd class="tnum text-fg">{{ setupFee | cop }}</dd></div>
+            }
+            <div class="flex justify-between"><dt class="text-fg-muted">Impuestos</dt><dd class="tnum text-fg">{{ taxes | cop }}</dd></div>
+            <div class="flex items-baseline justify-between border-t border-line pt-space-sm">
+              <dt class="text-title-md text-fg">Inversión estimada</dt><dd class="tnum text-headline-md text-fg">{{ total | cop }}</dd>
             </div>
-            <div class="order-item-price">${{ item.price | number:'1.0-0':'es-CO' }} COP</div>
-          </div>
-        </div>
-        <ng-template #emptyModules>
-          <p class="empty-modules">No hay módulos seleccionados. <a routerLink="/products">Explorar catálogo</a></p>
-        </ng-template>
-        <div class="order-totals" *ngIf="orderItems.length > 0">
-          <div class="order-row"><span>Subtotal</span><span>${{ subtotal | number:'1.0-0':'es-CO' }} COP</span></div>
-          <div class="order-row" *ngIf="hasSetupFee"><span>Costo de Implementación</span><span>${{ setupFee | number:'1.0-0':'es-CO' }} COP</span></div>
-          <div class="order-row"><span>Impuestos</span><span>${{ taxes | number:'1.0-0':'es-CO' }} COP</span></div>
-          <div class="order-row order-total"><span>Inversión Estimada</span><span>${{ total | number:'1.0-0':'es-CO' }} COP</span></div>
-        </div>
+          </dl>
+        } @else {
+          <p class="text-body-md text-fg-muted">
+            Aún no agregas módulos. Puedes enviar la solicitud igual y te recomendamos qué necesitas, o elegirlos primero.
+          </p>
+          <a uiButton variant="outline" routerLink="/products"><ui-icon name="apps" [size]="18" />Ver módulos</a>
+        }
+      </aside>
+    </div>
+  } @else {
+    <div class="mx-auto flex w-full max-w-2xl flex-col items-center gap-space-md text-center">
+      <span class="grid size-16 place-items-center rounded-full bg-success/10 text-success"><ui-icon name="check_circle" filled [size]="40" /></span>
+      <h1 class="text-headline-xl-mobile text-fg md:text-headline-xl">¡Solicitud recibida!</h1>
+      <p class="text-body-lg text-fg-muted">
+        Un arquitecto de soluciones revisa tu caso y te escribe a <strong class="text-fg">{{ email }}</strong> o por WhatsApp para agendar el diagnóstico.
+      </p>
+      <dl class="w-full rounded-lg border border-line bg-surface p-space-lg text-left text-body-md">
+        <div class="flex justify-between py-1"><dt class="text-fg-muted">Referencia</dt><dd class="tnum font-semibold text-fg">{{ requestNumber }}</dd></div>
+        <div class="flex justify-between py-1"><dt class="text-fg-muted">Fecha</dt><dd class="text-fg">{{ requestDate }}</dd></div>
+        <div class="flex justify-between py-1"><dt class="text-fg-muted">Empresa</dt><dd class="text-fg">{{ company }}</dd></div>
+        <div class="flex justify-between py-1"><dt class="text-fg-muted">Contacto</dt><dd class="text-fg">{{ fullName }}</dd></div>
+        @for (item of confirmedItems; track item.name) {
+          <div class="flex justify-between border-t border-line py-1"><dt class="text-fg-muted">{{ item.name }} ×{{ item.quantity }}</dt><dd class="tnum text-fg">{{ item.price * item.quantity | cop }}</dd></div>
+        }
+        @if (confirmedItems.length) {
+          <div class="flex justify-between border-t border-line pt-space-sm"><dt class="text-title-md text-fg">Inversión estimada</dt><dd class="tnum text-title-md text-fg">{{ confirmedTotal | cop }}</dd></div>
+        }
+      </dl>
+      <div class="flex flex-wrap justify-center gap-space-sm">
+        <a uiButton routerLink="/servicios">Volver a servicios</a>
+        <a uiButton variant="outline" routerLink="/products">Ver más módulos</a>
       </div>
     </div>
-  </div>
-</section>
-
-<!-- Toast Notification -->
-<div *ngIf="toastMessage" class="toast toast--{{ toastType }}" (click)="closeToast()">
-  <div class="toast-icon">
-    <i class="fas" [class.fa-check-circle]="toastType === 'success'" [class.fa-exclamation-circle]="toastType === 'error'"></i>
-  </div>
-  <div class="toast-content">
-    <div class="toast-title">{{ toastType === 'success' ? 'Éxito' : 'Error' }}</div>
-    <div class="toast-message">{{ toastMessage }}</div>
-  </div>
-  <button class="toast-close" (click)="$event.stopPropagation(); closeToast()">
-    <i class="fas fa-times"></i>
-  </button>
+  }
 </div>
-
-<!-- Confirmación -->
-<section class="confirmation" *ngIf="currentStep === 2">
-  <div class="container">
-    <div class="confirmation-icon"><i class="fas fa-check-circle"></i></div>
-    <h1>¡Solicitud Recibida!</h1>
-    <p>Tu solicitud ha sido ingresada a nuestro Pipeline. Un arquitecto de soluciones de Start AI revisará tus requerimientos y te contactará vía correo o WhatsApp para agendar tu diagnóstico.</p>
-
-    <div class="tracking-info">
-      <h3 class="tracking-info-title">Tu solicitud está en proceso</h3>
-      <p class="tracking-info-text">Número de referencia:</p>
-      <div class="tracking-number">{{ requestNumber }}</div>
-      <p class="tracking-info-text">Te contactaremos a <strong>{{ email }}</strong></p>
-    </div>
-
-    <div class="order-details">
-      <h3>Resumen de la Solicitud</h3>
-      <div class="order-details-row"><span>Número:</span><span>{{ requestNumber }}</span></div>
-      <div class="order-details-row"><span>Fecha:</span><span>{{ requestDate }}</span></div>
-      <div class="order-details-row"><span>Empresa:</span><span>{{ company }}</span></div>
-      <div class="order-details-row"><span>Contacto:</span><span>{{ fullName }}</span></div>
-    </div>
-
-    <div class="order-details" *ngIf="confirmedItems.length">
-      <h3>Resumen de lo Cotizado</h3>
-      <div class="order-details-row" *ngFor="let item of confirmedItems">
-        <span>{{ item.name }} (x{{ item.quantity }})</span>
-        <span>${{ (item.price * item.quantity) | number:'1.0-0':'es-CO' }} COP</span>
-      </div>
-      <div class="order-details-row order-total">
-        <span>Inversión Estimada</span>
-        <span>${{ confirmedTotal | number:'1.0-0':'es-CO' }} COP</span>
-      </div>
-    </div>
-
-    <div class="confirmation-actions">
-      <a routerLink="/products" class="btn btn-outline">Explorar más módulos</a>
-      <a routerLink="/" class="btn btn-primary">Volver al Inicio</a>
-    </div>
-  </div>
-</section>

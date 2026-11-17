@@ -1,134 +1,132 @@
-<section class="catalog" id="catalogo">
-  <div class="catalog-hero">
-    <div class="container">
-      <div class="catalog-hero-content">
-        <h1 class="catalog-hero-title">Planes y Módulos de Software</h1>
-        <p class="catalog-hero-subtitle">Soluciones de Start AI diseñadas para escalar tu operación. Automatiza, optimiza y transforma tu negocio con inteligencia artificial.</p>
-      </div>
+<div class="page-container flex flex-col gap-space-xl py-space-xl lg:py-space-2xl">
+  <div class="flex flex-wrap items-end justify-between gap-space-md">
+    <div class="max-w-3xl">
+      <h1 class="text-headline-xl-mobile text-balance text-fg md:text-headline-xl">Módulos de software</h1>
+      <p class="mt-space-xs text-body-lg text-fg-muted">
+        Se implementan por separado o juntos. Agrega los que te interesan a tu propuesta y te la enviamos con el diagnóstico.
+      </p>
     </div>
+    <a uiButton variant="outline" routerLink="/billing">
+      <ui-icon name="request_quote" [size]="18" />Ver mi propuesta{{ proposalService.itemCount() ? ' (' + proposalService.itemCount() + ')' : '' }}
+    </a>
   </div>
 
-  <div class="container catalog-body">
-    <div class="catalog-toolbar">
-      <div class="catalog-toolbar-left">
-        <h2 class="catalog-filters-title">
-          <i class="fas fa-sliders-h"></i>
-          Filtrar Productos
-        </h2>
-        <span class="catalog-count">{{ filteredProducts().length }} productos</span>
-      </div>
-    </div>
+  <!-- Filtros -->
+  <div class="flex flex-wrap items-end gap-space-md rounded-lg border border-line bg-surface p-space-md">
+    <ui-field for="categoryFilter" label="Categoría" class="min-w-56 flex-1">
+      <select uiInput id="categoryFilter" [(ngModel)]="categoryFilter" (change)="filterProducts()">
+        <option value="all">Todas</option>
+        <option value="sistemas-integrales">Sistemas integrales</option>
+        <option value="gestion-operacion">Gestión y operación</option>
+        <option value="finanzas-cotizacion">Finanzas y cotización</option>
+        <option value="automatizacion-ia">Automatización e IA</option>
+      </select>
+    </ui-field>
+    <ui-field for="priceFilter" label="Inversión" class="min-w-56 flex-1">
+      <select uiInput id="priceFilter" [(ngModel)]="priceFilter" (change)="filterProducts()">
+        <option value="all">Cualquier valor</option>
+        <option value="400000-600000">$400.000 a $600.000</option>
+        <option value="600000-900000">$600.000 a $900.000</option>
+        <option value="900000-1200000">$900.000 a $1.200.000</option>
+        <option value="1200000-1500000">$1.200.000 a $1.500.000</option>
+        <option value="1500000+">Más de $1.500.000</option>
+      </select>
+    </ui-field>
+    @if (!loadingProducts()) {
+      <p class="pb-space-sm text-body-sm text-fg-muted" aria-live="polite">
+        {{ filteredProducts().length }} módulo{{ filteredProducts().length === 1 ? '' : 's' }}
+      </p>
+    }
+  </div>
 
-    <div class="catalog-filters">
-      <div class="filter-group">
-        <label for="categoryFilter">Categoría</label>
-        <select id="categoryFilter" class="filter-select" [(ngModel)]="categoryFilter" (change)="filterProducts()">
-          <option value="all">Todas las categorías</option>
-          <option value="sistemas-integrales">Sistemas Integrales</option>
-          <option value="gestion-operacion">Gestión y Operación</option>
-          <option value="finanzas-cotizacion">Finanzas y Cotización</option>
-          <option value="automatizacion-ia">Automatización e IA</option>
-        </select>
-      </div>
-
-      <div class="filter-group">
-        <label for="priceFilter">Precio (COP)</label>
-        <select id="priceFilter" class="filter-select" [(ngModel)]="priceFilter" (change)="filterProducts()">
-          <option value="all">Todos los precios</option>
-          <option value="400000-600000">$400.000 - $600.000</option>
-          <option value="600000-900000">$600.000 - $900.000</option>
-          <option value="900000-1200000">$900.000 - $1.200.000</option>
-          <option value="1200000-1500000">$1.200.000 - $1.500.000</option>
-          <option value="1500000+">Más de $1.500.000</option>
-        </select>
-      </div>
-
-      <div class="filter-group">
-        <label for="ratingFilter">Calificación</label>
-        <select id="ratingFilter" class="filter-select" [(ngModel)]="ratingFilter" (change)="filterProducts()">
-          <option value="all">Todas las calificaciones</option>
-          <option value="5">5 estrellas</option>
-          <option value="4">4+ estrellas</option>
-          <option value="3">3+ estrellas</option>
-        </select>
-      </div>
-
-      <div class="filter-group">
-        <label>Rango de precios personalizado (COP)</label>
-        <div class="price-range">
-          <input type="number" [(ngModel)]="minPrice" (input)="filterProducts()" class="price-input" placeholder="Mín" min="0">
-          <span>-</span>
-          <input type="number" [(ngModel)]="maxPrice" (input)="filterProducts()" class="price-input" placeholder="Máx" min="0">
-        </div>
-      </div>
-    </div>
-
-    <div class="catalog-grid">
-      <div class="product-card" *ngFor="let product of filteredProducts()" [class.product-card-subscription]="product.isSubscription">
-        <div class="product-image">
-          <i class="fas fa-{{ getProductIcon(product.category) }}"></i>
-          <span *ngIf="product.badge" class="product-badge">{{ product.badge }}</span>
-          <span *ngIf="product.enPromocion" class="product-promo-ribbon">-{{ product.descuentoPct }}%</span>
-        </div>
-
-        <div class="product-info">
-          <h3>{{ product.name }}</h3>
-          <p>{{ product.description }}</p>
-
-          <div class="product-meta">
-            <div class="product-rating">
-              <i *ngFor="let _ of renderStars(product.rating).full" class="fas fa-star"></i>
-              <i *ngIf="renderStars(product.rating).half" class="fas fa-star-half-alt"></i>
-              <i *ngFor="let _ of renderStars(product.rating).empty" class="far fa-star"></i>
+  @if (loadingProducts()) {
+    <ul class="grid gap-space-md md:grid-cols-2 lg:grid-cols-3" aria-label="Cargando módulos">
+      @for (i of [1, 2, 3]; track i) {
+        <li><ui-skeleton class="h-80 w-full" /></li>
+      }
+    </ul>
+  } @else if (!filteredProducts().length) {
+    <ui-empty-state icon="search_off" title="Ningún módulo con esos filtros" text="Cambia la categoría o el rango de inversión.">
+      <button uiButton variant="outline" type="button" (click)="categoryFilter = 'all'; priceFilter = 'all'; filterProducts()">Ver todos</button>
+    </ui-empty-state>
+  } @else {
+    <ul class="grid gap-space-md md:grid-cols-2 lg:grid-cols-3">
+      @for (product of filteredProducts(); track product.id) {
+        <li>
+          <article class="flex h-full flex-col gap-space-sm rounded-lg border border-line bg-surface p-space-lg shadow-elev-1 transition-colors hover:border-brand">
+            <div class="flex items-start justify-between gap-space-sm">
+              <span class="grid size-12 shrink-0 place-items-center rounded-md bg-brand-soft text-brand-text">
+                <ui-icon [name]="getProductIcon(product.category)" [size]="26" />
+              </span>
+              <span class="flex flex-wrap justify-end gap-1">
+                @if (product.enPromocion) {
+                  <ui-badge tone="danger" solid>-{{ product.descuentoPct }}%</ui-badge>
+                }
+                @if (product.badge) {
+                  <ui-badge tone="brand">{{ product.badge }}</ui-badge>
+                }
+              </span>
             </div>
-            <span class="product-category">{{ getCategoryName(product.category) }}</span>
-          </div>
+            <div>
+              <h2 class="text-title-lg text-fg">{{ product.name }}</h2>
+              <p class="text-body-sm text-fg-subtle">{{ getCategoryName(product.category) }}</p>
+            </div>
+            <p class="text-body-md text-fg-muted">{{ product.description }}</p>
 
-          <div class="product-pricing" *ngIf="product.isSubscription; else singlePrice">
-            <span class="price-original" *ngIf="product.enPromocion">${{ formatPrice(product.precioOriginal) }} COP</span>
-            <span class="price">Implementación: ${{ formatPrice(product.setupFee) }} COP</span>
-            <span class="price-monthly">+ ${{ formatPrice(product.monthlyFee) }} COP/mes</span>
-          </div>
-          <ng-template #singlePrice>
-            <span class="price-original" *ngIf="product.enPromocion">${{ formatPrice(product.precioOriginal) }} COP</span>
-            <span class="price">${{ formatPrice(product.price) }} COP</span>
-          </ng-template>
+            <div class="mt-auto border-t border-line pt-space-sm">
+              @if (product.enPromocion) {
+                <p class="tnum text-body-sm text-fg-subtle line-through">{{ product.precioOriginal | cop }}</p>
+              }
+              @if (product.isSubscription) {
+                <p class="tnum text-title-lg font-bold text-fg">{{ product.setupFee | cop }} <span class="text-body-sm font-normal text-fg-muted">implementación</span></p>
+                <p class="tnum text-body-md text-brand-text">+ {{ product.monthlyFee | cop }} al mes</p>
+              } @else {
+                <p class="tnum text-title-lg font-bold text-fg">{{ product.price | cop }} <span class="text-body-sm font-normal text-fg-muted">pago único</span></p>
+              }
+            </div>
 
-          <div class="product-actions">
-            <button class="btn btn-outline" (click)="viewProductDetails(product)">Ver Detalles</button>
-            <button class="btn btn-primary" (click)="addToProposal(product)" [class.added]="lastAddedProduct === product.name">
-              <i class="fas" [class.fa-check]="lastAddedProduct === product.name" [class.fa-plus]="lastAddedProduct !== product.name"></i>
-              <span>{{ lastAddedProduct === product.name ? 'Agregado' : 'Incluir en mi propuesta' }}</span>
+            <div class="flex flex-wrap gap-space-sm">
+              <button uiButton type="button" class="flex-1" (click)="addToProposal(product)">
+                <ui-icon [name]="lastAddedProduct === product.name ? 'check' : 'add'" [size]="18" />
+                {{ lastAddedProduct === product.name ? 'Agregado' : 'Agregar a mi propuesta' }}
+              </button>
+              <button uiButton variant="outline" type="button" (click)="viewProductDetails(product)">Ver detalles</button>
+            </div>
+          </article>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (combos().length) {
+    <section aria-labelledby="combos-title" class="flex flex-col gap-space-md">
+      <h2 id="combos-title" class="text-headline-md text-fg">Combos</h2>
+      <ul class="grid gap-space-md md:grid-cols-2 lg:grid-cols-3">
+        @for (combo of combos(); track combo.nombre) {
+          <li class="flex flex-col gap-space-sm rounded-lg border border-line bg-surface p-space-lg">
+            <div class="flex items-start justify-between gap-space-sm">
+              <h3 class="text-title-lg text-fg">{{ combo.nombre }}</h3>
+              <ui-badge tone="danger" solid>-{{ combo.descuentoPct }}%</ui-badge>
+            </div>
+            <p class="text-body-sm text-fg-muted">{{ combo.productoIds.length }} módulos incluidos</p>
+            <p class="tnum mt-auto text-body-sm text-fg-subtle line-through">{{ combo.precioOriginal | cop }}</p>
+            <p class="tnum text-title-lg font-bold text-fg">{{ combo.precioCombo | cop }}</p>
+            <button uiButton type="button" (click)="addComboToProposal(combo)">
+              <ui-icon [name]="lastAddedProduct === combo.nombre ? 'check' : 'add'" [size]="18" />
+              {{ lastAddedProduct === combo.nombre ? 'Agregado' : 'Agregar combo' }}
             </button>
-          </div>
-        </div>
-      </div>
-    </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
 
-    <div class="combos-section" *ngIf="combos().length">
-      <h2 class="catalog-filters-title"><i class="fas fa-boxes"></i> Combos y Paquetes</h2>
-      <div class="combos-grid">
-        <div class="combo-card" *ngFor="let combo of combos()">
-          <div class="combo-card-badge">-{{ combo.descuentoPct }}%</div>
-          <h3>{{ combo.nombre }}</h3>
-          <p class="combo-card-items">{{ combo.productoIds.length }} módulos incluidos</p>
-          <div class="combo-card-prices">
-            <span class="price-original">${{ formatPrice(combo.precioOriginal) }} COP</span>
-            <span class="price">${{ formatPrice(combo.precioCombo) }} COP</span>
-          </div>
-          <button class="btn btn-primary" (click)="addComboToProposal(combo)">
-            <i class="fas" [class.fa-check]="lastAddedProduct === combo.nombre" [class.fa-plus]="lastAddedProduct !== combo.nombre"></i>
-            <span>{{ lastAddedProduct === combo.nombre ? 'Agregado' : 'Agregar combo completo' }}</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
+  <p class="text-body-sm text-fg-subtle">Valores de referencia, se ajustan después del diagnóstico. Precios en COP.</p>
+</div>
 
-  <app-product-details-modal
-    [product]="selectedProduct"
-    [isOpen]="showDetailsModal"
-    (close)="closeDetailsModal()"
-    (addToCart)="onAddToProposalFromModal($event)">
-  </app-product-details-modal>
-</section>
+<app-product-details-modal
+  [product]="selectedProduct"
+  [isOpen]="showDetailsModal"
+  (close)="closeDetailsModal()"
+  (addToCart)="onAddToProposalFromModal($event)"
+/>

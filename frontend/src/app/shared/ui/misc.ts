@@ -161,7 +161,7 @@ export class UiEmptyState {
 @Component({
   selector: 'ui-cta-band',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UiIcon],
+  imports: [],
   template: `
     <div class="relative flex flex-col gap-space-sm">
       <h2 class="text-headline-xl-mobile text-fg md:text-headline-xl">{{ title() }}</h2>

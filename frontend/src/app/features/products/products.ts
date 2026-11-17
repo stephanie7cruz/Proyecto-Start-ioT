@@ -1,5 +1,7 @@
 import { Component, OnInit, ViewEncapsulation, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { CopPipe, UiBadge, UiButton, UiEmptyState, UiField, UiIcon, UiInput, UiSkeleton } from '../../shared/ui';
 import { FormsModule } from '@angular/forms';
 import { ProductDetailsModalComponent } from '../../shared/components/modals/product-details-modal/product-details-modal';
 import { ProposalService } from '../../core/services/proposal.service';
@@ -10,7 +12,7 @@ export type { Product };
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [CommonModule, FormsModule, ProductDetailsModalComponent],
+  imports: [CommonModule, FormsModule, RouterLink, ProductDetailsModalComponent, CopPipe, UiBadge, UiButton, UiEmptyState, UiField, UiIcon, UiInput, UiSkeleton],
   templateUrl: './products.html',
   styleUrl: './products.scss',
   encapsulation: ViewEncapsulation.None
@@ -453,7 +455,7 @@ export class Products implements OnInit {
   maxPrice: number | null = null;
 
   constructor(
-    private proposalService: ProposalService,
+    protected proposalService: ProposalService,
     private productsService: ProductsService
   ) {}
 
@@ -550,13 +552,14 @@ export class Products implements OnInit {
   }
 
   getProductIcon(category: string) {
+    // Material Symbols (sistema de íconos del portal).
     const icons: Record<string, string> = {
-      'sistemas-integrales': 'robot',
-      'gestion-operacion': 'project-diagram',
-      'finanzas-cotizacion': 'file-invoice-dollar',
-      'automatizacion-ia': 'microchip'
+      'sistemas-integrales': 'smart_toy',
+      'gestion-operacion': 'account_tree',
+      'finanzas-cotizacion': 'request_quote',
+      'automatizacion-ia': 'memory'
     };
-    return icons[category] || 'cogs';
+    return icons[category] || 'apps';
   }
 
   getCategoryName(category: string) {

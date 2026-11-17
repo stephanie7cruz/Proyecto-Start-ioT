@@ -18,13 +18,9 @@
 @import './tokens/semantic.css';
 @import './tokens/brands.css';
 
-/* Solo el código nuevo genera utilidades. Las páginas originales de Start AI usan su SCSS. */
+/* Todo el portal usa el sistema de diseño (Start AI ya no usa su SCSS legacy). */
 @source '../app';
 @source '../index.html';
-@source not '../app/features/home';
-@source not '../app/features/products';
-@source not '../app/features/billing';
-@source not '../app/shared/components';
 
 @custom-variant dark (&:where(.dark, .dark *));
 

@@ -50,7 +50,7 @@ export class UiCard {
 @Component({
   selector: 'ui-section-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UiIcon],
+  imports: [],
   template: `
     <div class="flex max-w-3xl flex-col gap-space-xs" [class.items-center]="center()" [class.mx-auto]="center()">
       @if (level() === 1) {

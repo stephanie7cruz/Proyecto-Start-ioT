@@ -1,119 +1,93 @@
-<div class="product-details-modal" [class.active]="isOpen && product" (click)="onBackdropClick($event)">
-  <div class="product-details-modal-content" (click)="$event.stopPropagation()" *ngIf="product">
-    <button class="product-details-modal-close" (click)="onClose()" type="button" aria-label="Cerrar">
-      <i class="fas fa-times"></i>
-    </button>
+@if (isOpen && product; as p) {
+  <div class="fixed inset-0 z-50 flex items-end justify-center bg-scrim p-0 sm:items-center sm:p-space-lg" (click)="onClose()">
+    <div
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-labelledby]="'detalle-' + p.id"
+      class="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl bg-surface shadow-elev-3 sm:rounded-lg"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="h-1 bg-brand-gradient" aria-hidden="true"></div>
+      <button uiIconButton variant="ghost" type="button" class="absolute top-space-sm right-space-sm" aria-label="Cerrar" (click)="onClose()">
+        <ui-icon name="close" />
+      </button>
 
-    <div class="product-details-hero">
-      <div class="product-details-hero-icon">
-        <i class="fas fa-{{ getProductIcon(product.category) }}"></i>
-      </div>
-      <div class="product-details-hero-text">
-        <div class="product-details-hero-meta">
-          <span class="product-details-badge" *ngIf="product.badge">{{ product.badge }}</span>
-          <span class="product-details-category">
-            <i class="fas fa-tag"></i> {{ getCategoryName(product.category) }}
+      <div class="overflow-y-auto p-space-lg sm:p-space-xl">
+        <div class="flex items-start gap-space-md pr-space-xl">
+          <span class="grid size-14 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-text">
+            <ui-icon [name]="getProductIcon(p.category)" [size]="30" />
           </span>
+          <div>
+            <p class="text-body-sm text-fg-subtle">{{ getCategoryName(p.category) }}{{ p.badge ? ' · ' + p.badge : '' }}</p>
+            <h2 [id]="'detalle-' + p.id" class="text-headline-md text-fg">{{ p.name }}</h2>
+          </div>
         </div>
-        <h2 class="product-details-modal-title">{{ product.name }}</h2>
-        <p class="product-details-hero-desc">{{ product.longDescription || product.description }}</p>
-      </div>
-    </div>
+        <p class="mt-space-md max-w-3xl text-body-lg text-fg-muted">{{ p.longDescription || p.description }}</p>
 
-    <div class="product-details-body">
-      <div class="product-details-main">
-        <section class="product-details-section">
-          <h3 class="product-details-section-title">
-            <i class="fas fa-project-diagram"></i>
-            Flujo operativo
-          </h3>
-          <div class="flow-diagram flow-diagram--horizontal">
-            <div class="flow-step" *ngFor="let step of getFlowSteps(product); let i = index">
-              <div class="flow-step-indicator">
-                <div class="flow-step-number">{{ i + 1 }}</div>
-                <div class="flow-step-line" *ngIf="i < getFlowSteps(product).length - 1"></div>
-              </div>
-              <div class="flow-step-content">
-                <div class="flow-step-title">{{ step.title }}</div>
-                <div class="flow-step-desc">{{ step.desc }}</div>
-              </div>
+        <div class="mt-space-lg grid gap-space-lg lg:grid-cols-[1fr_18rem]">
+          <div class="flex flex-col gap-space-lg">
+            <section>
+              <h3 class="text-title-lg text-fg">Cómo funciona</h3>
+              <ol class="mt-space-sm grid gap-space-sm sm:grid-cols-2">
+                @for (step of getFlowSteps(p); track step.title; let i = $index) {
+                  <li class="flex gap-space-sm rounded-md bg-surface-2 p-space-sm">
+                    <span class="tnum grid size-7 shrink-0 place-items-center rounded-full bg-action text-label-md font-bold">{{ i + 1 }}</span>
+                    <span>
+                      <span class="block text-title-md text-fg">{{ step.title }}</span>
+                      <span class="block text-body-sm text-fg-muted">{{ step.desc }}</span>
+                    </span>
+                  </li>
+                }
+              </ol>
+            </section>
+            <div class="grid gap-space-lg sm:grid-cols-2">
+              <section>
+                <h3 class="text-title-lg text-fg">Beneficios</h3>
+                <ul class="mt-space-sm flex flex-col gap-space-xs">
+                  @for (b of getDefaultBenefits(p); track b) {
+                    <li class="flex gap-space-xs text-body-md text-fg"><ui-icon name="check" [size]="18" class="mt-0.5 text-success" />{{ b }}</li>
+                  }
+                </ul>
+              </section>
+              <section>
+                <h3 class="text-title-lg text-fg">Qué incluye</h3>
+                <ul class="mt-space-sm flex flex-col gap-space-xs">
+                  @for (d of getDeliverables(p); track d) {
+                    <li class="flex gap-space-xs text-body-md text-fg"><ui-icon name="inventory_2" [size]="18" class="mt-0.5 text-brand-text" />{{ d }}</li>
+                  }
+                </ul>
+              </section>
             </div>
           </div>
-        </section>
 
-        <div class="product-details-secondary-grid">
-          <section class="product-details-section">
-            <h3 class="product-details-section-title">
-              <i class="fas fa-check-circle"></i>
-              Beneficios clave
-            </h3>
-            <ul class="benefits-list">
-              <li *ngFor="let benefit of getDefaultBenefits(product)">
-                <i class="fas fa-check"></i>
-                <span>{{ benefit }}</span>
-              </li>
-            </ul>
-          </section>
-
-          <section class="product-details-section">
-            <h3 class="product-details-section-title">
-              <i class="fas fa-box-open"></i>
-              ¿Qué incluye?
-            </h3>
-            <ul class="deliverables-list">
-              <li *ngFor="let d of getDeliverables(product)">
-                <span class="deliverable-bullet"></span>
-                <span>{{ d }}</span>
-              </li>
-            </ul>
-          </section>
-        </div>
-      </div>
-
-      <div class="product-details-sidebar">
-        <div class="sidebar-sticky">
-          <section class="product-details-pricing">
-            <h3 class="sidebar-section-title">Inversión</h3>
-            <span *ngIf="product.enPromocion" class="product-details-promo-badge">-{{ product.descuentoPct }}%</span>
-            <div class="price-original" *ngIf="product.enPromocion">{{ product.precioOriginal | number:'1.0-0':'es-CO' }} COP</div>
-            <div class="product-details-price" *ngIf="product.isSubscription && product.setupFee && product.monthlyFee; else singlePrice">
-              <div class="price-main">{{ product.setupFee | number:'1.0-0':'es-CO' }} COP</div>
-              <div class="price-label">Implementación única</div>
-              <div class="price-secondary">+ {{ product.monthlyFee | number:'1.0-0':'es-CO' }} COP/mes</div>
+          <aside class="flex flex-col gap-space-md self-start rounded-lg border border-line bg-surface-2 p-space-md lg:sticky lg:top-0">
+            <div>
+              <p class="text-label-md text-fg-muted">Inversión</p>
+              @if (p.enPromocion) {
+                <p class="tnum text-body-sm text-fg-subtle line-through">{{ p.precioOriginal | cop }}</p>
+              }
+              @if (p.isSubscription && p.setupFee && p.monthlyFee) {
+                <p class="tnum text-headline-md text-fg">{{ p.setupFee | cop }}</p>
+                <p class="text-body-sm text-fg-muted">implementación, + <span class="tnum text-brand-text">{{ p.monthlyFee | cop }}</span> al mes</p>
+              } @else {
+                <p class="tnum text-headline-md text-fg">{{ p.price | cop }}</p>
+                <p class="text-body-sm text-fg-muted">pago único</p>
+              }
             </div>
-            <ng-template #singlePrice>
-              <div class="price-main">{{ product.price | number:'1.0-0':'es-CO' }} COP</div>
-              <div class="price-label">Pago único</div>
-            </ng-template>
-          </section>
-
-          <section class="product-details-metrics">
-            <h3 class="sidebar-section-title">
-              <i class="fas fa-chart-line"></i>
-              Métricas esperadas
-            </h3>
-            <div class="metrics-list">
-              <div class="metric-item" *ngFor="let m of getMetrics(product)">
-                <span class="metric-value">{{ m.value }}</span>
-                <span class="metric-label">{{ m.label }}</span>
-              </div>
-            </div>
-          </section>
-
-          <div class="product-details-modal-actions">
-            <button class="btn btn-primary btn-add-cart" (click)="onAddToCart()">
-              <i class="fas fa-file-signature"></i>
-              Incluir en mi propuesta
-            </button>
-            <button class="btn btn-ghost" (click)="onClose()">Cerrar</button>
-          </div>
-
-          <p class="modal-proposal-hint">
-            <i class="fas fa-info-circle"></i>
-            Precio referencial, sujeto a diagnóstico gratuito.
-          </p>
+            @if (getMetrics(p).length) {
+              <ul class="flex flex-col gap-space-xs border-t border-line pt-space-sm">
+                @for (m of getMetrics(p); track m.label) {
+                  <li class="flex items-baseline justify-between gap-space-sm text-body-sm">
+                    <span class="text-fg-muted">{{ m.label }}</span><span class="tnum font-semibold text-fg">{{ m.value }}</span>
+                  </li>
+                }
+              </ul>
+            }
+            <button uiButton type="button" block (click)="onAddToCart()"><ui-icon name="add" [size]="18" />Agregar a mi propuesta</button>
+            <p class="text-body-sm text-fg-subtle">Precio de referencia; se ajusta con el diagnóstico gratuito.</p>
+          </aside>
         </div>
       </div>
     </div>
   </div>
-</div>
+}

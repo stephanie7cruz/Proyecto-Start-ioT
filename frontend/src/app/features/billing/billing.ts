@@ -2,13 +2,14 @@ import { ChangeDetectorRef, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { CopPipe, UiButton, UiField, UiIcon, UiInput } from '../../shared/ui';
 import { ProposalService, ProposalItem, getCategoryIcon } from '../../core/services/proposal.service';
 import { CrmService, CrmLeadPayload } from '../../core/services/crm.service';
 
 @Component({
   selector: 'app-billing',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, CopPipe, UiButton, UiField, UiIcon, UiInput],
   templateUrl: './billing.html',
   styleUrls: ['./billing.scss']
 })
@@ -174,6 +175,16 @@ export class Billing {
 
   getItemIcon(category?: string): string {
     return getCategoryIcon(category);
+  }
+
+  /** Ícono Material por categoría (las categorías llegan con nombre legible desde la propuesta). */
+  icono(category?: string): string {
+    const c = (category ?? '').toLowerCase();
+    if (c.includes('integral')) return 'smart_toy';
+    if (c.includes('gesti')) return 'account_tree';
+    if (c.includes('finanz') || c.includes('cotiz')) return 'request_quote';
+    if (c.includes('ia') || c.includes('autom')) return 'memory';
+    return 'apps';
   }
 
   closeToast(): void {

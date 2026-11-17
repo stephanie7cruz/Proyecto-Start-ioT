@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { CopPipe, UiButton, UiIcon, UiIconButton } from '../../../ui';
 
 export interface ProductDetails {
   id: number;
@@ -27,7 +28,8 @@ export interface ProductDetails {
 @Component({
   selector: 'app-product-details-modal',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, CopPipe, UiButton, UiIcon, UiIconButton],
+  host: { '(document:keydown.escape)': 'onClose()' },
   templateUrl: './product-details-modal.html',
   styleUrls: ['./product-details-modal.scss']
 })
@@ -39,12 +41,12 @@ export class ProductDetailsModalComponent {
 
   getProductIcon(category: string): string {
     const icons: Record<string, string> = {
-      'sistemas-integrales': 'robot',
-      'gestion-operacion': 'project-diagram',
-      'finanzas-cotizacion': 'file-invoice-dollar',
-      'automatizacion-ia': 'microchip'
+      'sistemas-integrales': 'smart_toy',
+      'gestion-operacion': 'account_tree',
+      'finanzas-cotizacion': 'request_quote',
+      'automatizacion-ia': 'memory'
     };
-    return icons[category] || 'cogs';
+    return icons[category] || 'apps';
   }
 
   getCategoryName(category: string): string {
@@ -118,11 +120,8 @@ export class ProductDetailsModalComponent {
     if (product.metrics && product.metrics.length > 0) {
       return product.metrics;
     }
-    return [
-      { label: 'ROI esperado', value: '+30%' },
-      { label: 'Tiempo implementación', value: '2-4 semanas' },
-      { label: 'Soporte', value: 'Incluido' }
-    ];
+    // Sin métricas reales del CRM no se muestran: antes había un "ROI esperado +30%" inventado por defecto.
+    return [];
   }
 
   onClose() {
