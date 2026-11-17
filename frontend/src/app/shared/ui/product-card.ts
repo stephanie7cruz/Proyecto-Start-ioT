@@ -36,15 +36,15 @@ export interface UiProduct {
   imports: [NgOptimizedImage, RouterLink, UiIcon, UiBadge, UiStatusDot, UiButton, UiIconButton, CopPipe],
   template: `
     @let p = product();
-    <!-- Fotos de proveedor con encuadres distintos: todas contenidas, centradas y sobre el mismo fondo blanco. -->
-    <div class="relative aspect-square overflow-hidden border-b border-line bg-white">
+    <!-- Fotos de proveedor con fondo blanco: placa gris clara + multiply, así el blanco desaparece en claro y en oscuro. -->
+    <div class="placa-clara relative aspect-square overflow-hidden border-b border-line bg-surface-2">
       <img
         [ngSrc]="p.imagen"
         [alt]="p.nombre"
         fill
         sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
         [priority]="priority()"
-        class="object-contain p-space-lg transition-transform duration-300 group-hover:scale-105"
+        class="object-contain p-space-lg mix-blend-multiply transition-transform duration-300 group-hover:scale-105"
       />
       @if (p.badge) {
         <ui-badge class="absolute top-space-sm left-space-sm" [tone]="p.badgeTone ?? 'brand'" solid>{{ p.badge }}</ui-badge>

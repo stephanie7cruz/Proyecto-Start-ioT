@@ -25,7 +25,7 @@ export interface TarjetaKit {
     @let img = imagen();
     <div class="relative">
       @if (img) {
-        <div class="relative mx-auto aspect-[700/292] max-h-[500px] w-full max-w-[1200px] overflow-hidden rounded-[12px] bg-white shadow-[0_4px_8px_rgb(0_0_0/0.2)]">
+        <div class="placa-clara relative mx-auto aspect-[700/292] max-h-[500px] w-full max-w-[1200px] overflow-hidden rounded-[12px] bg-white shadow-[0_4px_8px_rgb(0_0_0/0.2)]">
           <img [src]="cld(img, 1400)" [attr.fetchpriority]="prioridad() ? 'high' : null" [alt]="alt()" class="absolute inset-0 size-full object-contain" />
           <!-- Móvil: puntos numerados en las mismas posiciones -->
           @if (interactivo()) {
@@ -46,7 +46,7 @@ export interface TarjetaKit {
 
       <!-- Escritorio: piezas sobre la foto (sin foto: cuadrícula) -->
       <ul
-        [class]="img ? 'pointer-events-none absolute inset-0 mx-auto hidden max-w-[1200px] lg:block' : 'grid grid-cols-2 gap-space-md sm:grid-cols-3 lg:grid-cols-5'"
+        [class]="img ? 'placa-clara pointer-events-none absolute inset-0 mx-auto hidden max-w-[1200px] lg:block' : 'grid grid-cols-2 gap-space-md sm:grid-cols-3 lg:grid-cols-5'"
         [attr.aria-label]="interactivo() ? 'Equipos para tu kit' : null"
       >
         @for (t of tarjetas(); track t.equipo.slug) {
@@ -73,7 +73,7 @@ export interface TarjetaKit {
                 <ui-icon name="workspace_premium" filled [size]="32" class="pointer-events-none absolute -top-3 -right-3 z-10 text-warning drop-shadow" />
               }
               <div class="pointer-events-none relative grid min-h-0 flex-1 place-items-center rounded-[6px] bg-surface-2 p-1">
-                <img [ngSrc]="cld(t.equipo.imagen, 240)" width="120" height="120" [alt]="t.equipo.nombre" class="max-h-full w-auto object-contain" />
+                <img [ngSrc]="cld(t.equipo.imagen, 240)" width="120" height="120" [alt]="t.equipo.nombre" class="max-h-full w-auto object-contain mix-blend-multiply" />
               </div>
               @if (interactivo() && t.gps && !algunaElegida()) {
                 <span class="pointer-events-none absolute -top-3 left-1/2 z-10 -translate-x-1/2 rounded-full bg-highlight px-2 py-0.5 text-label-sm font-bold whitespace-nowrap text-white shadow-elev-1">Empieza aquí</span>

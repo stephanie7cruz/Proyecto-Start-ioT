@@ -78,3 +78,20 @@
 
   color-scheme: dark;
 }
+
+/*
+ * Placa clara: zonas que muestran fotos de producto con fondo blanco (escenario del configurador, foto de
+ * producto). En modo oscuro siguen claras a propósito y vuelven a los tokens claros por dentro, para que el
+ * texto no quede claro sobre blanco (antes los nombres de las piezas quedaban a 1.1:1).
+ */
+.placa-clara,
+.dark .placa-clara {
+  --sys-bg-surface: var(--p-white);
+  --sys-bg-surface-2: var(--p-slate-100);
+  --sys-bg-raised: var(--p-white);
+  --sys-text-primary: var(--p-slate-900);
+  --sys-text-muted: var(--p-slate-600);
+  --sys-text-subtle: color-mix(in srgb, var(--p-slate-500), var(--p-slate-600));
+  --sys-border-subtle: color-mix(in srgb, var(--p-black) 8%, transparent);
+  color-scheme: light;
+}
