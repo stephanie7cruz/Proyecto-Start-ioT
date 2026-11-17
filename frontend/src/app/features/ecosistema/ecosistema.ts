@@ -232,7 +232,7 @@ export class Soluciones {
         <div class="relative flex h-72 items-end justify-center gap-space-sm rounded-lg border border-line bg-surface-2 p-space-lg" aria-hidden="true">
           @for (b of barras; track $index) {
             <div class="aw-capa flex w-full max-w-14 flex-col-reverse overflow-hidden rounded-t-md" [style.height.%]="b" [style.animation-delay.ms]="$index * 120">
-              <span class="h-1/2 bg-brand"></span><span class="h-1/3 bg-highlight opacity-80"></span><span class="flex-1 bg-brand-soft"></span>
+              <span class="h-1/2 bg-action"></span><span class="h-1/3 bg-brand-soft"></span><span class="flex-1 bg-surface"></span>
             </div>
           }
         </div>
@@ -252,7 +252,7 @@ export class Soluciones {
         <ol class="mt-space-lg grid gap-space-md md:grid-cols-3">
           @for (p of pasos; track p; let i = $index) {
             <li class="flex flex-col gap-space-sm rounded-lg border border-line bg-surface p-space-lg">
-              <span class="tnum grid size-10 place-items-center rounded-full bg-brand text-title-md font-bold text-on-brand">{{ i + 1 }}</span>
+              <span class="tnum grid size-10 place-items-center rounded-full bg-action text-title-md font-bold">{{ i + 1 }}</span>
               <p class="text-title-lg text-fg">{{ p }}</p>
             </li>
           }
@@ -260,14 +260,20 @@ export class Soluciones {
       </div>
     </section>
     <section id="seguridad" class="page-container py-space-2xl">
-      <ui-section-header eyebrow="Seguridad" title="Tus datos cifrados y bajo tu control" subtitle="Conexiones cifradas, acceso con verificación y nunca vendemos tu información." />
+      <ui-section-header title="Tus datos cifrados y bajo tu control" />
+      <ul class="mt-space-lg grid gap-space-md md:grid-cols-3">
+        <li><ui-feature-card icon="lock" title="Conexiones cifradas" text="Tu información viaja y se guarda cifrada." /></li>
+        <li><ui-feature-card icon="verified_user" title="Acceso con verificación" text="Solo tú entras a tu cuenta." /></li>
+        <li><ui-feature-card icon="block" title="No vendemos tus datos" text="Tu información no se comparte con terceros." /></li>
+      </ul>
     </section>
     <section id="descuento" class="page-container pb-space-2xl">
       <span id="planes"></span>
-      <ui-card padding="lg" class="mx-auto grid max-w-4xl gap-space-lg md:grid-cols-2 md:items-center">
-        <div>
-          <h2 class="text-headline-md text-fg">Descuento por venir de Start IoT</h2>
-          <p class="mt-space-xs text-body-md text-fg-muted">Regístrate y te damos el código de referido de Start IoT. Úsalo al crear tu plan en AgentWallet.</p>
+      <ui-card padding="lg" class="mx-auto grid max-w-4xl gap-space-lg overflow-hidden md:grid-cols-2 md:items-center">
+        <div class="flex flex-col gap-space-sm">
+          <span class="grid size-12 place-items-center rounded-lg bg-action"><ui-icon name="redeem" [size]="26" /></span>
+          <h2 class="text-headline-md text-fg">Tu código de descuento</h2>
+          <p class="text-body-md text-fg-muted">Por venir de Start IoT. Regístrate, copia el código y úsalo al crear tu plan en AgentWallet.</p>
         </div>
         <app-registro-form linea="agentwallet" boton="Quiero mi código" icono="redeem" />
       </ui-card>
@@ -296,15 +302,20 @@ export class AgentWallet {
 @Component({
   selector: 'app-driveflow',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RegistroForm, SioDepthPhoto, UiCard, UiFeatureCard, UiSectionHeader],
+  imports: [RegistroForm, SioDepthPhoto, UiButton, UiCard, UiFeatureCard, UiIcon, UiSectionHeader],
   template: `
     <section class="border-b border-line bg-surface">
       <div class="page-container grid items-center gap-space-xl py-space-2xl lg:grid-cols-2 lg:py-24">
         <div class="flex flex-col gap-space-lg">
           <h1 class="text-headline-xl-mobile font-light text-fg sm:text-display">Tu moto, conectada.</h1>
           <p class="max-w-xl text-body-lg text-fg-muted">Telemetría, rutas y seguridad para conductores y flotas de motos, con un dispositivo que se instala en minutos.</p>
+          <div class="flex flex-wrap items-center gap-space-sm">
+            <a uiButton size="lg" href="#waitlist"><ui-icon name="how_to_reg" />Únete a la lista de espera</a>
+            <span class="text-body-sm text-fg-muted">En desarrollo · beta privada</span>
+          </div>
         </div>
-        <div class="relative aspect-[700/292] rounded-lg bg-white">
+        <!-- Placa clara a propósito: la foto tiene fondo blanco; marco y sombra para que no parezca pegada -->
+        <div class="placa-clara relative aspect-[700/292] overflow-hidden rounded-xl bg-white shadow-elev-3 ring-1 ring-line">
           <sio-depth-photo class="size-full" [src]="moto" alt="Moto con el dispositivo DriveFlow instalado" priority />
           <span class="df-led absolute top-[21%] left-[22.6%] size-3 rounded-full bg-highlight" aria-hidden="true"></span>
         </div>
@@ -320,7 +331,12 @@ export class AgentWallet {
     </section>
     <section id="empresas" class="border-y border-line bg-surface-2">
       <div class="page-container py-space-2xl">
-        <ui-section-header eyebrow="Para empresas" title="Flotas de domicilios y mensajería" subtitle="Panel de flota, puntuación de conducción y reportes de operación." />
+        <ui-section-header title="Flotas de domicilios y mensajería" subtitle="Para empresas con motos en la calle todo el día." />
+        <ul class="mt-space-lg grid gap-space-md md:grid-cols-3">
+          <li><ui-feature-card icon="dashboard" title="Panel de flota" text="Todas tus motos en un mapa, en tiempo real." /></li>
+          <li><ui-feature-card icon="speed" title="Puntuación de conducción" text="Frenadas, aceleraciones y excesos por conductor." /></li>
+          <li><ui-feature-card icon="summarize" title="Reportes de operación" text="Kilómetros, tiempos y entregas por día." /></li>
+        </ul>
       </div>
     </section>
     <section id="tecnologia" class="page-container py-space-2xl">
