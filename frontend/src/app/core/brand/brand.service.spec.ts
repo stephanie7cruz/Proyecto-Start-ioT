@@ -38,7 +38,7 @@ describe('BrandService', () => {
   it('applies the brand declared by the route and writes it on <html>', async () => {
     await router.navigateByUrl('/aw');
     expect(service.id()).toBe('agentwallet');
-    expect(service.config().nombre).toBe('AgentWallet');
+    expect(service.config().nombre).toBe('Edifica');
     expect(doc.documentElement.getAttribute('data-brand')).toBe('agentwallet');
   });
 

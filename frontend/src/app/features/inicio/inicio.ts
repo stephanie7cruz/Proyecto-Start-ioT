@@ -7,6 +7,7 @@ import { aTarjeta } from '../tienda/tienda';
 import { CopPipe, UiButton, UiIcon, UiProductCard } from '../../shared/ui';
 import { ACTIVOS, Equipo, accesoriosDe, rastreadoresDe } from '../personaliza/configurador.data';
 import { SioKitFoto, TarjetaKit } from '../personaliza/kit-foto';
+import { ESCRITORIO, momento, porPalabras } from '../../core/motion/gsap';
 
 @Component({
   selector: 'app-inicio',
@@ -134,6 +135,43 @@ export class Inicio {
   protected readonly router = inject(Router);
   private readonly cart = inject(CartService);
   private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: CATALOGO_LOCAL });
+  constructor() {
+    // Momento de Start IoT (docs/IDENTIDAD_LINEAS.md): «el kit se arma solo». El titular entra por palabras y
+    // cada pieza llega desde fuera de la foto y encaja sobre el carro; la del GPS, que va elegida, cierra.
+    momento((h) => {
+      const { gsap, raiz } = h;
+      const tl = gsap.timeline({ defaults: { ease: 'back.out(1.6)' } });
+      const titular = porPalabras(h, 'h1');
+      if (titular) tl.add(titular, 0);
+      const mm = gsap.matchMedia();
+      mm.add(ESCRITORIO, () => {
+        const piezas = Array.from(raiz.querySelectorAll<HTMLElement>('sio-kit-foto ul > li'));
+        const foto = raiz.querySelector<HTMLElement>('sio-kit-foto img');
+        if (foto) tl.from(foto, { scale: 1.08, opacity: 0, duration: 1.1, ease: 'expo.out' }, 0.15);
+        // Las de la izquierda entran por la izquierda y las de la derecha por la derecha, girando un poco.
+        tl.from(
+          piezas,
+          {
+            x: (_: number, el: HTMLElement) => (parseFloat(el.style.left) < 50 ? -320 : 320),
+            y: -60,
+            rotation: (i: number) => (i % 2 ? 14 : -12),
+            scale: 0.55,
+            opacity: 0,
+            duration: 0.95,
+            stagger: 0.16,
+          },
+          0.45,
+        );
+        const elegida = raiz.querySelector('sio-kit-foto .elegida');
+        if (elegida) tl.fromTo(elegida, { scale: 1 }, { scale: 1.12, duration: 0.25, yoyo: true, repeat: 1, ease: 'power2.out' });
+      });
+      mm.add('(max-width: 1023px)', () => {
+        // En el celular las piezas son puntos numerados sobre la foto: aparecen uno tras otro.
+        tl.from(raiz.querySelectorAll('sio-kit-foto button.size-11'), { scale: 0, opacity: 0, duration: 0.6, stagger: 0.12 }, 0.4);
+      });
+    });
+  }
+
   /** El kit del carro como en el configurador: el GPS (elegido) y sus accesorios sobre la foto. */
   protected readonly tarjetasHero = computed<TarjetaKit[]>(() => {
     // Misma selección y orden que Personaliza (cupo = posiciones de la foto menos la del GPS).

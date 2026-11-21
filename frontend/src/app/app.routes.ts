@@ -97,10 +97,11 @@ export const routes: Routes = [
       // Ecosistema digital
       { path: 'soluciones', title: 'Soluciones | Start IoT', loadComponent: () => eco().then((m) => m.Soluciones), data: { brand: 'startiot' } },
       {
-        path: 'soluciones/agentwallet', title: 'Descuento en AgentWallet | Start IoT',
-        loadComponent: () => eco().then((m) => m.AgentWallet),
+        path: 'soluciones/edifica', title: 'Edifica · tu código de descuento | Start IoT',
+        loadComponent: () => eco().then((m) => m.Edifica),
         data: { brand: 'agentwallet' },
       },
+      { path: 'soluciones/agentwallet', redirectTo: 'soluciones/edifica' },
       { path: 'soluciones/driveflow', title: 'DriveFlow, lista de espera | Start IoT', loadComponent: () => eco().then((m) => m.DriveFlow), data: { brand: 'driveflow' } },
 
       // Institucional

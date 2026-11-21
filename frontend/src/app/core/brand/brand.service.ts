@@ -31,7 +31,8 @@ export class BrandService {
   set(id: BrandId): void {
     this.id.set(id);
     this.doc.documentElement.setAttribute('data-brand', id);
-    this.theme.forzarOscuro(id === 'driveflow');
+    // DriveFlow y la agencia (Start AI) son siempre oscuros: es parte de su identidad.
+    this.theme.forzarOscuro(id === 'driveflow' || id === 'start-ai');
   }
 
   static mergedData(root: ActivatedRouteSnapshot): Data {

@@ -48,7 +48,7 @@ export interface BrandConfig {
 const ECOSISTEMA_LINKS: NavItem[] = [
   { label: 'Tienda de equipos', link: '/tienda' },
   { label: 'Automatiza tu negocio con IA', link: '/servicios' },
-  { label: 'Controla tus finanzas', link: '/soluciones/agentwallet' },
+  { label: 'Controla tus finanzas', link: '/soluciones/edifica' },
   { label: 'Flotas de motos conectadas', link: '/soluciones/driveflow' },
   { label: 'Todas las soluciones', link: '/soluciones' },
 ];
@@ -150,19 +150,19 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
 
   agentwallet: {
     id: 'agentwallet',
-    nombre: 'AgentWallet',
-    wordmark: ['Agent', 'Wallet'],
+    nombre: 'Edifica',
+    wordmark: ['Edi', 'fica'],
     icono: 'account_balance_wallet',
-    tagline: 'Fintech & Ledgers',
-    inicio: '/soluciones/agentwallet',
+    tagline: 'Cada cuenta en su fecha',
+    inicio: '/soluciones/edifica',
     tipo: 'subsite',
     nav: [
-      { label: 'Características', link: '/soluciones/agentwallet', fragment: 'caracteristicas' },
-      { label: 'Cómo funciona', link: '/soluciones/agentwallet', fragment: 'como-funciona' },
-      { label: 'Seguridad', link: '/soluciones/agentwallet', fragment: 'seguridad' },
-      { label: 'Planes', link: '/soluciones/agentwallet', fragment: 'planes' },
+      { label: 'Características', link: '/soluciones/edifica', fragment: 'caracteristicas' },
+      { label: 'Cómo funciona', link: '/soluciones/edifica', fragment: 'como-funciona' },
+      { label: 'Seguridad', link: '/soluciones/edifica', fragment: 'seguridad' },
+      { label: 'Planes', link: '/soluciones/edifica', fragment: 'planes' },
     ],
-    cta: { label: 'Probar gratis', link: '/soluciones/agentwallet', fragment: 'empezar', icon: 'arrow_forward' },
+    cta: { label: 'Probar gratis', link: '/soluciones/edifica', fragment: 'empezar', icon: 'arrow_forward' },
     footer: {
       descripcion:
         'Tus finanzas personales y de negocio en orden: presupuesto, obligaciones y flujo de caja con asistencia de IA.',
@@ -171,9 +171,9 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
         {
           titulo: 'Producto',
           links: [
-            { label: 'Características', link: '/soluciones/agentwallet', fragment: 'caracteristicas' },
-            { label: 'Cómo funciona', link: '/soluciones/agentwallet', fragment: 'como-funciona' },
-            { label: 'Planes', link: '/soluciones/agentwallet', fragment: 'planes' },
+            { label: 'Características', link: '/soluciones/edifica', fragment: 'caracteristicas' },
+            { label: 'Cómo funciona', link: '/soluciones/edifica', fragment: 'como-funciona' },
+            { label: 'Planes', link: '/soluciones/edifica', fragment: 'planes' },
           ],
         },
         { titulo: 'Ecosistema Start IoT', links: [{ label: 'Inicio Start IoT', link: '/' }, ...ECOSISTEMA_LINKS] },
@@ -263,7 +263,7 @@ export const NAV_GRUPOS: { id: string; label: string; marca: BrandId; opciones: 
     label: 'Finanzas y movilidad',
     marca: 'agentwallet',
     opciones: [
-      { label: 'Controla tus finanzas', descripcion: 'Descuento por venir de Start IoT', link: '/soluciones/agentwallet', icon: 'account_balance_wallet', marca: 'agentwallet' },
+      { label: 'Controla tus finanzas', descripcion: 'Descuento por venir de Start IoT', link: '/soluciones/edifica', icon: 'account_balance_wallet', marca: 'agentwallet' },
       { label: 'Flotas de motos conectadas', descripcion: 'En desarrollo · únete a la lista de espera', link: '/soluciones/driveflow', icon: 'two_wheeler', marca: 'driveflow' },
     ],
   },
@@ -273,6 +273,6 @@ export const ECOSISTEMA: { id: BrandId; label: string; link: string; descripcion
   { id: 'startiot', label: 'Arma tu kit de seguridad', link: '/personaliza', descripcion: 'Vehículos, casa u oficina' },
   { id: 'tienda', label: 'Tienda de equipos', link: '/tienda', descripcion: 'GPS, cámaras, control de acceso' },
   { id: 'start-ai', label: 'Automatiza tu negocio con IA', link: '/servicios', descripcion: 'Agentes, procesos e integraciones' },
-  { id: 'agentwallet', label: 'Controla tus finanzas', link: '/soluciones/agentwallet', descripcion: 'Personales y de tu empresa' },
+  { id: 'agentwallet', label: 'Controla tus finanzas', link: '/soluciones/edifica', descripcion: 'Personales y de tu empresa' },
   { id: 'driveflow', label: 'Flotas de motos conectadas', link: '/soluciones/driveflow', descripcion: 'Telemetría y seguridad · beta' },
 ];

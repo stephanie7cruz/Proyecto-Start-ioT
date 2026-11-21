@@ -25,6 +25,7 @@
     "@ng-icons/heroicons": "^32.1.0",
     "@ng-icons/lucide": "^32.1.0",
     "express": "^5.1.0",
+    "gsap": "3.13.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

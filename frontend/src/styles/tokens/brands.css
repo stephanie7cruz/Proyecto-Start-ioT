@@ -54,44 +54,58 @@
 }
 /* La tienda es Start IoT: sin bloque propio, hereda el manual de :root. */
 
-/* ── Start AI · automatizaciones ───────────────────────────────────── */
-[data-brand='start-ai'] {
-  --gradient-brand: linear-gradient(135deg, #2563eb, #0ea5e9);
-  --gradient-action: linear-gradient(135deg, #1d4ed8, #0369a1);
-  --sys-bg-canvas: var(--p-sai-canvas-light);
-  --brand-primary: var(--p-sai-cobalt-600);
-  --brand-on-primary: var(--p-white);
-  --brand-text: var(--p-sai-cobalt-700);
-  --brand-secondary: var(--p-sai-cyan-500);
-  --brand-highlight: var(--p-sai-mint-700);
-}
+/* ── Start AI · agencia (manual: el del CRM — azul marino, estrella dorada, violeta, Plus Jakarta Sans) ──
+   Siempre oscuro (BrandService lo fuerza), así que claro y oscuro llevan los mismos valores. La acción es
+   dorada con texto azul marino (--action-fg), no blanca como en las otras líneas. */
+[data-brand='start-ai'],
 .dark[data-brand='start-ai'],
 .dark [data-brand='start-ai'] {
-  --sys-bg-canvas: var(--p-sai-canvas-dark);
-  --brand-text: var(--p-sai-cobalt-300);
-  --brand-highlight: var(--p-sai-mint-500);
+  --sys-bg-canvas: #0a1628;
+  --brand-primary: #d5b317;
+  --brand-on-primary: #0a1628;
+  --brand-text: #f4c430;
+  --brand-secondary: #4fe8ff;
+  --brand-highlight: #b39ddb; /* violeta #8760BE aclarado para leerse sobre el marino */
+  --brand-accent: #4fe8ff;
+  --gradient-brand: linear-gradient(135deg, #f4c430 0%, #d5b317 55%, #8760be 100%);
+  --gradient-action: linear-gradient(135deg, #f4c430, #d5b317);
+  --action-fg: #0a1628;
+  --sys-text-primary: #e8eefb;
+  --sys-text-muted: #a9b6cf;
+  --sys-text-subtle: #8f9cb8; /* 6.4:1 sobre #0a1628 */
+  --brand-font: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
 }
 
-/* ── AgentWallet · fintech ─────────────────────────────────────────── */
+/* ── Edifica (antes AgentWallet) · finanzas personales ──────────────
+   Valores de su landing (AgentWallet/landing-web/tailwind.config.ts, 2026-11): azul hielo, azul petróleo,
+   azul marino y la flecha amarilla. Sólido, sin vidrio. El id interno sigue siendo 'agentwallet'. */
 [data-brand='agentwallet'] {
+  --sys-bg-canvas: #f3f9fc;
+  --brand-primary: #219ebc;
+  --brand-on-primary: #ffffff;
+  --brand-text: #023047;
+  --brand-secondary: #023047;
+  --brand-highlight: #b98200; /* amarillo legible como texto */
+  --brand-accent: #ffb703;
   --gradient-brand: linear-gradient(135deg, #023047, #219ebc);
   --gradient-action: linear-gradient(135deg, #023047, #1a6f87);
+  --sys-text-primary: #023047;
+  --sys-text-muted: #4a6878;
   --brand-font: 'Roboto', 'Segoe UI', Arial, sans-serif;
-  --sys-bg-canvas: var(--p-aw-canvas-light);
-  --brand-primary: var(--p-aw-sky-700);
-  --brand-on-primary: var(--p-white);
-  --brand-text: var(--p-aw-sky-700);
-  --brand-secondary: var(--p-aw-teal-600);
-  --brand-highlight: var(--p-aw-amber-700);
+  /* Colores del logo (turquesa, pata, flecha). */
+  --edifica-turquesa: #219ebc;
+  --edifica-marino: #023047;
+  --edifica-flecha: #ffb703;
 }
 .dark[data-brand='agentwallet'],
 .dark [data-brand='agentwallet'] {
-  --brand-font: 'Roboto', 'Segoe UI', Arial, sans-serif;
-  --sys-bg-canvas: var(--p-aw-canvas-dark);
-  --brand-primary: var(--p-aw-sky-500);
-  --brand-on-primary: var(--p-aw-canvas-dark);
-  --brand-text: var(--p-aw-sky-300);
-  --brand-highlight: var(--p-aw-amber-500);
+  --sys-bg-canvas: #011c2a;
+  --brand-primary: #219ebc;
+  --brand-text: #8ecae6;
+  --brand-highlight: #ffb703;
+  --sys-text-primary: #f3f9fc;
+  --sys-text-muted: #9fbccb;
+  --edifica-marino: #ffffff;
 }
 
 /* ── DriveFlow · telemetría ────────────────────────────────────────── */

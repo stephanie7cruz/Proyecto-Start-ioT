@@ -3,6 +3,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ECOSISTEMA } from '../../core/brand/brands';
 import { CrmService, RegistroOut } from '../../core/services/crm.service';
+import { ESCRITORIO, momento, porPalabras } from '../../core/motion/gsap';
+import { ISOTIPO, LOGO, LOGO_ALTO, LOGO_ANCHO } from './marcaEdifica';
 import { ACTIVOS, cld } from '../personaliza/configurador.data';
 import { SioDepthPhoto, UiButton, UiCard, UiCtaBand, UiFeatureCard, UiField, UiIcon, UiInput, UiSectionHeader } from '../../shared/ui';
 
@@ -114,8 +116,8 @@ export class LeadForm {
               <ui-icon [name]="copiado() ? 'check' : 'content_copy'" [size]="18" />{{ copiado() ? 'Copiado' : 'Copiar' }}
             </button>
           </div>
-          <p class="text-body-sm text-fg-muted">Escríbelo en «Código de referido» al crear tu plan en AgentWallet.</p>
-          <a uiButton size="lg" [href]="r.url" target="_blank" rel="noopener"><ui-icon name="open_in_new" [size]="18" />Ir a AgentWallet</a>
+          <p class="text-body-sm text-fg-muted">Escríbelo en «Código de referido» al crear tu plan en Edifica.</p>
+          <a uiButton size="lg" [href]="r.url" target="_blank" rel="noopener"><ui-icon name="open_in_new" [size]="18" />Ir a Edifica</a>
         </div>
       } @else {
         <p role="status" class="flex items-center gap-space-sm rounded-md bg-success/10 p-space-md text-body-md text-fg">
@@ -212,90 +214,159 @@ export class Soluciones {
   };
 }
 
-/** /soluciones/agentwallet — "Maximiza". AgentWallet tiene su propia landing: aquí registramos al visitante y le damos el código de referido. */
+/**
+ * /soluciones/edifica — Edifica (antes AgentWallet), docs/IDENTIDAD_LINEAS.md: azul hielo, azul petróleo,
+ * azul marino y la flecha amarilla, Roboto, voz cálida y honesta. Proyecto aparte: el portal la presenta,
+ * registra al visitante (código de referido de Start IoT) y lo envía a su landing.
+ * Momento propio, el mismo de su landing: las cuentas llegan regadas y se ordenan al bajar.
+ */
+const FACTURAS = [
+  { nombre: 'Arriendo', dia: '1 de nov.', monto: '$1.200.000', caos: 'translate(-118%, -40%) rotate(-12deg)' },
+  { nombre: 'Tarjeta de crédito', dia: '5 de nov.', monto: '$420.000', caos: 'translate(-8%, -150%) rotate(9deg)' },
+  { nombre: 'Luz', dia: '8 de nov.', monto: '$148.300', caos: 'translate(-96%, 160%) rotate(7deg)' },
+  { nombre: 'Internet', dia: '12 de nov.', monto: '$89.900', caos: 'translate(30%, 40%) rotate(-8deg)' },
+  { nombre: 'Celular', dia: '15 de nov.', monto: '$55.000', caos: 'translate(-60%, 330%) rotate(-16deg)' },
+  { nombre: 'Agua', dia: '20 de nov.', monto: '$62.700', caos: 'translate(24%, 290%) rotate(13deg)' },
+];
+
 @Component({
-  selector: 'app-agentwallet',
+  selector: 'app-edifica',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RegistroForm, UiButton, UiCard, UiFeatureCard, UiIcon, UiSectionHeader],
+  imports: [RegistroForm, UiIcon],
   template: `
-    <section class="border-b border-line bg-surface">
-      <div class="page-container grid items-center gap-space-xl py-space-2xl lg:grid-cols-2 lg:py-24">
-        <div class="flex flex-col gap-space-lg">
-          <h1 class="text-headline-xl-mobile text-fg sm:text-display">Maximiza.</h1>
-          <p class="max-w-xl text-body-lg text-fg-muted">El sistema de control financiero que te ayuda a hacer crecer tu patrimonio.</p>
-          <div class="flex flex-wrap gap-space-sm">
-            <a uiButton size="lg" href="#descuento"><ui-icon name="redeem" />Obtén tu descuento</a>
-            <a uiButton size="lg" variant="outline" href="#como-funciona">Cómo funciona</a>
-          </div>
-        </div>
-        <!-- Patrimonio que crece en capas -->
-        <div class="relative flex h-72 items-end justify-center gap-space-sm rounded-lg border border-line bg-surface-2 p-space-lg" aria-hidden="true">
-          @for (b of barras; track $index) {
-            <div class="aw-capa flex w-full max-w-14 flex-col-reverse overflow-hidden rounded-t-md" [style.height.%]="b" [style.animation-delay.ms]="$index * 120">
-              <span class="h-1/2 bg-action"></span><span class="h-1/3 bg-brand-soft"></span><span class="flex-1 bg-surface"></span>
+    <section class="escenario relative overflow-hidden bg-surface">
+      <div class="page-container grid min-h-[86svh] items-center gap-space-xl py-space-2xl lg:grid-cols-[1.1fr_0.9fr]">
+        <div>
+          <svg [attr.viewBox]="'0 0 ' + logoAncho + ' ' + logoAlto" class="h-9 w-auto" role="img" aria-label="Edifica">
+            <path [attr.d]="logo.turquesa" class="logo-turquesa" />
+            <path [attr.d]="logo.pata" class="logo-marino" />
+            <path [attr.d]="logo.flecha" class="logo-flecha" />
+            <path [attr.d]="logo.letras" class="logo-marino" fill-rule="evenodd" />
+          </svg>
+          <div class="mt-space-xl grid [grid-template-areas:'titular']">
+            <div class="titular-dolor [grid-area:titular]">
+              <h1 class="max-w-[13ch] text-[2.75rem] leading-[1.02] font-bold tracking-tight text-balance text-fg md:text-[4.25rem]">
+                Facturas regadas. Plata que no alcanza.
+              </h1>
+              <p class="mt-space-md max-w-[46ch] text-body-lg text-fg-muted">
+                Llegar a fin de mes cruzando los dedos agota. Casi nunca es por ganar poco: es por no saber a dónde se va tu dinero.
+              </p>
             </div>
-          }
+            <div class="titular-orden opacity-0 [grid-area:titular]" aria-hidden="true">
+              <p class="max-w-[14ch] text-[2.75rem] leading-[1.02] font-bold tracking-tight text-balance text-fg md:text-[4.25rem]">Cada cuenta en su fecha.</p>
+              <p class="mt-space-md max-w-[46ch] text-body-lg text-fg-muted">
+                Edifica ordena tus fechas, te avisa a tiempo y te muestra en qué etapa de salud financiera estás.
+              </p>
+            </div>
+          </div>
+          <div class="mt-space-xl flex flex-wrap items-center gap-space-sm">
+            <a uiButton size="lg" href="#descuento"><ui-icon name="redeem" />Obtén tu código de descuento</a>
+            <a uiButton size="lg" variant="outline" [href]="landing" target="_blank" rel="noopener">Conoce Edifica<ui-icon name="open_in_new" [size]="18" /></a>
+          </div>
+          <p class="mt-space-sm text-body-sm text-fg-muted">Gratis · Android y iPhone</p>
+        </div>
+
+        <div class="telefono relative mx-auto w-full max-w-[330px] p-[26px]">
+          <div class="marco absolute inset-0 rounded-[2.25rem] border-[10px] border-[var(--edifica-marino)] bg-[var(--sys-bg-canvas)] shadow-elev-3" aria-hidden="true"></div>
+          <div class="relative mb-space-sm flex items-baseline justify-between px-1">
+            <p class="font-bold text-fg">Tus vencimientos</p>
+            <p class="text-body-sm text-fg-muted">Noviembre</p>
+          </div>
+          <ul class="relative flex flex-col gap-2">
+            @for (f of facturas; track f.nombre) {
+              <li class="factura relative z-10" [style.--caos]="f.caos">
+                <div class="flex items-center justify-between gap-space-sm rounded-[8px] bg-surface px-space-sm py-2.5 shadow-elev-2">
+                  <span class="min-w-0">
+                    <span class="block truncate text-label-md font-semibold text-fg">{{ f.nombre }}</span>
+                    <span class="block text-body-sm text-fg-muted">Vence el {{ f.dia }}</span>
+                  </span>
+                  <span class="tnum text-label-md font-semibold text-fg">{{ f.monto }}</span>
+                </div>
+              </li>
+            }
+          </ul>
         </div>
       </div>
     </section>
-    <section id="caracteristicas" class="page-container py-space-2xl">
-      <ui-section-header eyebrow="Capacidades" title="Todo tu dinero, bajo control" />
-      <ul class="mt-space-lg grid gap-space-md md:grid-cols-2 lg:grid-cols-3">
-        @for (c of capacidades; track c.t) {
-          <li><ui-feature-card [icon]="c.i" [title]="c.t" [text]="c.d" /></li>
-        }
-      </ul>
-    </section>
-    <section id="como-funciona" class="border-y border-line bg-surface-2">
-      <div class="page-container py-space-2xl">
-        <ui-section-header eyebrow="Cómo funciona" title="Tres pasos" />
-        <ol class="mt-space-lg grid gap-space-md md:grid-cols-3">
-          @for (p of pasos; track p; let i = $index) {
-            <li class="flex flex-col gap-space-sm rounded-lg border border-line bg-surface p-space-lg">
-              <span class="tnum grid size-10 place-items-center rounded-full bg-action text-title-md font-bold">{{ i + 1 }}</span>
-              <p class="text-title-lg text-fg">{{ p }}</p>
+
+    <section class="border-y border-line bg-[var(--sys-bg-canvas)]">
+      <div class="page-container grid gap-space-lg py-space-2xl md:grid-cols-2 md:items-center">
+        <div>
+          <h2 class="max-w-[16ch] text-headline-lg font-bold tracking-tight text-fg">No estás solo. Pregúntale a Max.</h2>
+          <p class="mt-space-sm max-w-[46ch] text-body-lg text-fg-muted">
+            Max es tu asistente con IA. Antes de una compra grande, pregúntale: ya conoce tus números y te responde claro, con tus datos y sin rodeos.
+          </p>
+        </div>
+        <ol class="flex flex-col gap-space-sm">
+          @for (p of ['Tú registras', 'Max analiza', 'Tú decides']; track p; let i = $index) {
+            <li class="flex items-center gap-space-sm text-title-lg text-fg">
+              <span class="piso grid size-10 place-items-center rounded-[8px] bg-action text-label-md font-bold">{{ i + 1 }}</span>{{ p }}
             </li>
           }
         </ol>
       </div>
     </section>
-    <section id="seguridad" class="page-container py-space-2xl">
-      <ui-section-header title="Tus datos cifrados y bajo tu control" />
-      <ul class="mt-space-lg grid gap-space-md md:grid-cols-3">
-        <li><ui-feature-card icon="lock" title="Conexiones cifradas" text="Tu información viaja y se guarda cifrada." /></li>
-        <li><ui-feature-card icon="verified_user" title="Acceso con verificación" text="Solo tú entras a tu cuenta." /></li>
-        <li><ui-feature-card icon="block" title="No vendemos tus datos" text="Tu información no se comparte con terceros." /></li>
-      </ul>
-    </section>
-    <section id="descuento" class="page-container pb-space-2xl">
+
+    <section id="descuento" class="page-container py-space-2xl">
       <span id="planes"></span>
-      <ui-card padding="lg" class="mx-auto grid max-w-4xl gap-space-lg overflow-hidden md:grid-cols-2 md:items-center">
+      <div class="mx-auto grid max-w-4xl gap-space-lg rounded-[16px] border border-line bg-surface p-space-lg shadow-elev-2 md:grid-cols-2 md:items-center">
         <div class="flex flex-col gap-space-sm">
-          <span class="grid size-12 place-items-center rounded-lg bg-action"><ui-icon name="redeem" [size]="26" /></span>
-          <h2 class="text-headline-md text-fg">Tu código de descuento</h2>
-          <p class="text-body-md text-fg-muted">Por venir de Start IoT. Regístrate, copia el código y úsalo al crear tu plan en AgentWallet.</p>
+          <svg viewBox="0 0 100 100" class="size-12" aria-hidden="true">
+            <path [attr.d]="isotipo.turquesa" class="logo-turquesa" />
+            <path [attr.d]="isotipo.pata" class="logo-marino" />
+            <path [attr.d]="isotipo.flecha" class="logo-flecha" />
+          </svg>
+          <h2 class="text-headline-md font-bold text-fg">Tu código de descuento</h2>
+          <p class="text-body-md text-fg-muted">Por venir de Start IoT. Regístrate, copia el código y úsalo al crear tu plan en Edifica.</p>
         </div>
         <app-registro-form linea="agentwallet" boton="Quiero mi código" icono="redeem" />
-      </ui-card>
+      </div>
     </section>
   `,
   styles: `
-    .aw-capa { transform-origin: bottom; animation: crecer 1.2s cubic-bezier(.2,.8,.2,1) both; }
-    @keyframes crecer { from { transform: scaleY(0.05); } to { transform: scaleY(1); } }
-    @media (prefers-reduced-motion: reduce) { .aw-capa { animation: none; } }
+    .logo-turquesa { fill: var(--edifica-turquesa); }
+    .logo-marino { fill: var(--edifica-marino); }
+    .logo-flecha { fill: var(--edifica-flecha); }
+    .factura { transform: var(--caos); }
+    @media (prefers-reduced-motion: reduce) { .factura { transform: none; } }
+    @media (max-width: 1023px) { .factura { transform: none; } }
   `,
 })
-export class AgentWallet {
-  protected readonly barras = [28, 38, 46, 58, 70, 84, 100];
-  protected readonly capacidades = [
-    { i: 'account_balance', t: 'Cuentas en un lugar', d: 'Bancos, efectivo y tarjetas consolidados.' },
-    { i: 'pie_chart', t: 'Presupuesto vivo', d: 'Sabes cuánto puedes gastar hoy sin afectar tus metas.' },
-    { i: 'event_repeat', t: 'Obligaciones al día', d: 'Recordatorios de pagos, deudas y suscripciones.' },
-    { i: 'trending_up', t: 'Patrimonio que crece', d: 'Metas de ahorro e inversión con seguimiento.' },
-    { i: 'smart_toy', t: 'Asistente con IA', d: 'Pregunta en lenguaje natural y recibe recomendaciones.' },
-    { i: 'store', t: 'Personal y negocio', d: 'Separa tus finanzas personales de las de tu empresa.' },
-  ];
-  protected readonly pasos = ['Conecta tus cuentas y gastos', 'Define tus metas', 'Sigue el plan y mira crecer tu patrimonio'];
+export class Edifica {
+  protected readonly logo = LOGO;
+  protected readonly isotipo = ISOTIPO;
+  protected readonly logoAncho = LOGO_ANCHO;
+  protected readonly logoAlto = LOGO_ALTO;
+  protected readonly facturas = FACTURAS;
+  protected readonly landing = 'https://agentwallet.co/?utm_source=startiot&utm_medium=portal&utm_campaign=referido';
+
+  constructor() {
+    // Momento de Edifica: el titular entra por palabras; al bajar, las cuentas regadas se ordenan,
+    // el titular cambia del problema al orden y los pasos con Max suben como pisos.
+    momento((h) => {
+      const { gsap, raiz } = h;
+      porPalabras(h, '.titular-dolor h1');
+      gsap.from(raiz.querySelectorAll('.factura > div'), { y: -70, opacity: 0, rotation: (i: number) => (i % 2 ? 14 : -14), duration: 1, stagger: 0.07, delay: 0.35, ease: 'expo.out' });
+      gsap.matchMedia().add(ESCRITORIO, () => {
+        gsap
+          .timeline({
+            defaults: { ease: 'power2.inOut' },
+            scrollTrigger: { trigger: raiz.querySelector('.escenario'), start: 'top top', end: '+=110%', pin: true, scrub: 0.6 },
+          })
+          .to(raiz.querySelectorAll('.factura'), { transform: 'translate(0%, 0%) rotate(0deg)', duration: 1, stagger: 0.05 }, 0)
+          .to(raiz.querySelector('.titular-dolor'), { opacity: 0, y: -24, duration: 0.4 }, 0.35)
+          .fromTo(raiz.querySelector('.titular-orden'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5 }, 0.6);
+      });
+      gsap.from(raiz.querySelectorAll('.piso'), {
+        yPercent: 120,
+        opacity: 0,
+        duration: 0.7,
+        stagger: 0.15,
+        ease: 'back.out(1.7)',
+        scrollTrigger: { trigger: raiz.querySelector('.piso'), start: 'top 85%', once: true },
+      });
+    });
+  }
 }
 
 /** /soluciones/driveflow — en desarrollo: landing + lista de espera (POST /api/registros → CRM). Marca siempre oscura. */
@@ -304,8 +375,12 @@ export class AgentWallet {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RegistroForm, SioDepthPhoto, UiButton, UiCard, UiFeatureCard, UiIcon, UiSectionHeader],
   template: `
-    <section class="border-b border-line bg-surface">
-      <div class="page-container grid items-center gap-space-xl py-space-2xl lg:grid-cols-2 lg:py-24">
+    <section class="relative overflow-hidden border-b border-line bg-surface">
+      <!-- Momento de DriveFlow: la ruta se dibuja mientras bajas -->
+      <svg class="ruta pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M -4 88 C 14 70, 26 96, 42 78 S 66 34, 84 48 S 98 30, 104 22" pathLength="1" />
+      </svg>
+      <div class="relative page-container grid items-center gap-space-xl py-space-2xl lg:grid-cols-2 lg:py-24">
         <div class="flex flex-col gap-space-lg">
           <h1 class="text-headline-xl-mobile font-light text-fg sm:text-display">Tu moto, conectada.</h1>
           <p class="max-w-xl text-body-lg text-fg-muted">Telemetría, rutas y seguridad para conductores y flotas de motos, con un dispositivo que se instala en minutos.</p>
@@ -351,12 +426,30 @@ export class AgentWallet {
     </section>
   `,
   styles: `
+    .ruta path { fill: none; stroke: var(--brand-highlight); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: .55; }
     .df-led { box-shadow: 0 0 12px 4px var(--color-highlight); animation: led 1.6s ease-in-out infinite; }
     @keyframes led { 50% { opacity: .35; } }
     @media (prefers-reduced-motion: reduce) { .df-led { animation: none; } }
   `,
 })
 export class DriveFlow {
+  constructor() {
+    // Momento de DriveFlow: el titular entra por palabras y la ruta se traza; al bajar termina de recorrerse.
+    momento((h) => {
+      const { gsap, raiz } = h;
+      porPalabras(h, 'h1', { stagger: 0.09 });
+      const ruta = raiz.querySelector('.ruta path');
+      if (!ruta) return;
+      gsap.set(ruta, { strokeDasharray: 1, strokeDashoffset: 1 });
+      gsap.to(ruta, { strokeDashoffset: 0.45, duration: 1.6, delay: 0.3, ease: 'power2.out' });
+      gsap.to(ruta, {
+        strokeDashoffset: 0,
+        ease: 'none',
+        scrollTrigger: { trigger: raiz.querySelector('section'), start: 'top top', end: 'bottom top', scrub: 0.5 },
+      });
+    });
+  }
+
   protected readonly moto = cld(ACTIVOS.find((a) => a.id === 'moto')!.imagen!, 1400);
 }
 

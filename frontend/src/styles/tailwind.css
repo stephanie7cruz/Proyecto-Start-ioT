@@ -239,5 +239,6 @@
 @utility bg-action {
   background-image: var(--gradient-action, linear-gradient(var(--brand-primary), var(--brand-primary)));
   background-color: var(--brand-primary);
-  color: var(--p-white); /* todos los degradados de acción son profundos: blanco en claro y oscuro */
+  /* Blanco en las líneas de degradado profundo; la agencia (acción dorada) usa azul marino. */
+  color: var(--action-fg, var(--p-white));
 }
