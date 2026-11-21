@@ -232,7 +232,7 @@ const FACTURAS = [
 @Component({
   selector: 'app-edifica',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RegistroForm, UiIcon],
+  imports: [RegistroForm, UiButton, UiIcon],
   template: `
     <section class="escenario relative overflow-hidden bg-surface">
       <div class="page-container grid min-h-[86svh] items-center gap-space-xl py-space-2xl lg:grid-cols-[1.1fr_0.9fr]">
@@ -377,8 +377,8 @@ export class Edifica {
   template: `
     <section class="relative overflow-hidden border-b border-line bg-surface">
       <!-- Momento de DriveFlow: la ruta se dibuja mientras bajas -->
-      <svg class="ruta pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M -4 88 C 14 70, 26 96, 42 78 S 66 34, 84 48 S 98 30, 104 22" pathLength="1" />
+      <svg class="ruta pointer-events-none absolute inset-0 size-full" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <path d="M -58 458 C 202 364, 374 499, 605 406 S 950 177, 1210 250 S 1411 156, 1498 114" />
       </svg>
       <div class="relative page-container grid items-center gap-space-xl py-space-2xl lg:grid-cols-2 lg:py-24">
         <div class="flex flex-col gap-space-lg">
@@ -426,7 +426,7 @@ export class Edifica {
     </section>
   `,
   styles: `
-    .ruta path { fill: none; stroke: var(--brand-highlight); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: .55; }
+    .ruta path { fill: none; stroke: var(--brand-highlight); stroke-width: 3; stroke-linecap: round; opacity: .55; }
     .df-led { box-shadow: 0 0 12px 4px var(--color-highlight); animation: led 1.6s ease-in-out infinite; }
     @keyframes led { 50% { opacity: .35; } }
     @media (prefers-reduced-motion: reduce) { .df-led { animation: none; } }
@@ -438,13 +438,16 @@ export class DriveFlow {
     momento((h) => {
       const { gsap, raiz } = h;
       porPalabras(h, 'h1', { stagger: 0.09 });
-      const ruta = raiz.querySelector('.ruta path');
+      const ruta = raiz.querySelector<SVGPathElement>('.ruta path');
       if (!ruta) return;
-      gsap.set(ruta, { strokeDasharray: 1, strokeDashoffset: 1 });
-      gsap.to(ruta, { strokeDashoffset: 0.45, duration: 1.6, delay: 0.3, ease: 'power2.out' });
-      gsap.to(ruta, {
+      const largo = ruta.getTotalLength();
+      gsap.set(ruta, { strokeDasharray: largo, strokeDashoffset: largo });
+      gsap.to(ruta, { strokeDashoffset: largo * 0.45, duration: 1.6, delay: 0.3, ease: 'power2.out' });
+      // Parte de donde la dejó la entrada (45 %) y termina de recorrerse con el scroll.
+      gsap.fromTo(ruta, { strokeDashoffset: largo * 0.45 }, {
         strokeDashoffset: 0,
         ease: 'none',
+        immediateRender: false,
         scrollTrigger: { trigger: raiz.querySelector('section'), start: 'top top', end: 'bottom top', scrub: 0.5 },
       });
     });

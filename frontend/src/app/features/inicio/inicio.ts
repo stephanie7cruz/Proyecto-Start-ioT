@@ -15,7 +15,7 @@ import { ESCRITORIO, momento, porPalabras } from '../../core/motion/gsap';
   imports: [RouterLink, CopPipe, SioKitFoto, UiButton, UiIcon, UiProductCard],
   template: `
     <!-- Hero -->
-    <section class="border-b border-line bg-surface">
+    <section class="overflow-x-clip border-b border-line bg-surface">
       <div class="page-container flex flex-col gap-space-xl py-space-2xl lg:py-space-3xl">
         <div class="flex flex-col items-center gap-space-lg text-center">
           <h1 class="text-headline-xl-mobile text-fg sm:text-display lg:text-[3.25rem] lg:leading-[1.1]">

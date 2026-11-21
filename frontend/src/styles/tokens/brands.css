@@ -57,7 +57,19 @@
 /* ── Start AI · agencia (manual: el del CRM — azul marino, estrella dorada, violeta, Plus Jakarta Sans) ──
    Siempre oscuro (BrandService lo fuerza), así que claro y oscuro llevan los mismos valores. La acción es
    dorada con texto azul marino (--action-fg), no blanca como en las otras líneas. */
-[data-brand='start-ai'],
+[data-brand='start-ai'] {
+  /* En contexto claro (menú del header, tarjetas de /soluciones) solo cambia el color de marca, legible sobre blanco. */
+  --brand-primary: #d5b317;
+  --brand-on-primary: #0a1628;
+  --brand-text: #7a6200;
+  --brand-secondary: #0a1628;
+  --brand-highlight: #6f48a8;
+  --brand-accent: #8760be;
+  --gradient-brand: linear-gradient(135deg, #f4c430 0%, #d5b317 55%, #8760be 100%);
+  --gradient-action: linear-gradient(135deg, #f4c430, #d5b317);
+  --action-fg: #0a1628;
+  --brand-font: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+}
 .dark[data-brand='start-ai'],
 .dark [data-brand='start-ai'] {
   --sys-bg-canvas: #0a1628;
