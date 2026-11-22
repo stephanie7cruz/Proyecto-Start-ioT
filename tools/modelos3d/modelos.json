@@ -1,0 +1,44 @@
+{
+  "_nota": "Modelos realistas de Sketchfab con licencia comercial. 'giro' (grados en Z) deja el frente mirando a +X; 'largo' es la medida real (m) del lado más largo; 'caras' es el máximo de polígonos para la web; 'puntos' son posiciones relativas a la caja del modelo (0 a 1 en x = atrás→frente, y = derecha→izquierda, z = suelo→techo).",
+  "carro": {
+    "uid": "e5260672b3614b6abb1e00c9d487ba6c", "giro": 0, "largo": 4.4, "caras": 250000,
+    "puntos": { "gps": [0.68, 0.5, 0.5], "microfono": [0.55, 0.5, 0.9], "bateria": [0.88, 0.35, 0.55], "sos": [0.5, 0.75, 0.55], "obd": [0.7, 0.75, 0.35] }
+  },
+  "moto": {
+    "uid": "c8c2a4c00c464c99969b1fc7503b14d2", "giro": 0, "largo": 2.0, "caras": 150000,
+    "puntos": { "gps": [0.35, 0.5, 0.7], "bateria": [0.45, 0.4, 0.55] }
+  },
+  "camion": {
+    "uid": "070bc8b65a224ca89a03bb6d67e22edc", "giro": 0, "largo": 6.0, "caras": 180000,
+    "puntos": { "gps": [0.86, 0.5, 0.45], "microfono": [0.82, 0.5, 0.85], "bateria": [0.78, 0.3, 0.2], "sos": [0.86, 0.7, 0.45], "llantas": [0.2, 0.05, 0.12], "parabrisas": [0.97, 0.5, 0.8], "cabina": [0.8, 0.5, 0.85] }
+  },
+  "flotas": { "copia_de": "camion" },
+  "carga": {
+    "uid": "a7c5155c857949548a9687a617702c23", "remolque": "575958a53e3d4e9f8bcfb1ee2cef67bf", "giro": 0, "largo": 6.2, "caras": 250000,
+    "puntos": { "gps": [0.85, 0.5, 0.45], "microfono": [0.8, 0.5, 0.85], "bateria": [0.55, 0.15, 0.25], "sos": [0.85, 0.7, 0.45], "llantas": [0.25, 0.05, 0.12], "parabrisas": [0.97, 0.5, 0.75], "cabina": [0.78, 0.5, 0.85] }
+  },
+  "casa": {
+    "uid": "c9d13217f4cc4f098d8c221a9dbbbc27", "giro": 0, "largo": 14.0, "caras": 200000,
+    "puntos": { "puerta": [0.99, 0.5, 0.2], "teclado": [0.99, 0.4, 0.12], "cerradura": [0.99, 0.55, 0.1], "timbre": [0.99, 0.62, 0.13], "camara_ext": [0.99, 0.05, 0.4], "camara_int": [0.9, 0.5, 0.55], "sensor": [0.99, 0.75, 0.25], "panel": [0.95, 0.3, 0.15], "sirena": [0.99, 0.5, 0.65], "gps": [0.99, 0.5, 0.12] }
+  },
+  "finca": {
+    "uid": "6eb941cd65eb4495b56e10a829cdf129", "giro": 0, "largo": 16.0, "caras": 200000,
+    "puntos": { "sensor": [0.99, 0.05, 0.15], "panel": [0.95, 0.5, 0.3], "sirena": [0.99, 0.2, 0.7], "camara_ext": [0.99, 0.95, 0.7], "gps": [0.95, 0.5, 0.3] }
+  },
+  "edificio": {
+    "uid": "aa7ff84baa8a4b38affaa38acdc0d7b1", "giro": 0, "largo": 16.0, "caras": 150000,
+    "puntos": { "puerta": [0.99, 0.5, 0.28], "teclado": [0.99, 0.42, 0.15], "cerradura": [0.99, 0.54, 0.12], "timbre": [0.99, 0.38, 0.17], "camara_ext": [0.99, 0.05, 0.4], "camara_int": [0.85, 0.7, 0.3], "sensor": [0.99, 0.6, 0.28], "panel": [0.9, 0.3, 0.2], "sirena": [0.99, 0.95, 0.45], "gps": [0.99, 0.5, 0.15] }
+  },
+  "apartamento": {
+    "uid": "afb8cb0cbee1488caf61471ef14041e9", "giro": 0, "largo": 7.0, "caras": 150000,
+    "puntos": { "puerta": [0.5, 0.02, 0.75], "teclado": [0.6, 0.02, 0.45], "cerradura": [0.55, 0.02, 0.38], "timbre": [0.65, 0.02, 0.5], "camara_int": [0.05, 0.05, 0.9], "camara_ext": [0.5, 0.0, 0.85], "sensor": [0.02, 0.5, 0.6], "panel": [0.75, 0.02, 0.55], "sirena": [0.02, 0.9, 0.9], "gps": [0.55, 0.02, 0.38] }
+  },
+  "persona": {
+    "uid": "a46bc9f67aaa415bb4f3241eef900e7f", "giro": 0, "largo": 1.78, "medida": "alto", "caras": 60000,
+    "puntos": { "gps": [0.6, 0.35, 0.5], "bolsillo": [0.6, 0.35, 0.5], "morral": [0.2, 0.5, 0.72] }
+  },
+  "perro": {
+    "uid": "1f56cfbab07e4fe49b5d9e521c82073a", "giro": 0, "largo": 1.0, "caras": 60000,
+    "puntos": { "gps": [0.82, 0.5, 0.72], "collar": [0.82, 0.5, 0.72] }
+  }
+}

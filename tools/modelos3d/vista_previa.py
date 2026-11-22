@@ -10,7 +10,7 @@ RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 ENTRADA = os.path.join(RAIZ, 'frontend', 'public', '3d')
 SALIDA = sys.argv[sys.argv.index('--') + 1]
 
-for nombre in ['carro', 'moto', 'camion', 'carga', 'personas', 'mascotas']:
+for nombre in (sys.argv[sys.argv.index('--') + 2:] or ['carro', 'moto', 'camion', 'carga', 'casa', 'finca', 'edificio', 'apartamento', 'persona']):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=os.path.join(ENTRADA, nombre + '.glb'))
     objs = [o for o in bpy.context.scene.objects if o.type == 'MESH']
