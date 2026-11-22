@@ -77,7 +77,7 @@ export const DEPARTAMENTOS = [
               <ui-field for="linea2" label="Apartamento, barrio, referencia">
                 <input uiInput id="linea2" formControlName="linea2" autocomplete="address-line2" />
               </ui-field>
-              <ui-field for="notas" label="Notas para la entrega o la instalación">
+              <ui-field for="notas" label="Notas para la entrega">
                 <textarea uiInput multiline id="notas" formControlName="notas"></textarea>
               </ui-field>
             </div>

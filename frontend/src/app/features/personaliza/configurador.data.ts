@@ -1,12 +1,13 @@
 /**
  * Datos del configurador "Arma tu kit".
- * Catálogo legacy (legacy-html/Template/data.json, mismo origen que la migración V2), planes y reglas del legacy.
+ * Catálogo legacy (legacy-html/Template/data.json, mismo origen que la migración V2) y reglas del legacy.
+ * Solo se vende hardware: no hay planes de rastreo (decisión del 22 nov 2026).
  * El configurador usa el catálogo de la API (/api/tienda/productos); este local es el respaldo y el prerender.
- * ACTIVOS: fotos y coordenadas del legacy (indexPersonaliza / scriptPersonaliza.js) para ubicar las tarjetas sobre la foto.
+ * ACTIVOS: fotos reales (fotos.ts, con su crédito) y los puntos donde va cada equipo sobre la foto.
  */
 
-export type ActivoId = 'carro' | 'moto' | 'camion' | 'carga' | 'flotas' | 'casa' | 'negocio' | 'personas' | 'mascotas';
-export type PlanId = 'start' | 'starter' | 'enterprise';
+export type ActivoId =
+  | 'carro' | 'moto' | 'camion' | 'carga' | 'flotas' | 'casa' | 'apartamento' | 'finca' | 'negocio' | 'personas' | 'mascotas';
 
 export interface Dispositivo {
   id: string;
@@ -21,12 +22,16 @@ export interface Dispositivo {
   compatibles: string[];
 }
 
+import { FOTOS, Foto, credito } from './fotos';
+
 const CLD = 'https://res.cloudinary.com/dsr4y9xyl/image/upload';
 
-/** Inserta transformaciones de Cloudinary (formato y calidad automáticos, ancho). */
+/** Inserta transformaciones de Cloudinary (formato y calidad automáticos, ancho). Otras URL pasan tal cual. */
 export function cld(url: string | null | undefined, ancho: number): string {
   // Producto sin foto todavía (se carga en /admin/catalogo): imagen neutra.
   if (!url) return '/img/sin-foto.svg';
+  // Wikimedia sirve miniaturas en anchos estándar (500, 960, 1280…; otros dan 400) en la ruta (…/1280px-archivo.jpg).
+  if (url.includes('/wikipedia/commons/thumb/')) return url.replace(/\/\d+px-/, '/' + (ancho <= 500 ? 500 : ancho <= 960 ? 960 : 1280) + 'px-');
   return url.replace('/image/upload/', `/image/upload/f_auto,q_auto,w_${ancho}/`);
 }
 
@@ -111,14 +116,14 @@ export function esCompatible(dispositivo: Dispositivo, rastreadores: Dispositivo
   return rastreadores.some((r) => r.compatibles.includes(dispositivo.id));
 }
 
-/** Instalación según el tipo de equipo (texto para el usuario). */
+/** Cómo se conecta según el tipo de equipo (texto para el usuario). Start IoT no hace instalaciones. */
 export function instalacion(d: Dispositivo): string {
   const s = d.specs.join(' ').toLowerCase();
   if (s.includes('plug and play')) return 'Lo conectas tú en segundos al encendedor.';
   if (s.includes('obd')) return 'Lo conectas tú al puerto OBD, sin cables.';
   if (s.includes('collar')) return 'Se ajusta al collar de tu mascota.';
   if (d.activos.includes('personas')) return 'Lo llevas en el bolsillo, el bolso o la maleta.';
-  return 'Va conectado a la energía del vehículo: lo instala un técnico (costo aparte).';
+  return 'Va conectado a la energía del vehículo. Te llega con su manual paso a paso.';
 }
 
 /** Voltaje de operación si viene en las especificaciones (p. ej. "9-90 V"). */
@@ -126,16 +131,14 @@ export function voltaje(d: Dispositivo): string | null {
   return d.specs.find((s) => /\d\s*(-|a)\s*\d+\s*v$/i.test(s)) ?? null;
 }
 
-// ── Qué proteges (selector del configurador, igual al legacy) ─────────────
+// ── Qué proteges (segmentos del configurador) ─────────────
 
 export type Grupo = 'vehiculo' | 'espacio' | 'personal';
 
-/** Posición de una tarjeta sobre la foto, en % (las del legacy caen sobre los círculos de cada imagen). */
-export interface Coord {
+/** Punto de la foto (%, sobre el lienzo 16:9) donde va un equipo. */
+export interface Punto {
   top: number;
   left: number;
-  /** Punto de instalación sobre la foto (%), para escenas cuya foto no trae líneas dibujadas. */
-  punto?: { top: number; left: number };
 }
 
 export interface Activo {
@@ -144,85 +147,91 @@ export interface Activo {
   icono: string;
   frase: string;
   grupo: Grupo;
-  /** Mensaje bajo el selector (copy del legacy, sin promesas que el catálogo no cumple). */
-  mensaje: string;
-  /** Foto del legacy (700×292) con los círculos donde van las tarjetas. Sin foto: tarjetas en un panel. */
-  imagen?: string;
-  /** coords[0] = rastreador; luego los accesorios compatibles en orden. */
-  coords: Coord[];
+  /** Para el banner de segmentos: los modelos más vendidos y robados en Colombia que cubre. */
+  modelos: string;
+  imagen: string;
+  /** Crédito que exige la licencia de la foto. */
+  credito: string;
+  /** object-position del encuadre 16:9. */
+  pos: string;
+  /** Un punto por equipo: puntos[0] = rastreador (vehículos); luego accesorios. Su número es el cupo del lienzo. */
+  puntos: Punto[];
 }
+
+const foto = (f: Foto) => ({ imagen: f.src, credito: credito(f) });
 
 export const ACTIVOS: Activo[] = [
   {
     id: 'carro', nombre: 'Carro', icono: 'directions_car', grupo: 'vehiculo', frase: 'Protege a tu familia y tu inversión.',
-    mensaje: 'Diseña el sistema de seguridad perfecto para tu carro: ubícalo, rastréalo y contrólalo en tiempo real.',
-    imagen: `${CLD}/v1739264947/5_la63bl.png`,
-    coords: [{ top: 50, left: 3 }, { top: 50, left: 80 }, { top: 3, left: 80 }, { top: 0, left: 1 }],
+    modelos: 'Mazda CX-30, Chevrolet Onix, Renault Duster, Kia Picanto, Toyota Corolla Cross',
+    ...foto(FOTOS.carro), pos: '50% 90%',
+    puntos: [{ top: 36, left: 52 }, { top: 24, left: 60 }, { top: 62, left: 24 }, { top: 30, left: 47 }],
   },
   {
     id: 'moto', nombre: 'Moto', icono: 'two_wheeler', grupo: 'vehiculo', frase: 'Sabes dónde está, siempre.',
-    mensaje: 'Toma el control de tu moto: GPS preciso, alertas en tu celular y cada trayecto registrado.',
-    imagen: `${CLD}/v1739264943/6_lsntlw.png`,
-    coords: [{ top: 2, left: 13 }, { top: 49, left: 6 }],
+    modelos: 'Bajaj Pulsar NS, Yamaha NMAX, AKT, Honda CB 190',
+    ...foto(FOTOS.pulsar), pos: '50% 75%',
+    puntos: [{ top: 32, left: 40 }, { top: 52, left: 52 }],
   },
   {
     id: 'camion', nombre: 'Camión', icono: 'local_shipping', grupo: 'vehiculo', frase: 'Cada ruta, cada parada, en tiempo real.',
-    mensaje: 'Optimiza la gestión de tu camión: ubica y rastrea cada ruta en tiempo real para mejorar la logística y la seguridad.',
-    imagen: `${CLD}/v1739264944/7_slutxo.png`,
-    coords: [{ top: 50, left: 2 }, { top: 50, left: 20 }, { top: 50, left: 80 }, { top: 50, left: 50 }, { top: 0, left: 80 }, { top: 0, left: 1 }],
+    modelos: 'Chevrolet NHR, Isuzu NPR, Foton, JAC',
+    ...foto(FOTOS.nhr), pos: '50% 95%',
+    puntos: [{ top: 40, left: 47 }, { top: 26, left: 40 }, { top: 62, left: 44 }, { top: 45, left: 55 }, { top: 74, left: 33 }, { top: 22, left: 47 }],
   },
   {
     id: 'carga', nombre: 'Carga', icono: 'inventory_2', grupo: 'vehiculo', frase: 'Tu mercancía, ubicada de punta a punta.',
-    mensaje: 'Maximiza la eficiencia de tus envíos: controla cada carga con rastreo satelital en tiempo real.',
-    imagen: `${CLD}/v1739264944/8_o2prh9.png`,
-    coords: [{ top: 1, left: 80 }, { top: 50, left: 40 }, { top: 50, left: 20 }, { top: 50, left: 0 }, { top: 0, left: 1 }, { top: 60, left: 20 }],
+    modelos: 'Tractocamiones, carrocerías y contenedores',
+    ...foto(FOTOS.carga), pos: '50% 60%',
+    puntos: [{ top: 50, left: 18 }, { top: 42, left: 12 }, { top: 55, left: 30 }, { top: 48, left: 22 }, { top: 77, left: 56 }, { top: 38, left: 60 }],
   },
   {
     id: 'flotas', nombre: 'Flotas', icono: 'airport_shuttle', grupo: 'vehiculo', frase: 'Toda tu flota en una sola pantalla.',
-    mensaje: 'Gestiona tu flota con precisión: ubica y controla todos tus vehículos en tiempo real.',
-    imagen: `${CLD}/v1739264946/9_mem2mw.png`,
-    coords: [{ top: 5, left: 75 }, { top: 50, left: 5 }, { top: 0, left: 20 }, { top: 50, left: 80 }, { top: 1, left: 5 }, { top: 50, left: 20 }],
+    modelos: 'Flotas de camiones, furgones y motos de reparto',
+    ...foto(FOTOS.flotas), pos: '50% 60%',
+    puntos: [{ top: 45, left: 26 }, { top: 58, left: 26 }, { top: 45, left: 70 }, { top: 58, left: 70 }, { top: 84, left: 22 }, { top: 84, left: 74 }],
   },
   {
     id: 'casa', nombre: 'Casa', icono: 'home', grupo: 'espacio', frase: 'Tu puerta y tu entrada, en el celular.',
-    mensaje: 'Abre la puerta de tu casa con control remoto, clave o tarjeta. Elige tu kit o pide una cotización.',
-    // Foto: Salman Saqib (Unsplash License). Recorte 1400×584 centrado en la puerta.
-    imagen: 'https://images.unsplash.com/photo-1706808849777-96e0d7be3bb7?w=1400&h=584&fit=crop&crop=focalpoint&fp-x=0.46&fp-y=0.62&fm=jpg&q=75',
-    coords: [
-      { top: 3, left: 1, punto: { top: 33, left: 46 } }, // electroimán en el marco de la puerta
-      { top: 50, left: 1, punto: { top: 50, left: 42 } }, // teclado al lado de la puerta
-      { top: 3, left: 85, punto: { top: 52, left: 50 } }, // control: abre la misma puerta
-      { top: 50, left: 85 },
-    ],
+    modelos: 'Puerta principal, garaje y patio',
+    // Foto: Salman Saqib (Unsplash License).
+    imagen: 'https://images.unsplash.com/photo-1706808849777-96e0d7be3bb7?w=1600&h=900&fit=crop&fm=jpg&q=75',
+    credito: 'Foto: Salman Saqib · Unsplash', pos: '50% 60%',
+    puntos: [{ top: 47, left: 44 }, { top: 58, left: 54 }, { top: 58, left: 50 }, { top: 56, left: 47 }, { top: 52, left: 57 }, { top: 32, left: 70 }],
+  },
+  {
+    id: 'apartamento', nombre: 'Apartamento', icono: 'apartment', grupo: 'espacio', frase: 'Mira quién llega, estés donde estés.',
+    modelos: 'Puerta del apartamento, portería y parqueadero',
+    ...foto(FOTOS.apartamento), pos: '50% 60%',
+    puntos: [{ top: 55, left: 38 }, { top: 48, left: 60 }, { top: 70, left: 45 }, { top: 62, left: 52 }, { top: 58, left: 66 }, { top: 40, left: 80 }],
+  },
+  {
+    id: 'finca', nombre: 'Finca', icono: 'cottage', grupo: 'espacio', frase: 'Tu finca vigilada aunque estés lejos.',
+    modelos: 'Portón, casa principal, corrales y bodegas',
+    ...foto(FOTOS.finca), pos: '50% 50%',
+    puntos: [{ top: 60, left: 42 }, { top: 48, left: 30 }, { top: 66, left: 52 }, { top: 58, left: 36 }, { top: 52, left: 47 }, { top: 38, left: 55 }],
   },
   {
     id: 'negocio', nombre: 'Oficina o local', icono: 'storefront', grupo: 'espacio', frase: 'Controla quién entra y mira tu negocio en vivo.',
-    mensaje: 'Controla quién entra a tu oficina o local: control remoto, clave o tarjeta. Elige tu kit o pide una cotización.',
-    // Foto: Unsplash (Unsplash License). Recorte 1400×584 sobre la entrada de vidrio.
-    imagen: 'https://images.unsplash.com/photo-1673551799281-3a08f4dba4f5?w=1400&h=584&fit=crop&crop=focalpoint&fp-x=0.55&fp-y=0.55&fm=jpg&q=75',
-    coords: [
-      { top: 3, left: 1, punto: { top: 19, left: 38 } }, // electroimán en el marco superior de la puerta de vidrio
-      { top: 50, left: 1, punto: { top: 53, left: 34 } }, // teclado al lado de la manija
-      { top: 3, left: 85, punto: { top: 47, left: 40 } }, // control: abre esa puerta
-      { top: 50, left: 85 },
-    ],
+    modelos: 'Entrada, caja, bodega y oficinas',
+    // Foto: Unsplash (Unsplash License).
+    imagen: 'https://images.unsplash.com/photo-1673551799281-3a08f4dba4f5?w=1600&h=900&fit=crop&crop=focalpoint&fp-x=0.55&fp-y=0.55&fm=jpg&q=75',
+    credito: 'Foto: Unsplash', pos: '50% 55%',
+    puntos: [{ top: 25, left: 38 }, { top: 55, left: 34 }, { top: 50, left: 40 }, { top: 52, left: 45 }, { top: 45, left: 31 }, { top: 20, left: 70 }],
   },
   {
-    id: 'personas', nombre: 'Personas', icono: 'groups', grupo: 'personal', frase: 'Tu equipo y tu familia, siempre ubicados.',
-    mensaje: 'Protege a tu equipo: botón de pánico y rastreo en tiempo real para tus colaboradores y tu familia.',
-    imagen: `${CLD}/v1739264945/10_ues1f7.png`,
-    coords: [{ top: 25, left: 80 }],
+    id: 'personas', nombre: 'Personas', icono: 'groups', grupo: 'personal', frase: 'Tu familia y tu equipo, siempre ubicados.',
+    modelos: 'Niños, adultos mayores y colaboradores',
+    ...foto(FOTOS.personas), pos: '50% 50%',
+    puntos: [{ top: 42, left: 50 }],
   },
   {
     id: 'mascotas', nombre: 'Mascotas', icono: 'pets', grupo: 'personal', frase: 'Que nunca se pierdan.',
-    mensaje: 'Cuida a tus peludos: rastréalos en tiempo real y asegúrate de que nunca se alejen de tu lado.',
-    imagen: `${CLD}/v1739264945/11_mfqnih.png`,
-    coords: [{ top: 1, left: 80 }],
+    modelos: 'Perros y gatos',
+    ...foto(FOTOS.mascotas), pos: '50% 50%',
+    puntos: [{ top: 45, left: 33 }],
   },
 ];
-
-/** Portada del configurador antes de elegir (legacy: "Diseña tu kit GPS"). */
-export const PORTADA = `${CLD}/v1739264946/4_dty70r.png`;
 
 /** Categorías del catálogo (columna producto.categoria). Las nuevas se cargan desde /admin/catalogo. */
 export const CATEGORIAS: { value: string; label: string; corto: string }[] = [
@@ -230,6 +239,8 @@ export const CATEGORIAS: { value: string; label: string; corto: string }[] = [
   { value: 'ACCESORIO', label: 'Accesorios', corto: 'Accesorio' },
   { value: 'CAMARA', label: 'Cámaras', corto: 'Cámara' },
   { value: 'ACCESO', label: 'Control de acceso', corto: 'Control de acceso' },
+  { value: 'TELEPORTERO', label: 'Teleporteros y videoporteros', corto: 'Teleportero' },
+  { value: 'CERRADURA', label: 'Cerraduras electrónicas', corto: 'Cerradura electrónica' },
   { value: 'ALARMA', label: 'Alarmas y sensores', corto: 'Alarma y sensores' },
   { value: 'CORTE', label: 'Corte de motor', corto: 'Corte de motor' },
 ];
@@ -271,53 +282,29 @@ export function accesoriosDe(activo: ActivoId, gps: Equipo | undefined, catalogo
   return catalogo.filter((p) => p.categoria !== 'GPS' && p.activos.includes(activo) && funcionaCon(p, gps));
 }
 
-/** Equipos de casa u oficina (acceso, cámaras, alarmas); los sin "dónde se usa" sirven para ambos. Primero los kits completos (más caros). */
-export function equiposDeEspacio(activo: ActivoId, catalogo: Equipo[]): Equipo[] {
-  return catalogo
-    .filter((p) => ['ACCESO', 'CAMARA', 'ALARMA'].includes(p.categoria) && (!p.activos.length || p.activos.includes(activo)))
-    .sort((a, b) => b.precio - a.precio);
-}
+/** Lo que se vende para espacios (casa, apartamento, finca, negocio), en el orden en que se muestra. */
+export const TIPOS_ESPACIO: { categoria: string; nombre: string; descripcion: string }[] = [
+  { categoria: 'ACCESO', nombre: 'Electroimán y control de acceso', descripcion: 'Abre la puerta con control remoto, clave o tarjeta.' },
+  { categoria: 'CERRADURA', nombre: 'Cerradura electrónica', descripcion: 'Abre con huella, clave, tarjeta o desde el celular.' },
+  { categoria: 'TELEPORTERO', nombre: 'Teleportero', descripcion: 'Mira y habla con quien timbra, y abre desde adentro o desde el celular.' },
+  { categoria: 'CAMARA', nombre: 'Cámara', descripcion: 'Mira tu entrada en vivo desde el celular y recibe alertas de movimiento.' },
+];
+export const CATEGORIAS_ESPACIO = TIPOS_ESPACIO.map((t) => t.categoria);
 
-
-// ── Planes de rastreo (legacy: precio mensual por equipo GPS) ─────────────
-
-export const PLANES: Record<PlanId, { nombre: string; mensual: number; para: string; alertas: string[] }> = {
-  start: {
-    nombre: 'Start', mensual: 20000, para: 'Para empezar a rastrear.',
-    alertas: ['Botón SOS', 'Geocerca', 'Alerta de velocidad', 'Bloqueo de motor', 'Distancia de recorrido',
-      'Reporte de paradas y tiempo detenido', 'Encendido y apagado'],
-  },
-  starter: {
-    nombre: 'Starter', mensual: 25000, para: 'Para pequeñas y medianas empresas.',
-    alertas: ['Botón SOS', 'Geocerca', 'Alerta de velocidad', 'Encendido y apagado', 'Entrega de pedidos',
-      'Bloqueo de motor', 'Reporte de paradas y tiempo detenido', 'Desconexión de batería',
-      'Velocidad en geocercas', 'Distancia de recorrido', 'Evento fuera de horario', 'Ingreso y salida de geocerca'],
-  },
-  enterprise: {
-    nombre: 'Enterprise', mensual: 30000, para: 'Para flotas y operación logística.',
-    alertas: ['Botón SOS', 'Geocerca', 'Alerta de velocidad', 'Control de encendido y apagado', 'Recogida y entrega',
-      'Bloqueo de motor', 'Reporte de paradas y tiempo detenido', 'Desconexión de batería', 'Velocidad en geocercas',
-      'Distancia de recorrido', 'Evento fuera de horario', 'Ingreso y salida de geocerca', 'Conducción brusca',
-      'Mantenimiento', 'Exceso de velocidad', 'Vehículo fuera de ruta', 'Equipo sin reportar', 'Vehículo en marcha',
-      'Anti-jamming', 'Ralentí', 'Enganche y desenganche del planchón', 'Accesorios y sensores',
-      'Distancia entre vehículos'],
-  },
-};
-
-export const SUSCRIPCIONES = [
-  { meses: 0, label: 'Prueba' },
-  { meses: 3, label: '3 meses' },
-  { meses: 6, label: '6 meses' },
-  { meses: 12, label: '1 año' },
-] as const;
+/** Equipo «Pide precio»: un tipo que aún no tiene producto publicado. No va al carrito; abre la cotización. */
+export const esCotizar = (e: Equipo) => e.slug.startsWith('cotizar-');
 
 /**
- * Plan según las reglas del legacy (definirPlan de scriptPersonaliza.js), contando unidades GPS
- * reales (GPS por vehículo × vehículos) en vez de kits: flotas o más de 6 GPS → Enterprise;
- * camión/carga con 4 a 6 GPS → Starter; el resto → Start.
+ * Equipos de un espacio: los productos publicados de cada tipo (los sin "dónde se usa" sirven para todos, los
+ * kits completos primero) y, por cada tipo sin producto, un nodo «Pide precio».
  */
-export function definirPlan(totalGps: number, activo: ActivoId): PlanId {
-  if (activo === 'flotas' || totalGps > 6) return 'enterprise';
-  if ((activo === 'camion' || activo === 'carga') && totalGps >= 4) return 'starter';
-  return 'start';
+export function equiposDeEspacio(activo: ActivoId, catalogo: Equipo[]): Equipo[] {
+  return TIPOS_ESPACIO.flatMap((t) => {
+    const productos = catalogo
+      .filter((p) => p.categoria === t.categoria && (!p.activos.length || p.activos.includes(activo)))
+      .sort((a, b) => b.precio - a.precio);
+    return productos.length
+      ? productos
+      : [{ slug: 'cotizar-' + t.categoria.toLowerCase(), nombre: t.nombre, descripcion: t.descripcion, categoria: t.categoria, activos: [], precio: 0, imagen: '', specs: [], compatibles: [] }];
+  });
 }

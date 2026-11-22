@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
 import { CopPipe, UiButton, UiCard, UiEmptyState, UiIcon, UiIconButton } from '../../shared/ui';
 import { CATALOGO_LOCAL, TiendaService } from '../../core/services/tienda.service';
-import { PLANES, cld } from '../personaliza/configurador.data';
+import { cld } from '../personaliza/configurador.data';
 
 @Component({
   selector: 'app-carrito',
@@ -66,16 +66,14 @@ import { PLANES, cld } from '../personaliza/configurador.data';
               <a uiButton size="sm" routerLink="/personaliza"><ui-icon name="tune" [size]="18" />Elegir GPS</a>
             </div>
           }
-          @if (sinPlan(); as falta) {
-            <div class="flex flex-col gap-space-sm rounded-lg border border-highlight/40 bg-highlight-soft p-space-md sm:flex-row sm:items-center">
-              <ui-icon name="satellite_alt" class="text-highlight" />
-              <p class="flex-1 text-body-md text-fg">
-                <span class="block text-title-md">{{ falta === 1 ? 'Tu rastreador necesita' : 'Tus ' + falta + ' rastreadores necesitan' }} un plan</span>
-                Sin plan no reportan en la app. Plan Start: {{ mensual | cop }} al mes por equipo, con 7 alertas.
-              </p>
-              <button uiButton size="sm" type="button" (click)="agregarPlan(falta)"><ui-icon name="add" [size]="18" />Agregar 3 meses</button>
-            </div>
-          }
+          <div class="flex items-start gap-space-sm rounded-lg border border-line bg-surface p-space-md">
+            <ui-icon name="menu_book" class="mt-0.5 text-highlight" />
+            <p class="flex-1 text-body-md text-fg">
+              <span class="block text-title-md">Tu compra incluye los manuales de uso</span>
+              Cada equipo llega con su guía paso a paso para conectarlo y usarlo. Puedes verlas desde ya.
+            </p>
+            <a uiButton size="sm" variant="outline" routerLink="/manuales">Ver manuales</a>
+          </div>
           </div>
 
           <ui-card padding="md" class="lg:sticky lg:top-20 lg:col-span-4">
@@ -112,33 +110,16 @@ import { PLANES, cld } from '../personaliza/configurador.data';
 export class Carrito {
   protected readonly cart = inject(CartService);
   protected readonly cld = cld;
-  protected readonly mensual = PLANES.start.mensual;
   private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: CATALOGO_LOCAL });
 
   private readonly gps = computed(() =>
     this.cart.list().filter((i) => this.productos().find((p) => p.slug === i.slug)?.categoria === 'GPS'),
   );
-  /** Accesorios o planes sin un GPS que los reciba (el backend también lo rechaza). */
+  /** Accesorios sin un GPS que los reciba (el backend también lo rechaza). */
   protected readonly sinGps = computed(() => {
     const nGps = this.gps().reduce((n, i) => n + i.cantidad, 0);
-    const planes = this.cart.list().filter((i) => i.slug.startsWith('plan-')).reduce((n, i) => n + i.cantidad, 0);
     const accesorios = this.cart.list().filter((i) => this.productos().find((p) => p.slug === i.slug)?.categoria === 'ACCESORIO');
     if (!nGps && accesorios.length) return accesorios.map((a) => a.nombre).join(', ') + ' se conecta' + (accesorios.length > 1 ? 'n' : '') + ' a un GPS y en tu carrito no hay ninguno.';
-    if (planes > nGps) return `Tienes ${planes} plan${planes > 1 ? 'es' : ''} de rastreo y ${nGps} GPS: cada plan cubre un GPS.`;
     return '';
   });
-  /** Rastreadores en el carrito sin plan de rastreo que los cubra. */
-  protected readonly sinPlan = computed(() => {
-    const planes = this.cart.list().filter((i) => i.slug.startsWith('plan-')).reduce((n, i) => n + i.cantidad, 0);
-    return Math.max(0, this.gps().reduce((n, i) => n + i.cantidad, 0) - planes);
-  });
-
-  protected agregarPlan(cantidad: number): void {
-    // ponytail: plan Start para compras sueltas; el configurador aplica Starter/Enterprise según la cantidad y el activo.
-    const activo = this.productos().find((p) => p.slug === this.gps()[0]?.slug)?.activos[0] ?? 'carro';
-    this.cart.add(
-      { slug: `plan-start-${activo}-3`, nombre: 'Plan Start · 3 meses', precio: this.mensual * 3, imagen: '', detalle: 'Rastreo en tiempo real · por equipo' },
-      cantidad,
-    );
-  }
 }

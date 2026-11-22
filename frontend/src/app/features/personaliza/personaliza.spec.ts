@@ -35,33 +35,33 @@ describe('Personaliza (docs/DISENO_FRONT.md §4.5)', () => {
     expect(el.textContent).toContain('322.096');
   });
 
-  it('flujo completo: agregar kit → mis kits → plan recomendado → resumen → carrito', () => {
+  it('flujo completo: guardar kit → abrirlo en el lienzo → resumen → carrito, solo hardware', () => {
     const f = crear();
     const el: HTMLElement = f.nativeElement;
     const cart = TestBed.inject(CartService);
     cart.clear();
     boton(el, 'Elegir BOTÓN SOS').click();
     f.detectChanges();
-    porTexto(el, 'Agregar kit').click();
+    expect(el.querySelector('aside h2')?.textContent).withContext('la ficha muestra el último equipo tocado').toContain('BOTÓN SOS');
+    porTexto(el, 'Guardar kit').click();
     f.detectChanges();
-    expect(el.textContent).toContain('¡Excelente elección!');
+    expect(el.textContent).toContain('Mis kits (1)');
+    expect(boton(el, 'Elegir GPS VT08F')).withContext('el lienzo queda listo para otro kit').toBeTruthy();
 
-    porTexto(el, 'Ver mis kits').click();
+    boton(el, 'Ver en el lienzo el kit de Carro').click();
     f.detectChanges();
-    expect(el.textContent).toContain('1 kit para Carro');
+    expect(boton(el, 'Quitar BOTÓN SOS')).withContext('el kit abierto se ve en el lienzo').toBeTruthy();
+    expect(el.textContent).toContain('Actualizar kit');
 
-    porTexto(el, 'Siguiente: plan de rastreo').click();
+    porTexto(el, 'Ver resumen').click();
     f.detectChanges();
-    expect(el.textContent).toContain('Recomendado');
-    expect(el.textContent).toContain('1 GPS');
-
-    porTexto(el, 'Siguiente: resumen').click();
-    f.detectChanges();
-    expect(el.textContent).toContain('221.048'); // equipos 161.048 + Start 20.000 × 1 × 3
+    expect(el.textContent).toContain('161.048');
+    expect(el.textContent).not.toContain('Plan');
 
     porTexto(el, 'Agregar al carrito').click();
     f.detectChanges();
-    expect(cart.list().map((i) => i.slug)).toEqual(['strt3', 'strt8', 'plan-start-carro-3']);
+    expect(cart.list().map((i) => i.slug)).toEqual(['strt3', 'strt8']);
+    expect(el.textContent).toContain('Tu compra incluye los manuales de uso');
     cart.clear();
   });
 });

@@ -49,41 +49,45 @@ class StartIotApplicationTests {
         mvc.perform(get("/api/tienda/productos/STRT3")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.producto.precio").value(153051)).andExpect(jsonPath("$.producto.costo").doesNotExist());
 
-        // El precio que manda el navegador se ignora; el plan se cobra por equipo GPS.
+        // El precio que manda el navegador se ignora.
         String body = """
                 {"cliente":{"nombre":"Ana Pérez","email":"ana@example.com","telefono":"3001234567"},
                  "direccion":{"departamento":"Antioquia","ciudad":"Medellín","linea1":"Cra 1 # 2-3"},
-                 "items":[{"slug":"STRT3","cantidad":2,"precio":1},{"slug":"plan-start-carro-3","cantidad":2}],
+                 "items":[{"slug":"STRT3","cantidad":2,"precio":1},{"slug":"STRT8","cantidad":1}],
                  "aceptaTerminos":true}""";
         String res = mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.total").value(2 * 153051 + 2 * 60000))
+                .andExpect(jsonPath("$.total").value(2 * 153051 + 7997))
                 .andReturn().getResponse().getContentAsString();
         JsonNode out = mapper.readTree(res);
         String codigo = out.get("codigo").asText();
         String url = out.get("checkoutUrl").asText();
-        assertThat(url).contains("public-key=pub_test_x").contains("amount-in-cents=42610200").contains("signature:integrity=");
+        assertThat(url).contains("public-key=pub_test_x").contains("amount-in-cents=31409900").contains("signature:integrity=");
         String referencia = url.replaceAll(".*reference=([^&]+).*", "$1");
 
         mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON).content(body.replace("STRT3", "NOEXISTE")))
                 .andExpect(status().isUnprocessableEntity());
-        // Accesorio y plan sin GPS: se rechaza (antes se podía quitar el GPS del carrito y pagar lo demás).
+        // Accesorio sin GPS: se rechaza (antes se podía quitar el GPS del carrito y pagar lo demás).
         mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON)
                         .content(body.replace("\"slug\":\"STRT3\",\"cantidad\":2,\"precio\":1", "\"slug\":\"STRT8\",\"cantidad\":1")))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("GPS")));
-        // Más planes que GPS: se rechaza.
+        // Ya no se venden planes de rastreo (22 nov 2026).
         mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON)
-                        .content(body.replace("{\"slug\":\"plan-start-carro-3\",\"cantidad\":2}", "{\"slug\":\"plan-start-carro-3\",\"cantidad\":3}")))
+                        .content(body.replace("\"slug\":\"STRT8\",\"cantidad\":1", "\"slug\":\"plan-start-carro-3\",\"cantidad\":2")))
                 .andExpect(status().isUnprocessableEntity());
+        // Un kit de casa (control de acceso) no necesita GPS.
+        mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON)
+                        .content(body.replace("{\"slug\":\"STRT3\",\"cantidad\":2,\"precio\":1},{\"slug\":\"STRT8\",\"cantidad\":1}", "{\"slug\":\"strt100\",\"cantidad\":1}")))
+                .andExpect(status().isCreated());
         // Reintentar el pago de un pedido pendiente no crea otro pedido.
         mvc.perform(post("/api/pedidos/" + codigo + "/pago")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.codigo").value(codigo)).andExpect(jsonPath("$.checkoutUrl").exists());
         mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON).content(body.replace("true}", "false}")))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.aceptaTerminos").exists());
 
-        String evento = eventoFirmado(referencia, 42610200, "APPROVED", "test_events_x");
+        String evento = eventoFirmado(referencia, 31409900, "APPROVED", "test_events_x");
         mvc.perform(post("/api/pagos/wompi/eventos").contentType(MediaType.APPLICATION_JSON)
-                .content(eventoFirmado(referencia, 42610200, "APPROVED", "secreto-falso"))).andExpect(status().isUnauthorized());
+                .content(eventoFirmado(referencia, 31409900, "APPROVED", "secreto-falso"))).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/pagos/wompi/eventos").contentType(MediaType.APPLICATION_JSON).content(evento)).andExpect(status().isOk());
         mvc.perform(post("/api/pagos/wompi/eventos").contentType(MediaType.APPLICATION_JSON).content(evento)).andExpect(status().isOk());
 
@@ -92,7 +96,7 @@ class StartIotApplicationTests {
                 .andExpect(jsonPath("$.nombre").value("Ana")).andExpect(jsonPath("$.email").doesNotExist());
         assertThat(envios.findByEstado("POR_DESPACHAR")).hasSize(1); // el evento repetido no duplica
         assertThat(outbox.findAll()).extracting("accion").filteredOn(a -> !a.equals("registrarContacto"))
-                .containsExactly("registrarPedido", "actualizarPedido");
+                .containsExactly("registrarPedido", "registrarPedido", "actualizarPedido"); // el segundo: el kit de casa
 
         // Admin
         mvc.perform(get("/api/admin/resumen")).andExpect(status().isUnauthorized());
@@ -114,11 +118,11 @@ class StartIotApplicationTests {
                 .content("{\"correo\":\"admin@startiot.co\",\"contrasena\":\"clave-admin-de-prueba\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         mvc.perform(get("/api/admin/resumen").header("Authorization", "Bearer " + admin)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.ventas").value(426102)).andExpect(jsonPath("$.porDespachar").value(1));
+                .andExpect(jsonPath("$.ventas").value(314099)).andExpect(jsonPath("$.porDespachar").value(1));
         for (String vista : new String[]{"pedidos", "envios", "pagos", "productos", "gastos", "medios"}) {
             mvc.perform(get("/api/admin/" + vista).header("Authorization", "Bearer " + admin)).andExpect(status().isOk());
         }
-        mvc.perform(get("/api/admin/pedidos").header("Authorization", "Bearer " + admin)).andExpect(jsonPath("$[0].items").value(4));
+        mvc.perform(get("/api/admin/pedidos").header("Authorization", "Bearer " + admin)).andExpect(jsonPath("$[?(@.codigo == '" + codigo + "')].items").value(org.hamcrest.Matchers.contains(3)));
         mvc.perform(put("/api/admin/pedidos/" + codigo + "/envio").header("Authorization", "Bearer " + admin)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"DESPACHADO\",\"transportadora\":\"Servientrega\",\"guia\":\"123\"}"))
                 .andExpect(status().isOk());

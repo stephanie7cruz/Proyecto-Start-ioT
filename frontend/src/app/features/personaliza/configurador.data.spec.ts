@@ -1,5 +1,5 @@
 import {
-  ACTIVOS, CATALOGO, Equipo, PLANES, accesoriosDe, definirPlan, equiposDeEspacio, esCompatible, funcionaCon, normalizarPrecio, rastreadoresDe,
+  ACTIVOS, CATALOGO, Equipo, accesoriosDe, equiposDeEspacio, esCompatible, esCotizar, funcionaCon, normalizarPrecio, rastreadoresDe,
 } from './configurador.data';
 
 /** El catálogo local con slugs en minúscula, como lo entrega la API. */
@@ -14,21 +14,6 @@ describe('configurador.data', () => {
     expect(normalizarPrecio(153051.14)).toBe(153051);
   });
 
-  it('definirPlan sigue las reglas del legacy contando unidades GPS', () => {
-    expect(definirPlan(1, 'carro')).toBe('start');
-    expect(definirPlan(1, 'camion')).toBe('start');
-    expect(definirPlan(4, 'camion')).toBe('starter');
-    expect(definirPlan(6, 'carga')).toBe('starter');
-    expect(definirPlan(7, 'carro')).toBe('enterprise');
-    expect(definirPlan(1, 'flotas')).toBe('enterprise');
-  });
-
-  it('los planes tienen 7, 12 y 23 alertas', () => {
-    expect(PLANES.start.alertas.length).toBe(7);
-    expect(PLANES.starter.alertas.length).toBe(12);
-    expect(PLANES.enterprise.alertas.length).toBe(23);
-  });
-
   it('la compatibilidad funciona en ambos sentidos del campo Compatible', () => {
     // STRT6 declara compatibles a STRT9/10; STRT9 no lista a STRT6.
     expect(esCompatible(CATALOGO['STRT9'], [CATALOGO['STRT6']])).toBeTrue();
@@ -36,20 +21,20 @@ describe('configurador.data', () => {
     expect(esCompatible(CATALOGO['STRT8'], [])).toBeFalse();
   });
 
-  it('cada vehículo, persona y mascota tiene foto, coordenadas y rastreadores; casa y oficina no', () => {
+  it('cada segmento tiene foto con crédito y puntos; los vehículos tienen rastreadores y los espacios no', () => {
     for (const a of ACTIVOS) {
+      expect(a.imagen).withContext(a.id).toMatch(/^https:\/\//);
+      expect(a.credito).withContext(a.id).toContain('Foto');
+      expect(a.puntos.length).withContext(a.id).toBeGreaterThan(0);
       const gps = rastreadoresDe(a.id, CATALOGO_EQ);
       if (a.grupo === 'espacio') {
-        expect(a.imagen).withContext(a.id).toContain('images.unsplash.com');
-        expect(a.coords.length).withContext(a.id).toBeGreaterThan(0);
         expect(gps.length).withContext(a.id).toBe(0);
         continue;
       }
-      expect(a.imagen).withContext(a.id).toContain('cloudinary');
       expect(gps.length).withContext(a.id).toBeGreaterThan(0);
-      // El kit inicial (primer GPS y sus accesorios) cabe en los círculos de la foto.
-      const primero = rastreadoresDe(a.id, CATALOGO_EQ, a.coords.length - 1)[0];
-      expect(1 + accesoriosDe(a.id, primero, CATALOGO_EQ).length).withContext(`${a.id}/${primero.slug}`).toBeLessThanOrEqual(a.coords.length);
+      // El kit inicial (primer GPS y sus accesorios) cabe en los puntos de la foto.
+      const primero = rastreadoresDe(a.id, CATALOGO_EQ, a.puntos.length - 1)[0];
+      expect(1 + accesoriosDe(a.id, primero, CATALOGO_EQ).length).withContext(`${a.id}/${primero.slug}`).toBeLessThanOrEqual(a.puntos.length);
     }
   });
 
@@ -62,9 +47,14 @@ describe('configurador.data', () => {
     expect(accesoriosDe('carro', vt08f, CATALOGO_EQ).map((e) => e.slug).sort()).toEqual(['strt10', 'strt8', 'strt9']);
   });
 
-  it('casa y oficina toman acceso, cámaras y alarmas del catálogo', () => {
+  it('espacios: productos publicados por tipo y «Pide precio» para los tipos sin producto', () => {
     const cat = [eq('e1', 'ACCESO', { activos: ['casa'] }), eq('c1', 'CAMARA'), eq('c2', 'CAMARA', { activos: ['negocio'] }), eq('g1', 'GPS')];
-    expect(equiposDeEspacio('casa', cat).map((e) => e.slug).sort()).toEqual(['c1', 'e1']);
+    const casa = equiposDeEspacio('casa', cat);
+    expect(casa.map((e) => e.slug)).toEqual(['e1', 'cotizar-cerradura', 'cotizar-teleportero', 'c1']);
+    expect(casa.filter(esCotizar).map((e) => e.categoria)).toEqual(['CERRADURA', 'TELEPORTERO']);
+    expect(equiposDeEspacio('finca', cat).map((e) => e.slug)).toEqual(['cotizar-acceso', 'cotizar-cerradura', 'cotizar-teleportero', 'c1']);
+    // Cada espacio tiene un punto por equipo posible (3 de acceso + cerradura + teleportero + cámara).
+    for (const a of ACTIVOS.filter((x) => x.grupo === 'espacio')) expect(a.puntos.length).withContext(a.id).toBe(6);
     expect(funcionaCon(eq('strt8', 'ACCESORIO'), undefined)).toBeFalse();
   });
 });

@@ -56,6 +56,7 @@ const ECOSISTEMA_LINKS: NavItem[] = [
 const SOPORTE_LINKS: NavItem[] = [
   { label: 'Contacto y soporte', link: '/contacto' },
   { label: 'Seguimiento de pedido', link: '/pedido' },
+  { label: 'Manuales de uso', link: '/manuales' },
   { label: 'Mi cuenta', link: '/cuenta' },
   { label: 'Términos y condiciones', link: '/legal/terminos' },
   { label: 'Privacidad y datos', link: '/legal/privacidad' },

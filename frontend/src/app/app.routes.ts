@@ -87,6 +87,11 @@ export const routes: Routes = [
         data: { brand: 'startiot' },
       },
       {
+        path: 'manuales', title: 'Manuales de uso | Start IoT',
+        loadComponent: () => import('./features/manuales/manuales').then((m) => m.Manuales),
+        data: { brand: 'startiot' },
+      },
+      {
         path: 'carrito', title: 'Tu carrito | Start IoT',
         loadComponent: () => import('./features/carrito/carrito').then((m) => m.Carrito),
         data: { brand: 'startiot' },

@@ -5,7 +5,7 @@ import { ECOSISTEMA } from '../../core/brand/brands';
 import { CrmService, RegistroOut } from '../../core/services/crm.service';
 import { ESCRITORIO, momento, porPalabras } from '../../core/motion/gsap';
 import { ISOTIPO, LOGO, LOGO_ALTO, LOGO_ANCHO } from './marcaEdifica';
-import { ACTIVOS, cld } from '../personaliza/configurador.data';
+import { cld } from '../personaliza/configurador.data';
 import { SioDepthPhoto, UiButton, UiCard, UiCtaBand, UiFeatureCard, UiField, UiIcon, UiInput, UiSectionHeader } from '../../shared/ui';
 
 /** Formulario corto que crea un lead en el CRM vía POST /api/leads (el backend agrega la apiKey). */
@@ -453,7 +453,8 @@ export class DriveFlow {
     });
   }
 
-  protected readonly moto = cld(ACTIVOS.find((a) => a.id === 'moto')!.imagen!, 1400);
+  // Foto propia de DriveFlow (la del configurador cambió a la de Start IoT).
+  protected readonly moto = cld('https://res.cloudinary.com/dsr4y9xyl/image/upload/v1739264943/6_lsntlw.png', 1400);
 }
 
 @Component({

@@ -157,7 +157,7 @@ public class AdminController {
             @NotBlank @Pattern(regexp = "[a-z0-9][a-z0-9-]{1,79}") String slug,
             @NotBlank @Size(max = 160) String nombre,
             @Size(max = 1000) String descripcion,
-            @NotBlank @Pattern(regexp = "GPS|ACCESORIO|CAMARA|ACCESO|ALARMA|CORTE") String categoria,
+            @NotBlank @Pattern(regexp = "GPS|ACCESORIO|CAMARA|ACCESO|CERRADURA|TELEPORTERO|ALARMA|CORTE") String categoria,
             @Size(max = 200) @Pattern(regexp = "[a-z,]*") String activos,
             @NotNull @Positive BigDecimal precio,
             @PositiveOrZero BigDecimal costo,

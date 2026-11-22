@@ -247,25 +247,20 @@ public class PedidoService {
     }
 
     /**
-     * Un accesorio (botón SOS, micrófono, ramal…) o un plan de rastreo no sirven sin un GPS que los reciba.
-     * Antes se podía quitar el GPS del carrito y pagar el botón SOS y el plan solos.
+     * Un accesorio de vehículo (botón SOS, micrófono, ramal…) no sirve sin un GPS que lo reciba. Los equipos de
+     * espacios (acceso, cerraduras, teleporteros, cámaras) no necesitan GPS.
      */
     static void validarKits(Pedido p) {
-        int gps = 0, planes = 0;
+        int gps = 0;
         boolean accesorios = false;
         for (PedidoItem i : p.getItems()) {
             String cat = i.getProducto() == null ? null : i.getProducto().getCategoria();
             if ("GPS".equals(cat)) gps += i.getCantidad();
             else if ("ACCESORIO".equals(cat)) accesorios = true;
-            else if (i.getSlug() != null && i.getSlug().startsWith("plan-")) planes += i.getCantidad();
         }
-        if (gps == 0 && (accesorios || planes > 0)) {
+        if (gps == 0 && accesorios) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
-                    "Los accesorios y el plan de rastreo necesitan un GPS. Agrega un GPS o quítalos del carrito.");
-        }
-        if (planes > gps) {
-            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
-                    "Hay más planes de rastreo (" + planes + ") que GPS (" + gps + "). Cada plan cubre un GPS.");
+                    "Los accesorios necesitan un GPS. Agrega un GPS o quítalos del carrito.");
         }
     }
 

@@ -27,7 +27,6 @@ const DOCS: Record<string, Doc> = {
       { t: 'Productos y precios', p: [
         'Los precios están en pesos colombianos e incluyen IVA. El valor que se cobra es el que confirma el sistema al crear el pedido.',
         'Algunos productos se despachan desde bodegas de aliados logísticos (modelo de dropshipping). La disponibilidad se confirma al pagar; si un producto se agota te devolvemos el 100 % del valor.',
-        'Los planes de rastreo son servicios de suscripción por equipo GPS y periodo elegido; inician cuando el equipo queda activo.',
       ] },
       { t: 'Pagos', p: [
         'Los pagos se procesan a través de Wompi (Bancolombia). No almacenamos datos de tarjetas.',
@@ -46,7 +45,7 @@ const DOCS: Record<string, Doc> = {
         'Puedes solicitar la reversión del pago en los casos del artículo 51 de la Ley 1480 dentro de los 5 días hábiles siguientes a que conozcas el hecho.',
       ] },
       { t: 'Instalación', p: [
-        'La instalación profesional se coordina después de la entrega. Los instaladores pueden ser aliados certificados de la red Start IoT.',
+        'Start IoT vende los equipos; no realiza instalaciones. Cada equipo llega con su manual de uso (también en /manuales) para que lo conectes tú o quien elijas.',
       ] },
       { t: 'Quejas y reclamos', p: [
         `Escríbenos a soporte@startiot.co o por /contacto. Respondemos dentro de los 15 días hábiles. También puedes acudir a la Superintendencia de Industria y Comercio (www.sic.gov.co).`,
@@ -85,7 +84,7 @@ const DOCS: Record<string, Doc> = {
         'Puedes retractarte de la compra dentro de los 5 días hábiles siguientes a la entrega, sin dar razones (art. 47, Ley 1480 de 2011).',
         'El producto debe devolverse en el mismo estado en que lo recibiste, sin instalar y con sus accesorios. Los costos de transporte de la devolución corren por tu cuenta.',
         'Te devolvemos el dinero dentro de los 30 días calendario siguientes al ejercicio del retracto.',
-        'No aplica a servicios ya prestados (planes de rastreo activados) ni a productos instalados a solicitud tuya.',
+        'No aplica a productos ya instalados.',
       ] },
       { t: 'Garantía', p: [
         'Si el equipo falla, escríbenos con tu código de pedido. Lo revisamos y lo reparamos, cambiamos o te devolvemos el dinero según la Ley 1480.',
