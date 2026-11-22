@@ -18,8 +18,8 @@ import { cld } from '../personaliza/configurador.data';
       </div>
 
       @if (!cart.list().length) {
-        <ui-empty-state icon="shopping_bag" title="Tu carrito está vacío" text="Arma tu kit sobre tu vehículo y lo verás aquí.">
-          <a uiButton routerLink="/personaliza"><ui-icon name="tune" [size]="18" />Arma tu kit</a>
+        <ui-empty-state icon="shopping_bag" title="Tu carrito está vacío" text="Crea el escudo de tu vehículo, tu casa o tu finca y lo verás aquí.">
+          <a uiButton routerLink="/personaliza"><ui-icon name="shield" [size]="18" />Crea tu escudo</a>
           <a uiButton variant="outline" routerLink="/tienda">Ver la tienda</a>
         </ui-empty-state>
       } @else {

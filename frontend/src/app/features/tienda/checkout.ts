@@ -24,7 +24,7 @@ export const DEPARTAMENTOS = [
   template: `
     <div class="page-container py-space-xl lg:py-space-2xl">
       @if (!cart.list().length) {
-        <ui-empty-state icon="shopping_bag" title="No hay productos para pagar" text="Agrega productos o arma tu kit.">
+        <ui-empty-state icon="shopping_bag" title="No hay productos para pagar" text="Agrega productos o crea tu escudo de seguridad.">
           <a uiButton routerLink="/tienda">Ir a la tienda</a>
         </ui-empty-state>
       } @else {

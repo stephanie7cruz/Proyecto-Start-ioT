@@ -71,12 +71,13 @@ import { ACTIVOS, CATALOGO, cld, instalacion, nombreCategoria, voltaje } from '.
 
             @if (kitPara(); as a) {
               <a uiButton variant="outline" routerLink="/personaliza" [queryParams]="{ activo: a.id, equipo: p.slug }">
-                <ui-icon name="tune" [size]="18" />{{ usos().length > 1 ? 'Arma tu kit con este equipo' : 'Arma tu kit de ' + a.nombre.toLowerCase() + ' con este equipo' }}
+                <ui-icon name="shield" [size]="18" />{{ usos().length > 1 ? 'Crea tu escudo con este equipo' : 'Crea el escudo de tu ' + a.nombre.toLowerCase() + ' con este equipo' }}
               </a>
             }
 
             <ui-card padding="md" class="flex flex-col gap-space-sm">
               <p class="flex items-start gap-space-sm text-body-md text-fg"><ui-icon name="menu_book" class="text-highlight" />{{ instalacion() }}</p>
+              <a [routerLink]="['/manuales', p.slug]" class="flex items-center gap-space-sm text-body-md text-brand-text underline"><ui-icon name="description" class="text-highlight" />Ver el manual de uso de este equipo</a>
               @if (voltaje()) {
                 <p class="flex items-start gap-space-sm text-body-md text-fg"><ui-icon name="bolt" class="text-highlight" />Opera de {{ voltaje() }}</p>
               }

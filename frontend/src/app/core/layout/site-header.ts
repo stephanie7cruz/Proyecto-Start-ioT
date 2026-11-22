@@ -6,6 +6,7 @@ import { BrandService } from '../brand/brand.service';
 import { BRANDS, NAV_GRUPOS } from '../brand/brands';
 import { CartService } from '../cart/cart.service';
 import { NavGrupo } from './ecosystem-menu';
+import { CopPipe } from '../../shared/ui';
 import {
   UiAvatar,
   UiButton,
@@ -18,14 +19,16 @@ import {
 } from '../../shared/ui';
 
 /**
- * Header único del portal y de los sub-sitios: una sola fila.
- * Escritorio: logo · Ecosistema ▾ · nav · buscar · bolsa · CTA · cuenta.
+ * Header único del portal: una sola fila (plan del 22 nov 2026).
+ * Escritorio: logo · Escudos ▾ · Tienda ▾ · Empresas ▾ · Más de Start ▾ · Manuales · buscador · carrito con total ·
+ * «Crea tu escudo» · cuenta.
  * Menos de 1024 px: hamburguesa + logo + bolsa + cuenta; nav, buscador, ecosistema y CTA van al drawer.
  */
 @Component({
   selector: 'app-site-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CopPipe,
     RouterLink,
     RouterLinkActive,
     NavGrupo,
@@ -40,7 +43,7 @@ import {
   ],
   template: `
     @let cfg = portal;
-    <header class="sticky top-0 z-50 border-b border-line bg-canvas/95 backdrop-blur-xl">
+    <header class="sticky top-0 z-50 border-b border-line bg-canvas/90 backdrop-blur-xl">
       <div class="page-container flex h-16 items-center gap-space-sm lg:gap-space-md">
         <button
           uiIconButton
@@ -58,15 +61,13 @@ import {
           <img [src]="logo" alt="" width="100" height="48" class="h-10 w-auto dark:brightness-0 dark:invert" />
         </a>
 
-        <!-- Menús por línea: mismos en todo el portal, cada uno con los colores de su línea -->
+        <!-- Menús por intención (Escudos, Tienda, Empresas, Más de Start): iguales en todo el portal -->
         <div class="hidden items-center lg:flex">
           @for (g of grupos; track g.id) {
             <app-nav-grupo [grupo]="g" />
           }
         </div>
-        <span class="hidden h-6 w-px bg-line-strong xl:block" aria-hidden="true"></span>
-
-        <nav aria-label="Principal" class="hidden h-full xl:block">
+        <nav aria-label="Principal" class="hidden h-full lg:block">
           <ul class="flex h-full items-center">
             @for (item of cfg.nav; track item.label) {
               <li class="h-full">
@@ -86,27 +87,26 @@ import {
 
         <div class="flex-1" aria-hidden="true"></div>
 
+        <!-- Buscador a la vista (escritorio ancho); en pantallas menores está en el menú -->
         @if (cfg.buscador) {
-          <button
-            uiIconButton
-            variant="ghost"
-            type="button"
-            class="max-sm:hidden"
-            aria-label="Buscar (Ctrl K)"
-            (click)="menu.set(true)"
-          >
+          <form role="search" class="relative hidden w-56 xl:block" (submit)="buscar($event, qd.value)">
+            <ui-icon name="search" [size]="18" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-muted" />
+            <input #qd type="search" name="q" placeholder="Buscar equipos…" aria-label="Buscar en la tienda" class="h-10 w-full rounded-full border border-line bg-surface pr-3 pl-9 text-body-sm text-fg outline-none focus:border-brand focus:ring-4 focus:ring-focus" />
+          </form>
+          <button uiIconButton variant="ghost" type="button" class="max-sm:hidden xl:hidden" aria-label="Buscar (Ctrl K)" (click)="menu.set(true)">
             <ui-icon name="search" />
           </button>
         }
 
         <div class="flex shrink-0 items-center gap-space-xs sm:gap-space-sm">
           @if (cfg.bolsa; as bolsa) {
-            <a uiIconButton variant="ghost" [routerLink]="bolsa.link" [attr.aria-label]="bolsa.label + ': ' + count() + ' elementos'">
-              <ui-icon [name]="bolsa.icon!" [size]="22" />
-              <ui-count [value]="count()" />
+            <!-- El carrito dice cuánto llevas, no solo cuántos -->
+            <a [routerLink]="bolsa.link" class="relative flex h-10 items-center gap-1.5 rounded-full px-2 text-fg transition-colors hover:bg-surface-2" [attr.aria-label]="bolsa.label + ': ' + count() + ' elementos, ' + (total() | cop)">
+              <span class="relative"><ui-icon [name]="bolsa.icon!" [size]="22" /><ui-count [value]="count()" /></span>
+              @if (count()) { <span class="tnum text-label-md font-semibold max-md:hidden">{{ total() | cop }}</span> }
             </a>
           }
-          <a uiButton class="max-sm:hidden" [routerLink]="cfg.cta.link" [fragment]="cfg.cta.fragment">
+          <a uiButton class="max-sm:hidden" [routerLink]="cfg.cta.link" [fragment]="cfg.cta.fragment" routerLinkActive="hidden!">
             <ui-icon [name]="cfg.cta.icon!" [size]="18" />{{ cfg.cta.label }}
           </a>
           <a routerLink="/cuenta" aria-label="Mi cuenta" class="rounded-full p-1 transition-colors hover:bg-surface-2">
@@ -138,6 +138,7 @@ import {
               <li [attr.data-brand]="o.marca" class="bg-transparent">
                 <a
                   [routerLink]="o.link"
+                  [queryParams]="o.query"
                   [fragment]="o.fragment"
                   class="flex min-h-11 items-center gap-space-sm rounded-md px-space-md py-space-xs text-body-md text-fg-muted transition-colors hover:bg-brand-soft hover:text-fg"
                 >
@@ -151,7 +152,7 @@ import {
 
       <nav aria-label="Principal (móvil)" class="mt-space-lg border-t border-line pt-space-md">
         <ul class="flex flex-col gap-space-xs">
-          @for (item of cfg.nav; track item.label) {
+          @for (item of navMovil; track item.label) {
             <li>
               <a
                 [routerLink]="item.link"
@@ -198,6 +199,9 @@ export class SiteHeader {
   protected readonly logo = 'https://res.cloudinary.com/dzlnnpdeu/image/upload/h_100,f_auto,q_auto/v1740524934/logoListo_k2hmwr.png';
   /** La bolsa del nav lleva siempre al carrito: el contador es el del carrito (antes en Start AI mostraba la propuesta). */
   protected readonly count = this.cart.count;
+  protected readonly total = this.cart.total;
+  /** En el menú móvil, además de Manuales: Contacto (en escritorio vive en el footer). */
+  protected readonly navMovil = [...BRANDS.startiot.nav, { label: 'Contacto y soporte', link: '/contacto' }];
 
   constructor() {
     this.router.events.pipe(filter((e) => e instanceof NavigationStart)).subscribe(() => this.menu.set(false));

@@ -63,10 +63,7 @@ const SOPORTE_LINKS: NavItem[] = [
 ];
 
 /** Enlaces sueltos del nav; las líneas de negocio van en NAV_GRUPOS (menús desplegables). */
-const PORTAL_NAV: NavItem[] = [
-  { label: 'Nosotros', link: '/nosotros' },
-  { label: 'Contacto', link: '/contacto' },
-];
+const PORTAL_NAV: NavItem[] = [{ label: 'Manuales', link: '/manuales' }];
 
 const STARTIOT: BrandConfig = {
   id: 'startiot',
@@ -77,12 +74,12 @@ const STARTIOT: BrandConfig = {
   inicio: '/',
   tipo: 'portal',
   nav: PORTAL_NAV,
-  cta: { label: 'Armar mi kit', link: '/personaliza', icon: 'tune' },
+  cta: { label: 'Crea tu escudo', link: '/personaliza', icon: 'shield' },
   bolsa: { label: 'Carrito de compras', link: '/carrito', icon: 'shopping_bag', fuente: 'carrito' },
   buscador: 'Buscar GPS, cámara, sensor o SKU…',
   footer: {
     descripcion:
-      'Rastreo GPS, control de acceso, sensores y automatización para tus vehículos, tu casa y tu empresa. Equipos homologados, instalación guiada y soporte en Colombia.',
+      'Rastreo GPS, control de acceso, sensores y automatización para tus vehículos, tu casa y tu empresa. Equipos listos para conectar, con su manual de uso y soporte en Colombia.',
     pills: [
       { label: 'Soporte técnico activo', tone: 'highlight', dot: true },
       { label: 'Pagos seguros', icon: 'lock', tone: 'neutral' },
@@ -95,7 +92,7 @@ const STARTIOT: BrandConfig = {
           { label: 'Cámaras y dashcams', link: '/tienda/camara' },
           { label: 'Control de acceso', link: '/tienda/acceso' },
           { label: 'Accesorios y sensores', link: '/tienda/accesorio' },
-          { label: 'Arma tu kit', link: '/personaliza' },
+          { label: 'Crea tu escudo', link: '/personaliza' },
         ],
       },
       { titulo: 'Soluciones', links: ECOSISTEMA_LINKS },
@@ -227,6 +224,7 @@ export interface NavOpcion {
   descripcion: string;
   link: string;
   fragment?: string;
+  query?: Record<string, string>;
   icon: string;
   marca: BrandId;
 }
@@ -237,41 +235,55 @@ export interface NavOpcion {
  */
 export const NAV_GRUPOS: { id: string; label: string; marca: BrandId; opciones: NavOpcion[] }[] = [
   {
-    id: 'seguridad',
-    label: 'Seguridad electrónica',
+    // Por lo que el cliente quiere proteger (intención), no por la línea de negocio.
+    id: 'escudos',
+    label: 'Escudos',
     marca: 'startiot',
     opciones: [
-      { label: 'Arma tu kit', descripcion: 'Elige qué proteges y mira cómo queda', link: '/personaliza', icon: 'tune', marca: 'startiot' },
-      { label: 'Rastreo GPS', descripcion: 'Carros, motos, camiones, personas y mascotas', link: '/tienda/gps', icon: 'my_location', marca: 'startiot' },
-      { label: 'Control de acceso', descripcion: 'Electroimanes, controles y teclados', link: '/tienda/acceso', icon: 'door_front', marca: 'startiot' },
-      { label: 'Accesorios', descripcion: 'Botón SOS, micrófono, ramales y sensores', link: '/tienda/accesorios', icon: 'cable', marca: 'startiot' },
-      { label: 'Toda la tienda', descripcion: 'Todos los equipos con envío a Colombia', link: '/tienda', icon: 'storefront', marca: 'startiot' },
+      { label: 'Carro y camioneta', descripcion: 'GPS, botón SOS y micrófono, en 3D', link: '/personaliza', query: { activo: 'carro' }, icon: 'directions_car', marca: 'startiot' },
+      { label: 'Moto', descripcion: 'Que la moto con la que trabajas no se pierda', link: '/personaliza', query: { activo: 'moto' }, icon: 'two_wheeler', marca: 'startiot' },
+      { label: 'Casa y apartamento', descripcion: 'Cerradura, teleportero y cámaras', link: '/personaliza', query: { activo: 'casa' }, icon: 'home', marca: 'startiot' },
+      { label: 'Finca', descripcion: 'Sensores de movimiento, alarma y cámara solar', link: '/personaliza', query: { activo: 'finca' }, icon: 'cottage', marca: 'startiot' },
+      { label: 'Tu perro', descripcion: 'Collar GPS si se suelta', link: '/personaliza', query: { activo: 'mascotas' }, icon: 'pets', marca: 'startiot' },
     ],
   },
   {
-    id: 'software',
-    label: 'Software e IA',
-    marca: 'start-ai',
+    id: 'tienda',
+    label: 'Tienda',
+    marca: 'startiot',
     opciones: [
-      { label: 'Servicios y consultoría', descripcion: 'Ordenamos tu operación con software e IA', link: '/servicios', icon: 'smart_toy', marca: 'start-ai' },
-      { label: 'Módulos', descripcion: 'NEXUS, Ledger y Nucleus', link: '/products', icon: 'apps', marca: 'start-ai' },
-      { label: 'Cotiza en línea', descripcion: 'Arma tu propuesta y recíbela al instante', link: '/billing', icon: 'request_quote', marca: 'start-ai' },
-      { label: 'Pide un diagnóstico', descripcion: 'Un arquitecto revisa tu caso', link: '/servicios', fragment: 'diagnostico', icon: 'event_available', marca: 'start-ai' },
+      { label: 'Rastreadores GPS', descripcion: 'Carros, motos, camiones, personas y mascotas', link: '/tienda/gps', icon: 'my_location', marca: 'startiot' },
+      { label: 'Cámaras', descripcion: 'Interior, exterior, solares y dashcams', link: '/tienda/camara', icon: 'videocam', marca: 'startiot' },
+      { label: 'Control de acceso y cerraduras', descripcion: 'Electroimanes, teclados y cerraduras', link: '/tienda/acceso', icon: 'key', marca: 'startiot' },
+      { label: 'Sensores y alarmas', descripcion: 'Puertas, movimiento, panel y sirena', link: '/tienda/sensor', icon: 'sensors', marca: 'startiot' },
+      { label: 'Toda la tienda', descripcion: 'Envío a toda Colombia', link: '/tienda', icon: 'storefront', marca: 'startiot' },
+    ],
+  },
+  {
+    id: 'empresas',
+    label: 'Empresas',
+    marca: 'startiot',
+    opciones: [
+      { label: 'Flotas y logística', descripcion: 'Camiones, entregas y rutas en un mapa', link: '/personaliza', query: { activo: 'flotas' }, icon: 'local_shipping', marca: 'startiot' },
+      { label: 'Personal en ruta', descripcion: 'Vendedores TAT, impulsadoras y mercaderistas', link: '/personaliza', query: { activo: 'personas' }, icon: 'person_pin_circle', marca: 'startiot' },
+      { label: 'Software e IA', descripcion: 'Ordenamos tu operación: CRM, cotizaciones, WhatsApp', link: '/servicios', icon: 'smart_toy', marca: 'start-ai' },
+      { label: 'Cotiza software en línea', descripcion: 'Arma tu propuesta y recíbela al instante', link: '/billing', icon: 'request_quote', marca: 'start-ai' },
     ],
   },
   {
     id: 'mas',
-    label: 'Finanzas y movilidad',
+    label: 'Más de Start',
     marca: 'agentwallet',
     opciones: [
-      { label: 'Controla tus finanzas', descripcion: 'Descuento por venir de Start IoT', link: '/soluciones/edifica', icon: 'account_balance_wallet', marca: 'agentwallet' },
-      { label: 'Flotas de motos conectadas', descripcion: 'En desarrollo · únete a la lista de espera', link: '/soluciones/driveflow', icon: 'two_wheeler', marca: 'driveflow' },
+      { label: 'Edifica', descripcion: 'Tus finanzas en orden · descuento por venir de Start IoT', link: '/soluciones/edifica', icon: 'account_balance_wallet', marca: 'agentwallet' },
+      { label: 'DriveFlow', descripcion: 'Motos conectadas · en desarrollo, lista de espera', link: '/soluciones/driveflow', icon: 'two_wheeler', marca: 'driveflow' },
+      { label: 'Nosotros', descripcion: 'Quiénes somos', link: '/nosotros', icon: 'groups', marca: 'startiot' },
     ],
   },
 ];
 
 export const ECOSISTEMA: { id: BrandId; label: string; link: string; descripcion: string }[] = [
-  { id: 'startiot', label: 'Arma tu kit de seguridad', link: '/personaliza', descripcion: 'Vehículos, casa u oficina' },
+  { id: 'startiot', label: 'Crea tu escudo de seguridad', link: '/personaliza', descripcion: 'Vehículos, casa, finca o empresa' },
   { id: 'tienda', label: 'Tienda de equipos', link: '/tienda', descripcion: 'GPS, cámaras, control de acceso' },
   { id: 'start-ai', label: 'Automatiza tu negocio con IA', link: '/servicios', descripcion: 'Agentes, procesos e integraciones' },
   { id: 'agentwallet', label: 'Controla tus finanzas', link: '/soluciones/edifica', descripcion: 'Personales y de tu empresa' },

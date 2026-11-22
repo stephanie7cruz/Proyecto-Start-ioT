@@ -283,7 +283,7 @@ export class AdminGastos {
   }
 }
 
-interface ProductoAdmin { id: number; slug: string; nombre: string; categoria: string; precio: number; costo: number | null; dropiId: string | null; publicado: boolean; imagen: string }
+interface ProductoAdmin { id: number; slug: string; nombre: string; categoria: string; precio: number; costo: number | null; dropiId: string | null; publicado: boolean; imagen: string; origen: string; requiere: string }
 
 @Component({
   selector: 'app-admin-catalogo',
@@ -293,8 +293,8 @@ interface ProductoAdmin { id: number; slug: string; nombre: string; categoria: s
     <ui-card padding="md" class="mb-space-md">
       <h2 class="text-title-lg text-fg">Nuevo producto</h2>
       <p class="mb-space-sm text-body-sm text-fg-muted">
-        Electroimanes, cámaras, alarmas o relés de Dropi. Al publicarlo aparece en la tienda y en el configurador
-        (Casa / Oficina o local) según la categoría y dónde se usa. Para cámaras, escribe "exterior" o "interior" en el nombre o la descripción.
+        Productos de Dropi. Al publicarlo aparece en la tienda, en «Crea tu escudo» (según la categoría y dónde se usa) y con su manual.
+        Si reemplaza un producto de prueba, mejor usa «Reemplazar con Dropi» en la tabla.
       </p>
       <form [formGroup]="nuevo" (ngSubmit)="crear()" class="grid items-end gap-space-sm md:grid-cols-4">
         <ui-field for="n-nombre" label="Nombre"><input uiInput id="n-nombre" formControlName="nombre" (blur)="sugerirSlug()" /></ui-field>
@@ -310,6 +310,16 @@ interface ProductoAdmin { id: number; slug: string; nombre: string; categoria: s
         <ui-field for="n-specs" label="Características (separadas por coma)" class="md:col-span-2"><input uiInput id="n-specs" formControlName="specs" /></ui-field>
         <ui-field for="n-costo" label="Costo proveedor"><input uiInput id="n-costo" type="number" min="0" formControlName="costo" /></ui-field>
         <ui-field for="n-dropi" label="Id Dropi"><input uiInput id="n-dropi" formControlName="dropiId" /></ui-field>
+        <fieldset class="md:col-span-4">
+          <legend class="mb-1 text-label-md text-fg-subtle">Necesita para funcionar (se agrega solo al escudo del cliente)</legend>
+          <div class="flex max-h-32 flex-wrap gap-x-space-md gap-y-1 overflow-y-auto rounded-md border border-line p-space-xs">
+            @for (r of l.datos() ?? []; track r.id) {
+              <label class="inline-flex items-center gap-1 text-body-sm text-fg">
+                <input type="checkbox" class="size-4" [checked]="requiere().includes(r.slug)" (change)="toggleRequiere(r.slug)" />{{ r.nombre }}
+              </label>
+            }
+          </div>
+        </fieldset>
         <fieldset class="flex flex-wrap gap-x-space-md gap-y-1 md:col-span-3">
           <legend class="mb-1 text-label-md text-fg-subtle">Dónde se usa</legend>
           @for (a of activos; track a.id) {
@@ -321,14 +331,28 @@ interface ProductoAdmin { id: number; slug: string; nombre: string; categoria: s
         <button uiButton type="submit" [disabled]="nuevo.invalid"><ui-icon name="add" [size]="18" />Crear producto</button>
       </form>
     </ui-card>
-    <p class="mb-space-md text-body-sm text-fg-muted">El costo de proveedor alimenta la rentabilidad. El id Dropi se usa al crear la orden.</p>
+    <div class="mb-space-sm flex flex-wrap items-center justify-between gap-space-sm">
+      <p class="text-body-sm text-fg-muted">El costo de proveedor alimenta la rentabilidad. El id Dropi se usa al crear la orden.</p>
+      <div class="flex gap-1" role="group" aria-label="Filtrar productos">
+        @for (f of filtros; track f.id) {
+          <button uiButton size="sm" type="button" [variant]="filtro() === f.id ? 'primary' : 'outline'" (click)="filtro.set(f.id)">{{ f.label }} ({{ cuenta(f.id) }})</button>
+        }
+      </div>
+    </div>
     <ui-card padding="none" class="overflow-x-auto">
       <table [class]="tabla">
         <thead><tr><th>Producto</th><th>Foto (URL https)</th><th>Precio</th><th>Costo</th><th>Id Dropi</th><th>Publicado</th><th></th></tr></thead>
         <tbody>
-          @for (p of l.datos(); track p.id) {
+          @for (p of visibles(); track p.id) {
             <tr>
-              <td><span class="font-semibold text-fg">{{ p.nombre }}</span><br /><span class="font-mono text-fg-subtle">{{ p.slug }}</span></td>
+              <td>
+                <span class="font-semibold text-fg">{{ p.nombre }}</span>
+                @if (p.origen === 'mock') { <span class="ml-1 rounded-full bg-warning/20 px-2 py-0.5 text-label-sm font-semibold text-fg">Mock</span> }
+                <br /><span class="font-mono text-fg-subtle">{{ p.slug }}</span>
+                @if (p.origen === 'mock') {
+                  <br /><button uiButton size="sm" variant="link" type="button" (click)="reemplazando.set(reemplazando() === p.id ? null : p.id)">Reemplazar con Dropi</button>
+                }
+              </td>
               <td><input uiInput class="h-9! w-56" #im [value]="p.imagen ?? ''" placeholder="Sin foto" [attr.aria-label]="'URL de la foto de ' + p.nombre" /></td>
               <td><input uiInput class="h-9! w-32" type="number" min="0" #pr [value]="p.precio" [attr.aria-label]="'Precio de ' + p.nombre" /></td>
               <td><input uiInput class="h-9! w-32" type="number" min="0" #co [value]="p.costo ?? ''" [attr.aria-label]="'Costo de ' + p.nombre" /></td>
@@ -336,6 +360,23 @@ interface ProductoAdmin { id: number; slug: string; nombre: string; categoria: s
               <td><input type="checkbox" class="size-5" #pu [checked]="p.publicado" [attr.aria-label]="'Publicar ' + p.nombre" /></td>
               <td><button uiButton size="sm" type="button" (click)="guardar(p.id, pr.value, co.value, dr.value, pu.checked, im.value)">Guardar</button></td>
             </tr>
+            @if (reemplazando() === p.id) {
+              <tr class="bg-surface-2">
+                <td colspan="7">
+                  <p class="mb-space-xs text-body-sm text-fg">
+                    Pega los datos del producto en Dropi. Conserva su lugar en «Crea tu escudo», lo que necesita para funcionar y su manual.
+                  </p>
+                  <div class="flex flex-wrap items-end gap-space-sm">
+                    <ui-field for="r-id" label="Id o enlace de Dropi"><input uiInput id="r-id" class="w-48" #rid /></ui-field>
+                    <ui-field for="r-nom" label="Nombre"><input uiInput id="r-nom" class="w-64" #rnom [value]="p.nombre" /></ui-field>
+                    <ui-field for="r-pre" label="Precio de venta"><input uiInput id="r-pre" class="w-32" type="number" min="1" #rpre [value]="p.precio" /></ui-field>
+                    <ui-field for="r-cos" label="Costo"><input uiInput id="r-cos" class="w-32" type="number" min="0" #rcos /></ui-field>
+                    <ui-field for="r-img" label="URL de la foto (https)"><input uiInput id="r-img" class="w-64" #rimg /></ui-field>
+                    <button uiButton type="button" (click)="reemplazar(p.id, rid.value, rnom.value, rpre.value, rcos.value, rimg.value)">Reemplazar</button>
+                  </div>
+                </td>
+              </tr>
+            }
           }
         </tbody>
       </table>
@@ -350,6 +391,30 @@ export class AdminCatalogo {
   protected readonly categorias = CATEGORIAS;
   protected readonly activos = ACTIVOS;
   protected readonly usos = signal<string[]>(['casa', 'negocio']);
+  protected readonly requiere = signal<string[]>([]);
+  protected readonly filtros = [{ id: 'todos', label: 'Todos' }, { id: 'mock', label: 'Mock' }, { id: 'dropi', label: 'Dropi' }];
+  protected readonly filtro = signal('todos');
+  protected readonly reemplazando = signal<number | null>(null);
+  protected readonly visibles = computed(() => (this.l.datos() ?? []).filter((p) => this.filtro() === 'todos' || (p.origen ?? 'dropi') === this.filtro()));
+  protected cuenta(f: string): number {
+    return (this.l.datos() ?? []).filter((p) => f === 'todos' || (p.origen ?? 'dropi') === f).length;
+  }
+
+  protected toggleRequiere(slug: string): void {
+    this.requiere.update((r) => (r.includes(slug) ? r.filter((x) => x !== slug) : [...r, slug]));
+  }
+
+  /** Un mock pasa a ser el producto real de Dropi (el backend lo marca origen dropi al recibir el id). */
+  protected reemplazar(id: number, dropi: string, nombre: string, precio: string, costo: string, imagen: string): void {
+    // Acepta el id o el enlace del producto: se toma el último número largo de la URL.
+    const dropiId = (dropi.match(/\d{3,}/g)?.pop() ?? dropi).trim();
+    if (!dropiId) return this.msg.set('Escribe el id o pega el enlace del producto en Dropi.');
+    const body = { dropiId, nombre: nombre.trim(), precio: precio === '' ? null : +precio, costo: costo === '' ? null : +costo, imagen: imagen.trim() || null };
+    this.l.http.patch(`${API}/productos/${id}`, body).subscribe({
+      next: () => { this.msg.set(`Listo: ${nombre} ahora es el producto de Dropi ${dropiId}.`); this.reemplazando.set(null); this.l.recargar(); },
+      error: (e) => this.msg.set(mensajeError(e)),
+    });
+  }
   protected readonly nuevo = inject(FormBuilder).nonNullable.group({
     nombre: ['', [Validators.required, Validators.maxLength(160)]],
     slug: ['', [Validators.required, Validators.pattern(/^[a-z0-9][a-z0-9-]{1,79}$/)]],
@@ -374,7 +439,7 @@ export class AdminCatalogo {
 
   protected crear(): void {
     const v = this.nuevo.getRawValue();
-    const body = { ...v, activos: this.usos().join(','), costo: v.costo ?? null, dropiId: v.dropiId || null, imagen: v.imagen || null };
+    const body = { ...v, activos: this.usos().join(','), requiere: this.requiere().join(','), costo: v.costo ?? null, dropiId: v.dropiId || null, imagen: v.imagen || null };
     this.l.http.post(`${API}/productos`, body).subscribe({
       next: () => { this.msg.set(`Producto ${v.nombre} creado y publicado.`); this.nuevo.reset(); this.l.recargar(); },
       error: (e) => this.msg.set(mensajeError(e)),

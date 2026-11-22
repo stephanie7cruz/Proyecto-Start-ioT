@@ -88,7 +88,7 @@ const ESTADOS: Record<Seguimiento['estado'], { label: string; tone: Tone }> = {
           <ui-skeleton class="h-40 w-full" />
         } @else if (!pedidos()!.length) {
           <ui-empty-state icon="shopping_bag" title="Aún no tienes pedidos" text="Los pedidos que hagas con tu sesión iniciada aparecen aquí con su estado de pago y envío.">
-            <a uiButton routerLink="/personaliza"><ui-icon name="tune" [size]="18" />Arma tu kit</a>
+            <a uiButton routerLink="/personaliza"><ui-icon name="shield" [size]="18" />Crea tu escudo</a>
             <a uiButton variant="outline" routerLink="/tienda">Ver la tienda</a>
           </ui-empty-state>
         } @else {

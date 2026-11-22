@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { CATALOGO_LOCAL, TiendaService } from '../../core/services/tienda.service';
 import { UiButton, UiIcon } from '../../shared/ui';
-import { CATEGORIAS, cld } from '../personaliza/configurador.data';
+import { CATEGORIAS, cld, nombreCategoria, requisitosDe } from '../personaliza/configurador.data';
 
-interface Manual {
+interface Guia {
   categoria: string;
   icono: string;
   titulo: string;
@@ -15,11 +16,11 @@ interface Manual {
 }
 
 /**
- * Guías de uso por tipo de equipo: el complemento de fidelización de cada compra (plan del 22 nov 2026).
- * Son guías generales; el manual del fabricante de cada modelo llega en la caja. ponytail: texto aquí,
- * pasar a /admin cuando haya un manual distinto por modelo.
+ * Plantilla del manual por tipo de equipo. El manual de cada producto (/manuales/:slug) es su plantilla + lo que
+ * el producto necesita para funcionar + sus datos: si el producto sale del catálogo, su manual sale con él.
+ * ponytail: plantillas aquí; pasar a /admin cuando haya un manual distinto por modelo.
  */
-const MANUALES: Manual[] = [
+const MANUALES: Guia[] = [
   {
     categoria: 'GPS', icono: 'satellite_alt', titulo: 'Rastreadores GPS',
     antes: ['El rastreador, su cable o ramal y el manual del fabricante.', 'Una SIM con datos activa (si tu modelo la usa).', 'La app indicada en el manual de tu modelo, instalada en tu celular.'],
@@ -89,86 +90,220 @@ const MANUALES: Manual[] = [
     ],
     consejos: ['Cambia la clave que trae de fábrica.', 'Revisa la señal wifi en el sitio antes de perforar.'],
   },
+  {
+    categoria: 'SENSOR', icono: 'sensors', titulo: 'Sensores',
+    antes: ['El sensor, sus pilas o su fuente y el panel de alarma o la app que lo recibe.'],
+    pasos: [
+      'Agrega el sensor al panel de alarma o a la app con el botón de emparejar que indica el manual.',
+      'Pruébalo antes de fijarlo: abre la puerta o pasa frente a él y revisa que llegue la alerta.',
+      'Fíjalo: el de puerta, con las dos piezas alineadas; el de movimiento, a unos 2 m de altura mirando la zona a vigilar.',
+      'Elige en la app a quién avisa y en qué horario.',
+    ],
+    consejos: ['No apuntes un sensor de movimiento al sol directo ni a árboles que se mueven con el viento.'],
+  },
+  {
+    categoria: 'ALARMA', icono: 'notifications_active', titulo: 'Alarmas y sirenas',
+    antes: ['El panel o la sirena, su fuente o batería y la SIM o el wifi que indica el manual.'],
+    pasos: [
+      'Conecta el panel a la energía y espera a que encienda su batería de respaldo.',
+      'Vincúlalo a la app o regístrale los números a los que debe llamar.',
+      'Empareja los sensores y la sirena con el panel.',
+      'Arma y desarma la alarma desde la app para probarla.',
+    ],
+    consejos: ['Ubica el panel en un lugar escondido y la sirena en lo alto, a la vista.'],
+  },
+  {
+    categoria: 'COMPLEMENTO', icono: 'extension', titulo: 'Complementos',
+    antes: ['El equipo principal al que acompaña este complemento.'],
+    pasos: [
+      'Revisa en el manual del equipo principal dónde va este complemento.',
+      'Conéctalo con el equipo principal apagado.',
+      'Enciende el equipo y confirma en la app que lo reconoce.',
+    ],
+    consejos: ['Las memorias se formatean desde la app de la cámara la primera vez.'],
+  },
 ];
 
+const plantilla = (categoria: string) => MANUALES.find((m) => m.categoria === categoria) ?? MANUALES[MANUALES.length - 1];
+const sinTildes = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+/**
+ * /manuales — buscador de manuales (patrón de centro de ayuda: buscar primero, ley de Jakob). Cada producto
+ * publicado tiene su manual; si el producto sale del catálogo, su manual sale con él.
+ */
 @Component({
   selector: 'app-manuales',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, UiButton, UiIcon],
+  imports: [RouterLink, UiIcon],
   template: `
-    <div class="page-container flex flex-col gap-space-xl py-space-xl">
-      <header class="flex flex-wrap items-end justify-between gap-space-md">
-        <div>
-          <h1 class="text-[32px] leading-tight font-bold text-fg">Manuales de uso</h1>
-          <p class="mt-space-xs max-w-2xl text-body-lg text-fg-muted">
-            Vienen con tu compra: guías paso a paso para conectar y usar tus equipos. El manual del fabricante de tu modelo también llega en la caja.
-          </p>
-        </div>
-        <button uiButton variant="outline" type="button" class="print:hidden" (click)="imprimir()"><ui-icon name="print" />Imprimir</button>
+    <div class="page-container flex max-w-3xl flex-col gap-space-lg py-space-xl">
+      <header class="text-center">
+        <h1 class="text-[32px] leading-tight font-bold text-fg">Manuales de uso</h1>
+        <p class="mt-space-xs text-body-lg text-fg-muted">Busca tu equipo y sigue su guía paso a paso.</p>
       </header>
 
-      <nav class="flex flex-wrap gap-space-xs print:hidden" aria-label="Tipos de equipo">
-        @for (m of manuales; track m.categoria) {
-          <a [href]="'#' + m.categoria.toLowerCase()" class="inline-flex h-10 items-center gap-1 rounded-full border border-line-strong bg-surface px-space-md text-label-md font-semibold text-fg hover:border-brand">
-            <ui-icon [name]="m.icono" [size]="18" class="text-brand-text" />{{ m.titulo }}
-          </a>
+      <label class="relative block">
+        <span class="sr-only">Buscar manual por nombre del equipo</span>
+        <ui-icon name="search" class="pointer-events-none absolute top-1/2 left-space-md -translate-y-1/2 text-fg-muted" />
+        <input
+          type="search"
+          class="h-14 w-full rounded-full border border-line-strong bg-surface pr-space-md pl-12 text-body-lg text-fg shadow-elev-1 outline-none focus:border-brand focus:ring-4 focus:ring-focus"
+          placeholder="Ej: GPS, cámara, cerradura…"
+          [value]="q()"
+          (input)="q.set($any($event.target).value)"
+          autofocus
+        />
+      </label>
+
+      <div class="flex flex-wrap justify-center gap-space-xs" role="group" aria-label="Filtrar por tipo">
+        <button type="button" class="chip" [class.activo]="!cat()" (click)="cat.set('')">Todos</button>
+        @for (c of categorias(); track c.value) {
+          <button type="button" class="chip" [class.activo]="cat() === c.value" (click)="cat.set(cat() === c.value ? '' : c.value)">{{ c.label }}</button>
         }
-      </nav>
+      </div>
 
-      @for (m of manuales; track m.categoria) {
-        <section [id]="m.categoria.toLowerCase()" class="scroll-mt-20 rounded-[16px] border border-line bg-surface p-space-lg shadow-elev-1 break-inside-avoid">
-          <h2 class="flex items-center gap-space-sm text-headline-md text-fg"><ui-icon [name]="m.icono" class="text-highlight" />{{ m.titulo }}</h2>
-          @if (productos()[m.categoria].length) {
-            <ul class="mt-space-sm flex flex-wrap gap-space-xs" aria-label="Equipos de este tipo">
-              @for (p of productos()[m.categoria]; track p.slug) {
-                <li>
-                  <a [routerLink]="['/producto', p.slug]" class="placa-clara flex items-center gap-1 rounded-full border border-line bg-surface p-0.5 pr-2 text-label-sm text-fg hover:border-brand">
-                    <img [src]="cld(p.imagen, 96)" alt="" class="size-7 rounded-full bg-surface-2 object-contain" />{{ p.nombre }}
-                  </a>
-                </li>
-              }
-            </ul>
-          }
-          <div class="mt-space-md grid gap-space-lg md:grid-cols-[1fr_2fr]">
-            <div>
-              <h3 class="text-title-md text-fg">Antes de empezar</h3>
-              <ul class="mt-space-xs flex list-disc flex-col gap-1 pl-5 text-body-md text-fg-muted">
-                @for (a of m.antes; track a) { <li>{{ a }}</li> }
-              </ul>
-            </div>
-            <div>
-              <h3 class="text-title-md text-fg">Paso a paso</h3>
-              <ol class="mt-space-xs flex flex-col gap-space-sm">
-                @for (p of m.pasos; track p; let i = $index) {
-                  <li class="flex gap-space-sm text-body-md text-fg">
-                    <span class="tnum grid size-7 shrink-0 place-items-center rounded-full bg-action text-label-md font-bold text-white">{{ i + 1 }}</span>{{ p }}
-                  </li>
-                }
-              </ol>
-              <ul class="mt-space-md flex flex-col gap-1">
-                @for (c of m.consejos; track c) {
-                  <li class="flex items-start gap-space-xs text-body-sm text-fg-muted"><ui-icon name="lightbulb" [size]="18" class="text-highlight" />{{ c }}</li>
-                }
-              </ul>
-            </div>
-          </div>
-        </section>
-      }
-
-      <p class="text-body-md text-fg-muted print:hidden">
-        ¿Te quedó alguna duda? <a routerLink="/contacto" class="text-brand-text underline">Escríbenos</a> y te ayudamos por chat.
-      </p>
+      <p class="text-body-sm text-fg-muted" aria-live="polite">{{ resultados().length }} manual{{ resultados().length === 1 ? '' : 'es' }}</p>
+      <ul class="flex flex-col divide-y divide-line overflow-hidden rounded-[16px] border border-line bg-surface">
+        @for (p of resultados(); track p.slug) {
+          <li>
+            <a [routerLink]="['/manuales', p.slug]" class="flex items-center gap-space-md p-space-md transition-colors hover:bg-surface-2">
+              <span class="placa-clara grid size-14 shrink-0 place-items-center overflow-hidden rounded-md bg-surface-2">
+                @if (p.imagen) { <img [src]="cld(p.imagen, 120)" alt="" class="size-full object-contain p-1 mix-blend-multiply" /> }
+                @else { <ui-icon [name]="icono(p.categoria)" [size]="26" class="text-fg-subtle" /> }
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-title-md text-fg">{{ p.nombre }}</span>
+                <span class="block text-body-sm text-fg-muted">{{ nombreCategoria(p.categoria) }}</span>
+              </span>
+              <ui-icon name="chevron_right" class="text-fg-subtle" />
+            </a>
+          </li>
+        } @empty {
+          <li class="p-space-lg text-center text-body-md text-fg-muted">
+            No encontramos «{{ q() }}». Prueba con el tipo de equipo, por ejemplo «cámara».
+          </li>
+        }
+      </ul>
     </div>
+  `,
+  styles: `
+    .chip { height: 36px; padding: 0 14px; border-radius: 9999px; border: 1px solid var(--sys-border-strong, var(--sys-border-subtle)); background: var(--sys-bg-surface); color: var(--sys-text-primary); font-size: 14px; font-weight: 600; cursor: pointer; }
+    .chip.activo { border-color: transparent; background-image: var(--gradient-action); color: var(--p-white); }
   `,
 })
 export class Manuales {
-  protected readonly manuales = MANUALES;
   protected readonly cld = cld;
+  protected readonly nombreCategoria = nombreCategoria;
   private readonly catalogo = toSignal(inject(TiendaService).productos$, { initialValue: CATALOGO_LOCAL });
-  /** Los productos publicados de cada tipo, para que cada quien encuentre el suyo. */
-  protected readonly productos = computed(() =>
-    Object.fromEntries(CATEGORIAS.map((c) => [c.value, this.catalogo().filter((p) => p.categoria === c.value)])),
-  );
+  protected readonly q = signal('');
+  protected readonly cat = signal('');
+  /** Solo los tipos que tienen productos: menos opciones (Hick). */
+  protected readonly categorias = computed(() => CATEGORIAS.filter((c) => c.value !== 'COMPLEMENTO' && this.catalogo().some((p) => p.categoria === c.value)));
+  protected readonly resultados = computed(() => {
+    const q = sinTildes(this.q().trim());
+    return this.catalogo().filter(
+      (p) =>
+        (!this.cat() || p.categoria === this.cat()) &&
+        (!q || sinTildes(p.nombre + ' ' + nombreCategoria(p.categoria) + ' ' + p.specs.join(' ')).includes(q)),
+    );
+  });
+  protected icono = (c: string) => plantilla(c).icono;
+}
+
+/** /manuales/:slug — el manual de un producto: plantilla de su tipo + lo que el producto necesita y sus datos. */
+@Component({
+  selector: 'app-manual',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, UiButton, UiIcon],
+  template: `
+    <div class="page-container flex max-w-3xl flex-col gap-space-lg py-space-xl">
+      <a routerLink="/manuales" class="inline-flex items-center gap-1 self-start text-label-md text-brand-text print:hidden"><ui-icon name="arrow_back" [size]="18" />Todos los manuales</a>
+      @if (producto(); as p) {
+        @let m = guia();
+        <header class="flex items-center gap-space-md">
+          <span class="placa-clara grid size-24 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface-2">
+            @if (p.imagen) { <img [src]="cld(p.imagen, 240)" [alt]="p.nombre" class="size-full object-contain p-2 mix-blend-multiply" /> }
+            @else { <ui-icon [name]="m.icono" [size]="40" class="text-fg-subtle" /> }
+          </span>
+          <div class="min-w-0">
+            <p class="text-label-md font-semibold text-highlight">Manual de uso · {{ nombreCategoria(p.categoria) }}</p>
+            <h1 class="text-headline-lg leading-tight text-fg">{{ p.nombre }}</h1>
+          </div>
+        </header>
+
+        <details class="rounded-[14px] border border-line bg-surface p-space-md" open>
+          <summary class="cursor-pointer text-title-md text-fg">Antes de empezar</summary>
+          <ul class="mt-space-sm flex list-disc flex-col gap-1 pl-5 text-body-md text-fg-muted">
+            @for (a of m.antes; track a) { <li>{{ a }}</li> }
+            @for (r of requisitos(); track r.slug) {
+              <li><a [routerLink]="['/manuales', r.slug]" class="text-brand-text underline">{{ r.nombre }}</a>: lo necesita para funcionar.</li>
+            }
+          </ul>
+        </details>
+
+        <section>
+          <h2 class="text-title-lg text-fg">Paso a paso</h2>
+          <ol class="mt-space-sm flex flex-col gap-space-sm">
+            @for (paso of m.pasos; track paso; let i = $index) {
+              <li class="flex gap-space-sm text-body-lg text-fg">
+                <span class="tnum grid size-8 shrink-0 place-items-center rounded-full bg-action text-label-md font-bold text-white">{{ i + 1 }}</span>{{ paso }}
+              </li>
+            }
+          </ol>
+        </section>
+
+        @if (p.specs.length) {
+          <section>
+            <h2 class="text-title-md text-fg">Datos del equipo</h2>
+            <ul class="mt-space-xs flex flex-wrap gap-1">
+              @for (s of p.specs; track s) { <li class="rounded-full bg-surface-2 px-2 py-0.5 text-label-sm text-fg-muted">{{ s }}</li> }
+            </ul>
+          </section>
+        }
+
+        <ul class="flex flex-col gap-1">
+          @for (c of m.consejos; track c) {
+            <li class="flex items-start gap-space-xs text-body-md text-fg-muted"><ui-icon name="lightbulb" [size]="18" class="text-highlight" />{{ c }}</li>
+          }
+        </ul>
+
+        <div class="flex flex-wrap gap-space-sm print:hidden">
+          <button uiButton variant="outline" type="button" (click)="imprimir()"><ui-icon name="print" />Imprimir</button>
+          <a uiButton variant="ghost" [routerLink]="['/producto', p.slug]">Ver el producto</a>
+          <a uiButton variant="ghost" routerLink="/contacto">¿Dudas? Escríbenos</a>
+        </div>
+      } @else if (cargado()) {
+        <div class="rounded-[16px] border border-line bg-surface p-space-xl text-center">
+          <h1 class="text-headline-md text-fg">Este manual ya no está disponible</h1>
+          <p class="mt-space-xs text-body-md text-fg-muted">El equipo salió del catálogo. Busca otro en los manuales.</p>
+          <a uiButton class="mt-space-md" routerLink="/manuales">Buscar un manual</a>
+        </div>
+      }
+    </div>
+  `,
+})
+export class Manual {
+  /** /manuales/:slug (withComponentInputBinding). */
+  readonly slug = input('');
+  protected readonly cld = cld;
+  protected readonly nombreCategoria = nombreCategoria;
+  private readonly catalogo$ = inject(TiendaService).productos$;
+  private readonly catalogo = toSignal(this.catalogo$, { initialValue: null });
+  protected readonly cargado = computed(() => this.catalogo() !== null);
+  protected readonly producto = computed(() => this.catalogo()?.find((p) => p.slug === this.slug().toLowerCase()) ?? null);
+  protected readonly guia = computed(() => plantilla(this.producto()?.categoria ?? ''));
+  protected readonly requisitos = computed(() => {
+    const p = this.producto();
+    return p ? requisitosDe(p, this.catalogo() ?? []) : [];
+  });
+
+  constructor() {
+    const titulo = inject(Title);
+    effect(() => {
+      const p = this.producto();
+      if (p) titulo.setTitle('Manual de ' + p.nombre + ' | Start IoT');
+    });
+  }
 
   protected imprimir(): void {
     window.print();

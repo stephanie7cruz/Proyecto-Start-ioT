@@ -252,7 +252,7 @@ export const CATEGORIAS: { value: string; label: string; corto: string }[] = [
   { value: 'CERRADURA', label: 'Cerraduras electrónicas', corto: 'Cerradura electrónica' },
   { value: 'SENSOR', label: 'Sensores', corto: 'Sensor' },
   { value: 'COMPLEMENTO', label: 'Complementos', corto: 'Complemento' },
-  { value: 'ALARMA', label: 'Alarmas y sensores', corto: 'Alarma y sensores' },
+  { value: 'ALARMA', label: 'Alarmas', corto: 'Alarma' },
   { value: 'CORTE', label: 'Corte de motor', corto: 'Corte de motor' },
 ];
 

@@ -13,7 +13,7 @@ import { ESCRITORIO, momento } from '../../core/motion/gsap';
 /** Las tres caras del mundo bajo control (con personas): hogar, logística y empresa con personal en ruta. */
 const TRIPTICO = [
   {
-    id: 'hogar', titulo: 'En tu casa', imagen: FOTOS.u_hogar.src, alt: 'Una mamá abraza a su hija junto a su perro en el patio',
+    id: 'hogar', titulo: 'En tu casa', imagen: FOTOS.u_hogar.src, pos: '50% 40%', alt: 'Una mamá abraza a su hija junto a su perro en el patio',
     estados: [
       { icono: 'school', texto: 'Sofía llegó a casa · 4:05 p. m.' },
       { icono: 'lock', texto: 'Puerta principal cerrada' },
@@ -21,7 +21,7 @@ const TRIPTICO = [
     ],
   },
   {
-    id: 'logistica', titulo: 'En tu operación', imagen: FOTOS.u_logistica.src, alt: 'Un operador revisa en sus pantallas el mapa de sus camiones',
+    id: 'logistica', titulo: 'En tu operación', imagen: FOTOS.u_logistica.src, pos: '60% 88%', alt: 'Un operador revisa en sus pantallas el mapa de sus camiones',
     estados: [
       { icono: 'task_alt', texto: 'Entrega N.º 128 confirmada' },
       { icono: 'local_shipping', texto: 'Camión 3 · en ruta · 62 km/h' },
@@ -29,7 +29,7 @@ const TRIPTICO = [
     ],
   },
   {
-    id: 'ruta', titulo: 'Con tu equipo en ruta', imagen: FOTOS.u_ruta.src, alt: 'Un vendedor muestra su tableta a la dueña de una tienda',
+    id: 'ruta', titulo: 'Con tu equipo en ruta', imagen: FOTOS.u_ruta.src, pos: '50% 50%', alt: 'Una vendedora registra la visita en su tableta frente a la estantería de una tienda',
     estados: [
       { icono: 'storefront', texto: 'Laura · visita 12 de 15' },
       { icono: 'route', texto: 'Ruta norte al día' },
@@ -77,7 +77,7 @@ const PASOS = [
         <div class="mundo-b absolute inset-0 grid grid-rows-3 gap-1 lg:grid-cols-3 lg:grid-rows-1">
           @for (t of triptico; track t.id) {
             <figure class="panel relative m-0 overflow-hidden">
-              <img [src]="t.imagen" [alt]="t.alt" class="absolute inset-0 size-full object-cover" />
+              <img [src]="t.imagen" [alt]="t.alt" [style.object-position]="t.pos" class="absolute inset-0 size-full object-cover" />
               <div class="velo-panel absolute inset-0" aria-hidden="true"></div>
               <figcaption class="absolute top-space-sm left-space-sm flex flex-col items-start gap-space-xs lg:top-24 lg:left-space-md">
                 <span class="rounded-full bg-[var(--sys-scrim)] px-space-sm py-0.5 text-label-md font-semibold">{{ t.titulo }}</span>
@@ -144,6 +144,8 @@ const PASOS = [
               }
             </ol>
           </div>
+          <!-- La franja se recorta en su columna: al avanzar no tapa los pasos -->
+          <div class="min-w-0 lg:overflow-hidden">
           <ul class="pista mt-space-lg flex snap-x gap-space-md overflow-x-auto pb-space-sm lg:mt-0" aria-label="¿Qué quieres proteger?">
             @for (s of segmentos; track s.titulo) {
               <li class="w-[16rem] shrink-0 snap-start md:w-[19rem]">
@@ -161,6 +163,7 @@ const PASOS = [
               </li>
             }
           </ul>
+          </div>
         </div>
       </div>
     </section>

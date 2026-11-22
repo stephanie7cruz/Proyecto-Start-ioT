@@ -39,7 +39,7 @@ const nombreActivo = (id: string) => ACTIVOS.find((a) => a.id === id)?.nombre ??
           <h1 class="mt-space-xs text-headline-xl-mobile text-fg md:text-headline-xl">{{ encabezado().titulo }}</h1>
           <p class="mt-space-xs max-w-2xl text-body-lg text-fg-muted">{{ encabezado().texto }}</p>
         </div>
-        <a uiButton variant="outline" routerLink="/personaliza"><ui-icon name="tune" [size]="18" />Prefiero armar mi kit</a>
+        <a uiButton variant="outline" routerLink="/personaliza"><ui-icon name="shield" [size]="18" />Crea tu escudo</a>
       </div>
 
       <div class="flex flex-col gap-space-md rounded-lg border border-line bg-surface p-space-md">
@@ -99,7 +99,7 @@ export class Tienda {
   protected readonly encabezado = computed(() => {
     const c = this.categoria() ? CATEGORIAS.find((x) => x.value === deRuta(this.categoria()!)) : undefined;
     const textos: Record<string, string> = {
-      GPS: 'Rastreadores para carros, motos, camiones, personas y mascotas. Necesitan un plan de rastreo mensual.',
+      GPS: 'Rastreadores para carros, motos, camiones, personas y mascotas. Te llegan listos para conectar, con su manual.',
       ACCESORIO: 'Botón SOS, micrófono, ramales y sensores que se conectan a tu GPS.',
       ACCESO: 'Electroimanes, controles remotos y teclados para abrir puertas de casa u oficina.',
       CAMARA: 'Cámaras para tu vehículo, casa o negocio.',
@@ -117,7 +117,7 @@ export class Tienda {
   );
   protected readonly categorias = computed(() => [
     { value: '', label: 'Todo' },
-    ...CATEGORIAS.filter((c) => this.productos().some((p) => p.categoria === c.value)).map((c) => ({ value: c.value.toLowerCase(), label: c.label })),
+    ...CATEGORIAS.filter((c) => c.value !== 'COMPLEMENTO' && this.productos().some((p) => p.categoria === c.value)).map((c) => ({ value: c.value.toLowerCase(), label: c.label })),
   ]);
   /** Fijo por slug: si dependiera del índice cambiaría al llegar la API y NgOptimizedImage lanza NG02953 (corta el render). */
   protected readonly prioritarios = new Set(CATALOGO_LOCAL.slice(0, 4).map((p) => p.slug));

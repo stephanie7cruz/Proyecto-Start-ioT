@@ -26,7 +26,6 @@ type Grupo = (typeof NAV_GRUPOS)[number];
       [attr.aria-expanded]="open()"
       (click)="open.set(!open())"
     >
-      <span class="size-2 rounded-full bg-brand-gradient" aria-hidden="true"></span>
       {{ g.label }}
       <ui-icon name="expand_more" [size]="16" class="transition-transform" [class.rotate-180]="open()" />
       <span class="absolute inset-x-space-sm bottom-0 h-0.5 rounded-full bg-brand-gradient transition-opacity xl:inset-x-space-md" [class.opacity-0]="!open()" aria-hidden="true"></span>
@@ -44,6 +43,7 @@ type Grupo = (typeof NAV_GRUPOS)[number];
             <li [attr.data-brand]="o.marca" class="bg-transparent">
               <a
                 [routerLink]="o.link"
+                [queryParams]="o.query"
                 [fragment]="o.fragment"
                 (click)="open.set(false)"
                 class="flex items-center gap-space-sm rounded-md p-space-sm transition-colors hover:bg-brand-soft"
