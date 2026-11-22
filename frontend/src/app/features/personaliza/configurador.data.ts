@@ -156,7 +156,16 @@ export interface Activo {
   pos: string;
   /** Un punto por equipo: puntos[0] = rastreador (vehículos); luego accesorios. Su número es el cupo del lienzo. */
   puntos: Punto[];
+  /** Modelo 3D (frontend/public/3d/<modelo>.glb, generado con tools/modelos3d/generar.py). */
+  modelo3d?: string;
 }
+
+/** Dónde va cada equipo en el modelo 3D (nombre del punto en puntos.json). Los GPS van en «gps». */
+const ANCLAS: Record<string, string> = {
+  strt9: 'microfono', strt10: 'bateria', strt8: 'sos', strt6: 'obd', strt7: 'gps',
+  strt25: 'llantas', strt50: 'parabrisas', strt52: 'parabrisas', strt53: 'cabina', strt54: 'cabina',
+};
+export const anclaDe = (e: Equipo) => ANCLAS[e.slug] ?? 'gps';
 
 const foto = (f: Foto) => ({ imagen: f.src, credito: credito(f) });
 
@@ -164,31 +173,31 @@ export const ACTIVOS: Activo[] = [
   {
     id: 'carro', nombre: 'Carro', icono: 'directions_car', grupo: 'vehiculo', frase: 'Protege a tu familia y tu inversión.',
     modelos: 'Mazda CX-30, Chevrolet Onix, Renault Duster, Kia Picanto, Toyota Corolla Cross',
-    ...foto(FOTOS.carro), pos: '50% 90%',
+    ...foto(FOTOS.carro), pos: '50% 90%', modelo3d: 'carro',
     puntos: [{ top: 36, left: 52 }, { top: 24, left: 60 }, { top: 62, left: 24 }, { top: 30, left: 47 }],
   },
   {
     id: 'moto', nombre: 'Moto', icono: 'two_wheeler', grupo: 'vehiculo', frase: 'Sabes dónde está, siempre.',
     modelos: 'Bajaj Pulsar NS, Yamaha NMAX, AKT, Honda CB 190',
-    ...foto(FOTOS.pulsar), pos: '50% 75%',
+    ...foto(FOTOS.pulsar), pos: '50% 75%', modelo3d: 'moto',
     puntos: [{ top: 32, left: 40 }, { top: 52, left: 52 }],
   },
   {
     id: 'camion', nombre: 'Camión', icono: 'local_shipping', grupo: 'vehiculo', frase: 'Cada ruta, cada parada, en tiempo real.',
     modelos: 'Chevrolet NHR, Isuzu NPR, Foton, JAC',
-    ...foto(FOTOS.nhr), pos: '50% 95%',
+    ...foto(FOTOS.nhr), pos: '50% 95%', modelo3d: 'camion',
     puntos: [{ top: 40, left: 47 }, { top: 26, left: 40 }, { top: 62, left: 44 }, { top: 45, left: 55 }, { top: 74, left: 33 }, { top: 22, left: 47 }],
   },
   {
     id: 'carga', nombre: 'Carga', icono: 'inventory_2', grupo: 'vehiculo', frase: 'Tu mercancía, ubicada de punta a punta.',
     modelos: 'Tractocamiones, carrocerías y contenedores',
-    ...foto(FOTOS.carga), pos: '50% 60%',
+    ...foto(FOTOS.carga), pos: '50% 60%', modelo3d: 'carga',
     puntos: [{ top: 50, left: 18 }, { top: 42, left: 12 }, { top: 55, left: 30 }, { top: 48, left: 22 }, { top: 77, left: 56 }, { top: 38, left: 60 }],
   },
   {
     id: 'flotas', nombre: 'Flotas', icono: 'airport_shuttle', grupo: 'vehiculo', frase: 'Toda tu flota en una sola pantalla.',
     modelos: 'Flotas de camiones, furgones y motos de reparto',
-    ...foto(FOTOS.flotas), pos: '50% 60%',
+    ...foto(FOTOS.flotas), pos: '50% 60%', modelo3d: 'flotas',
     puntos: [{ top: 45, left: 26 }, { top: 58, left: 26 }, { top: 45, left: 70 }, { top: 58, left: 70 }, { top: 84, left: 22 }, { top: 84, left: 74 }],
   },
   {
@@ -197,19 +206,19 @@ export const ACTIVOS: Activo[] = [
     // Foto: Salman Saqib (Unsplash License).
     imagen: 'https://images.unsplash.com/photo-1706808849777-96e0d7be3bb7?w=1600&h=900&fit=crop&fm=jpg&q=75',
     credito: 'Foto: Salman Saqib · Unsplash', pos: '50% 60%',
-    puntos: [{ top: 47, left: 44 }, { top: 58, left: 54 }, { top: 58, left: 50 }, { top: 56, left: 47 }, { top: 52, left: 57 }, { top: 32, left: 70 }],
+    puntos: [{ top: 47, left: 44 }, { top: 58, left: 54 }, { top: 58, left: 50 }, { top: 56, left: 47 }, { top: 52, left: 57 }, { top: 32, left: 70 }, { top: 35, left: 30 }, { top: 46, left: 38 }, { top: 40, left: 60 }, { top: 28, left: 50 }],
   },
   {
     id: 'apartamento', nombre: 'Apartamento', icono: 'apartment', grupo: 'espacio', frase: 'Mira quién llega, estés donde estés.',
     modelos: 'Puerta del apartamento, portería y parqueadero',
     ...foto(FOTOS.apartamento), pos: '50% 60%',
-    puntos: [{ top: 55, left: 38 }, { top: 48, left: 60 }, { top: 70, left: 45 }, { top: 62, left: 52 }, { top: 58, left: 66 }, { top: 40, left: 80 }],
+    puntos: [{ top: 55, left: 38 }, { top: 48, left: 60 }, { top: 70, left: 45 }, { top: 62, left: 52 }, { top: 58, left: 66 }, { top: 40, left: 80 }, { top: 45, left: 30 }, { top: 66, left: 28 }, { top: 35, left: 55 }, { top: 75, left: 62 }],
   },
   {
     id: 'finca', nombre: 'Finca', icono: 'cottage', grupo: 'espacio', frase: 'Tu finca vigilada aunque estés lejos.',
     modelos: 'Portón, casa principal, corrales y bodegas',
     ...foto(FOTOS.finca), pos: '50% 50%',
-    puntos: [{ top: 60, left: 42 }, { top: 48, left: 30 }, { top: 66, left: 52 }, { top: 58, left: 36 }, { top: 52, left: 47 }, { top: 38, left: 55 }],
+    puntos: [{ top: 70, left: 25 }, { top: 48, left: 36 }, { top: 32, left: 55 }, { top: 40, left: 70 }],
   },
   {
     id: 'negocio', nombre: 'Oficina o local', icono: 'storefront', grupo: 'espacio', frase: 'Controla quién entra y mira tu negocio en vivo.',
@@ -217,7 +226,7 @@ export const ACTIVOS: Activo[] = [
     // Foto: Unsplash (Unsplash License).
     imagen: 'https://images.unsplash.com/photo-1673551799281-3a08f4dba4f5?w=1600&h=900&fit=crop&crop=focalpoint&fp-x=0.55&fp-y=0.55&fm=jpg&q=75',
     credito: 'Foto: Unsplash', pos: '50% 55%',
-    puntos: [{ top: 25, left: 38 }, { top: 55, left: 34 }, { top: 50, left: 40 }, { top: 52, left: 45 }, { top: 45, left: 31 }, { top: 20, left: 70 }],
+    puntos: [{ top: 25, left: 38 }, { top: 55, left: 34 }, { top: 50, left: 40 }, { top: 52, left: 45 }, { top: 45, left: 31 }, { top: 20, left: 70 }, { top: 35, left: 55 }, { top: 60, left: 60 }, { top: 30, left: 25 }, { top: 70, left: 50 }],
   },
   {
     id: 'personas', nombre: 'Personas', icono: 'groups', grupo: 'personal', frase: 'Tu familia y tu equipo, siempre ubicados.',
@@ -241,6 +250,8 @@ export const CATEGORIAS: { value: string; label: string; corto: string }[] = [
   { value: 'ACCESO', label: 'Control de acceso', corto: 'Control de acceso' },
   { value: 'TELEPORTERO', label: 'Teleporteros y videoporteros', corto: 'Teleportero' },
   { value: 'CERRADURA', label: 'Cerraduras electrónicas', corto: 'Cerradura electrónica' },
+  { value: 'SENSOR', label: 'Sensores', corto: 'Sensor' },
+  { value: 'COMPLEMENTO', label: 'Complementos', corto: 'Complemento' },
   { value: 'ALARMA', label: 'Alarmas y sensores', corto: 'Alarma y sensores' },
   { value: 'CORTE', label: 'Corte de motor', corto: 'Corte de motor' },
 ];
@@ -258,6 +269,10 @@ export interface Equipo {
   imagen: string;
   specs: string[];
   compatibles: string[];
+  /** Slugs que necesita para funcionar (ramal, fuente, memoria, panel de alarma…): se agregan solos. */
+  requiere: string[];
+  /** dropi | mock (mock = de referencia hasta reemplazarlo por un producto de Dropi en /admin/catalogo). */
+  origen?: string;
 }
 
 /** Un accesorio funciona con el rastreador si cualquiera de los dos declara al otro compatible. */
@@ -282,29 +297,62 @@ export function accesoriosDe(activo: ActivoId, gps: Equipo | undefined, catalogo
   return catalogo.filter((p) => p.categoria !== 'GPS' && p.activos.includes(activo) && funcionaCon(p, gps));
 }
 
-/** Lo que se vende para espacios (casa, apartamento, finca, negocio), en el orden en que se muestra. */
-export const TIPOS_ESPACIO: { categoria: string; nombre: string; descripcion: string }[] = [
-  { categoria: 'ACCESO', nombre: 'Electroimán y control de acceso', descripcion: 'Abre la puerta con control remoto, clave o tarjeta.' },
-  { categoria: 'CERRADURA', nombre: 'Cerradura electrónica', descripcion: 'Abre con huella, clave, tarjeta o desde el celular.' },
-  { categoria: 'TELEPORTERO', nombre: 'Teleportero', descripcion: 'Mira y habla con quien timbra, y abre desde adentro o desde el celular.' },
-  { categoria: 'CAMARA', nombre: 'Cámara', descripcion: 'Mira tu entrada en vivo desde el celular y recibe alertas de movimiento.' },
-];
-export const CATEGORIAS_ESPACIO = TIPOS_ESPACIO.map((t) => t.categoria);
+/**
+ * Lo que se vende para cada espacio, en el orden en que se muestra. La finca no usa electroimán: usa sensores de
+ * movimiento con su panel, sirena y cámara solar. Los complementos (fuentes, memorias) no se muestran: se agregan
+ * solos cuando un equipo los necesita.
+ */
+export const CATEGORIAS_ESPACIO: Partial<Record<ActivoId, string[]>> = {
+  casa: ['ACCESO', 'CERRADURA', 'TELEPORTERO', 'CAMARA', 'SENSOR', 'ALARMA'],
+  apartamento: ['CERRADURA', 'TELEPORTERO', 'CAMARA', 'SENSOR', 'ACCESO', 'ALARMA'],
+  negocio: ['ACCESO', 'CAMARA', 'CERRADURA', 'TELEPORTERO', 'SENSOR', 'ALARMA'],
+  finca: ['SENSOR', 'ALARMA', 'CAMARA'],
+};
 
-/** Equipo «Pide precio»: un tipo que aún no tiene producto publicado. No va al carrito; abre la cotización. */
-export const esCotizar = (e: Equipo) => e.slug.startsWith('cotizar-');
+/** Equipos de un espacio; los sin "dónde se usa" sirven para todos. Por tipo y, dentro del tipo, el más completo primero. */
+export function equiposDeEspacio(activo: ActivoId, catalogo: Equipo[]): Equipo[] {
+  const orden = CATEGORIAS_ESPACIO[activo] ?? [];
+  return catalogo
+    .filter((p) => orden.includes(p.categoria) && (!p.activos.length || p.activos.includes(activo)))
+    .sort((a, b) => orden.indexOf(a.categoria) - orden.indexOf(b.categoria) || b.precio - a.precio);
+}
+
+/** Lo que el equipo necesita para funcionar, con lo que a su vez necesita eso (sin repetir). */
+export function requisitosDe(e: Equipo, catalogo: Equipo[], vistos = new Set<string>()): Equipo[] {
+  const out: Equipo[] = [];
+  for (const slug of e.requiere ?? []) {
+    if (vistos.has(slug)) continue;
+    vistos.add(slug);
+    const r = catalogo.find((p) => p.slug === slug);
+    if (r) out.push(r, ...requisitosDe(r, catalogo, vistos));
+  }
+  return out;
+}
+
+/** Requisitos de los productos legacy (igual que la migración V8). */
+export const REQUIERE_LEGACY: Record<string, string[]> = { strt2: ['strt10'], strt3: ['strt10'], strt21: ['strt10'] };
 
 /**
- * Equipos de un espacio: los productos publicados de cada tipo (los sin "dónde se usa" sirven para todos, los
- * kits completos primero) y, por cada tipo sin producto, un nodo «Pide precio».
+ * Productos de espacios: control de acceso (V3) y MOCK de la V8, con precios de referencia. Respaldo local de la API:
+ * deben coincidir con backend/src/main/resources/db/migration/V3 y V8.
  */
-export function equiposDeEspacio(activo: ActivoId, catalogo: Equipo[]): Equipo[] {
-  return TIPOS_ESPACIO.flatMap((t) => {
-    const productos = catalogo
-      .filter((p) => p.categoria === t.categoria && (!p.activos.length || p.activos.includes(activo)))
-      .sort((a, b) => b.precio - a.precio);
-    return productos.length
-      ? productos
-      : [{ slug: 'cotizar-' + t.categoria.toLowerCase(), nombre: t.nombre, descripcion: t.descripcion, categoria: t.categoria, activos: [], precio: 0, imagen: '', specs: [], compatibles: [] }];
-  });
-}
+const eqMock = (slug: string, nombre: string, categoria: string, activos: string, precio: number, descripcion: string, specs: string, requiere = '', origen = 'mock'): Equipo => ({
+  slug, nombre, descripcion, categoria, activos: activos ? activos.split(',') : [], precio, imagen: '', specs: specs.split(','),
+  compatibles: [], requiere: requiere ? requiere.split(',') : [], origen,
+});
+export const CATALOGO_ESPACIOS: Equipo[] = [
+  eqMock('strt100', 'KIT ELECTROIMÁN CON CONTROL REMOTO', 'ACCESO', 'casa,apartamento,negocio', 349900, 'Abre la puerta con el control remoto o con el botón de salida. Incluye electroimán de 280 kg, receptor, 2 controles, botón de salida y fuente de 12 V.', '280 kg (600 lb),12 V,2 controles remotos,Botón de salida,Fuente incluida', '', 'dropi'),
+  eqMock('strt101', 'KIT TECLADO Y TARJETAS + ELECTROIMÁN', 'ACCESO', 'casa,apartamento,negocio', 299900, 'Abre con clave, tarjeta o llavero. Incluye teclado RFID, llaveros, electroimán de 280 kg, botón de salida y fuente de 12 V.', 'Teclado RFID,Llaveros de proximidad,280 kg (600 lb),Botón de salida,Fuente incluida', '', 'dropi'),
+  eqMock('strt102', 'CONTROL REMOTO ADICIONAL', 'ACCESO', 'casa,apartamento,negocio', 34900, 'Control extra para el kit de electroimán: uno para cada persona que entra.', 'Inalámbrico,Llavero,Pila incluida', 'strt100', 'dropi'),
+  eqMock('strt202', 'FUENTE DE PODER 12 V 2 A', 'COMPLEMENTO', '', 39900, 'Alimenta el teleportero o la cerradura desde un tomacorriente.', '12 V,2 A,Bivoltio'),
+  eqMock('strt205', 'MEMORIA MICROSD 64 GB', 'COMPLEMENTO', '', 39900, 'Guarda las grabaciones de la cámara cuando no hay internet.', '64 GB,Clase 10,Grabación continua'),
+  eqMock('strt200', 'CERRADURA ELECTRÓNICA HUELLA Y CLAVE', 'CERRADURA', 'casa,apartamento,negocio', 459900, 'Abre con huella, clave, tarjeta o desde el celular. Trae llave mecánica de respaldo.', 'Huella,Clave,Tarjeta,App,Llave de respaldo'),
+  eqMock('strt201', 'TELEPORTERO WIFI PANTALLA 7"', 'TELEPORTERO', 'casa,apartamento,negocio', 389900, 'Mira y habla con quien timbra y abre la puerta desde adentro o desde el celular.', 'Pantalla 7",Wifi,App,Apertura remota', 'strt202'),
+  eqMock('strt203', 'CÁMARA WIFI INTERIOR 360°', 'CAMARA', 'casa,apartamento,negocio', 129900, 'Gira para ver toda la sala; te avisa si detecta movimiento o llanto.', '360°,Full HD,Visión nocturna,Audio de dos vías', 'strt205'),
+  eqMock('strt204', 'CÁMARA WIFI EXTERIOR 2K', 'CAMARA', 'casa,apartamento,negocio', 219900, 'Vigila la entrada día y noche, resiste lluvia y te avisa por movimiento.', '2K,IP66,Visión nocturna a color,Alertas', 'strt205'),
+  eqMock('strt206', 'SENSOR DE PUERTA Y VENTANA WIFI', 'SENSOR', 'casa,apartamento,negocio', 49900, 'Te avisa en el celular cuando se abre una puerta o ventana.', 'Wifi,Pila 1 año,Alerta al abrir'),
+  eqMock('strt211', 'PANEL DE ALARMA WIFI Y GSM', 'ALARMA', 'finca,casa,negocio', 389900, 'El cerebro de la alarma: recibe los sensores, activa la sirena y te llama o avisa al celular.', 'Wifi,GSM,Batería de respaldo,App'),
+  eqMock('strt210', 'SENSOR DE MOVIMIENTO EXTERIOR', 'SENSOR', 'finca', 149900, 'Detecta personas en potreros, corrales y bodegas sin dispararse con animales pequeños.', 'Exterior IP65,12 m,Inmune a mascotas de 25 kg', 'strt211'),
+  eqMock('strt212', 'SIRENA EXTERIOR 110 dB', 'ALARMA', 'finca,casa,negocio', 89900, 'Suena fuerte y con luz cuando la alarma se dispara.', '110 dB,Estrobo,Exterior', 'strt211'),
+  eqMock('strt213', 'CÁMARA SOLAR 4G', 'CAMARA', 'finca', 549900, 'Vigila la finca sin cables ni wifi: panel solar y SIM 4G.', 'Panel solar,4G,2K,Visión nocturna', 'strt205'),
+];

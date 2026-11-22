@@ -45,7 +45,7 @@ class StartIotApplicationTests {
 
     @Test
     void compraCompletaConWebhookFirmado() throws Exception {
-        mvc.perform(get("/api/tienda/productos")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(27));
+        mvc.perform(get("/api/tienda/productos")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(38));
         mvc.perform(get("/api/tienda/productos/STRT3")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.producto.precio").value(153051)).andExpect(jsonPath("$.producto.costo").doesNotExist());
 
@@ -53,16 +53,16 @@ class StartIotApplicationTests {
         String body = """
                 {"cliente":{"nombre":"Ana Pérez","email":"ana@example.com","telefono":"3001234567"},
                  "direccion":{"departamento":"Antioquia","ciudad":"Medellín","linea1":"Cra 1 # 2-3"},
-                 "items":[{"slug":"STRT3","cantidad":2,"precio":1},{"slug":"STRT8","cantidad":1}],
+                 "items":[{"slug":"STRT3","cantidad":2,"precio":1},{"slug":"STRT8","cantidad":1},{"slug":"strt10","cantidad":2}],
                  "aceptaTerminos":true}""";
         String res = mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.total").value(2 * 153051 + 7997))
+                .andExpect(jsonPath("$.total").value(2 * 153051 + 7997 + 2 * 19200))
                 .andReturn().getResponse().getContentAsString();
         JsonNode out = mapper.readTree(res);
         String codigo = out.get("codigo").asText();
         String url = out.get("checkoutUrl").asText();
-        assertThat(url).contains("public-key=pub_test_x").contains("amount-in-cents=31409900").contains("signature:integrity=");
+        assertThat(url).contains("public-key=pub_test_x").contains("amount-in-cents=35249900").contains("signature:integrity=");
         String referencia = url.replaceAll(".*reference=([^&]+).*", "$1");
 
         mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON).content(body.replace("STRT3", "NOEXISTE")))
@@ -75,9 +75,13 @@ class StartIotApplicationTests {
         mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON)
                         .content(body.replace("\"slug\":\"STRT8\",\"cantidad\":1", "\"slug\":\"plan-start-carro-3\",\"cantidad\":2")))
                 .andExpect(status().isUnprocessableEntity());
+        // Cada producto necesita lo que lo hace funcionar: el teleportero sin su fuente se rechaza.
+        mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON)
+                        .content(body.replace("{\"slug\":\"STRT3\",\"cantidad\":2,\"precio\":1},{\"slug\":\"STRT8\",\"cantidad\":1},{\"slug\":\"strt10\",\"cantidad\":2}", "{\"slug\":\"strt201\",\"cantidad\":1}")))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("STRT202")));
         // Un kit de casa (control de acceso) no necesita GPS.
         mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON)
-                        .content(body.replace("{\"slug\":\"STRT3\",\"cantidad\":2,\"precio\":1},{\"slug\":\"STRT8\",\"cantidad\":1}", "{\"slug\":\"strt100\",\"cantidad\":1}")))
+                        .content(body.replace("{\"slug\":\"STRT3\",\"cantidad\":2,\"precio\":1},{\"slug\":\"STRT8\",\"cantidad\":1},{\"slug\":\"strt10\",\"cantidad\":2}", "{\"slug\":\"strt100\",\"cantidad\":1}")))
                 .andExpect(status().isCreated());
         // Reintentar el pago de un pedido pendiente no crea otro pedido.
         mvc.perform(post("/api/pedidos/" + codigo + "/pago")).andExpect(status().isOk())
@@ -85,9 +89,9 @@ class StartIotApplicationTests {
         mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON).content(body.replace("true}", "false}")))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.aceptaTerminos").exists());
 
-        String evento = eventoFirmado(referencia, 31409900, "APPROVED", "test_events_x");
+        String evento = eventoFirmado(referencia, 35249900, "APPROVED", "test_events_x");
         mvc.perform(post("/api/pagos/wompi/eventos").contentType(MediaType.APPLICATION_JSON)
-                .content(eventoFirmado(referencia, 31409900, "APPROVED", "secreto-falso"))).andExpect(status().isUnauthorized());
+                .content(eventoFirmado(referencia, 35249900, "APPROVED", "secreto-falso"))).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/pagos/wompi/eventos").contentType(MediaType.APPLICATION_JSON).content(evento)).andExpect(status().isOk());
         mvc.perform(post("/api/pagos/wompi/eventos").contentType(MediaType.APPLICATION_JSON).content(evento)).andExpect(status().isOk());
 
@@ -118,11 +122,11 @@ class StartIotApplicationTests {
                 .content("{\"correo\":\"admin@startiot.co\",\"contrasena\":\"clave-admin-de-prueba\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         mvc.perform(get("/api/admin/resumen").header("Authorization", "Bearer " + admin)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.ventas").value(314099)).andExpect(jsonPath("$.porDespachar").value(1));
+                .andExpect(jsonPath("$.ventas").value(352499)).andExpect(jsonPath("$.porDespachar").value(1));
         for (String vista : new String[]{"pedidos", "envios", "pagos", "productos", "gastos", "medios"}) {
             mvc.perform(get("/api/admin/" + vista).header("Authorization", "Bearer " + admin)).andExpect(status().isOk());
         }
-        mvc.perform(get("/api/admin/pedidos").header("Authorization", "Bearer " + admin)).andExpect(jsonPath("$[?(@.codigo == '" + codigo + "')].items").value(org.hamcrest.Matchers.contains(3)));
+        mvc.perform(get("/api/admin/pedidos").header("Authorization", "Bearer " + admin)).andExpect(jsonPath("$[?(@.codigo == '" + codigo + "')].items").value(org.hamcrest.Matchers.contains(5)));
         mvc.perform(put("/api/admin/pedidos/" + codigo + "/envio").header("Authorization", "Bearer " + admin)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"DESPACHADO\",\"transportadora\":\"Servientrega\",\"guia\":\"123\"}"))
                 .andExpect(status().isOk());

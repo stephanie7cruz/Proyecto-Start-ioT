@@ -5,8 +5,8 @@ import { Router, RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
 import { CATALOGO_LOCAL, TiendaService } from '../../core/services/tienda.service';
 import { CopPipe, UiButton, UiIcon, UiIconButton } from '../../shared/ui';
-import { LeadForm } from '../ecosistema/ecosistema';
-import { ACTIVOS, ActivoId, Equipo, accesoriosDe, cld, equiposDeEspacio, esCotizar, funcionaCon, nombreCategoria, rastreadoresDe } from './configurador.data';
+import { ACTIVOS, ActivoId, Equipo, accesoriosDe, cld, equiposDeEspacio, funcionaCon, nombreCategoria, rastreadoresDe, requisitosDe } from './configurador.data';
+import { SioKit3d } from './kit-3d';
 import { SioKitFoto, TarjetaKit } from './kit-foto';
 
 /** Kit guardado: lo que el usuario eligió para un activo y cuántas unidades. */
@@ -28,7 +28,7 @@ const KITS_KEY = 'siot-kits-v1';
 @Component({
   selector: 'app-personaliza',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, CopPipe, LeadForm, SioKitFoto, UiButton, UiIcon, UiIconButton],
+  imports: [NgTemplateOutlet, RouterLink, CopPipe, SioKit3d, SioKitFoto, UiButton, UiIcon, UiIconButton],
   templateUrl: './personaliza.html',
 })
 export class Personaliza {
@@ -48,7 +48,6 @@ export class Personaliza {
   protected readonly activos = ACTIVOS;
   protected readonly cld = cld;
   protected readonly nombreCategoria = nombreCategoria;
-  protected readonly esCotizar = esCotizar;
 
   private readonly catalogo = toSignal(this.tienda.productos$, { initialValue: CATALOGO_LOCAL });
 
@@ -103,6 +102,15 @@ export class Personaliza {
   });
   protected readonly totalKitActual = computed(() => this.seleccionados().reduce((t, e) => t + e.precio, 0) * this.cantidad());
   protected readonly totalKits = computed(() => this.kits().reduce((t, k) => t + this.subtotal(k), 0));
+  /** Total de todo el pedido: los escudos guardados más el que se está creando (si se edita uno, cuenta una vez). */
+  protected readonly totalPedido = computed(
+    () => this.kits().filter((k) => k.id !== this.editando()).reduce((t, k) => t + this.subtotal(k), 0) + this.totalKitActual(),
+  );
+  /** Lo que necesita el equipo de la ficha para funcionar. */
+  protected readonly requisitosFicha = computed(() => {
+    const e = this.ficha();
+    return e ? requisitosDe(e, this.catalogo()) : [];
+  });
 
   constructor() {
     effect(() => {
@@ -167,26 +175,43 @@ export class Personaliza {
     const a = this.activoId();
     const gps = this.gps();
     this.fichaDe.set(e);
-    // «Pide precio»: sin producto publicado, la ficha muestra la cotización.
-    if (esCotizar(e)) {
-      this.hoja.set(true);
-      return;
-    }
     this.sel.update((s) => {
       let l = s[a] ?? [];
       if (l.includes(e.slug)) {
+        // Lo que otro equipo elegido necesita para funcionar no se quita solo.
+        const duenio = l
+          .map((x) => this.catalogo().find((p) => p.slug === x))
+          .find((x) => x && x.slug !== e.slug && requisitosDe(x, this.catalogo()).some((r) => r.slug === e.slug));
+        if (duenio) {
+          this.avisar(e.nombre + ' es necesario para que funcione el ' + duenio.nombre + '.');
+          return s;
+        }
         l = l.filter((x) => x !== e.slug);
         if (e.categoria === 'GPS') l = l.filter((x) => this.catalogo().find((p) => p.slug === x)?.categoria !== 'ACCESORIO');
+        l = this.podar(l);
       } else {
-        l = [...l, e.slug];
+        const req = requisitosDe(e, this.catalogo()).filter((r) => !l.includes(r.slug));
+        l = [...l, e.slug, ...req.map((r) => r.slug)];
+        if (req.length) this.avisar('Incluimos ' + req.map((r) => r.nombre).join(' y ') + ': el ' + e.nombre + ' lo necesita para funcionar.');
         if (!this.esEspacio() && e.categoria !== 'GPS' && gps && !l.includes(gps.slug)) {
-          l = [gps.slug, ...l];
-          this.avisoGps.set('Agregamos el ' + gps.nombre + ': el ' + e.nombre + ' se conecta a él.');
-          setTimeout(() => this.avisoGps.set(''), 6000);
+          l = [gps.slug, ...l, ...requisitosDe(gps, this.catalogo()).map((r) => r.slug).filter((x) => !l.includes(x))];
+          this.avisar('Agregamos el ' + gps.nombre + ': el ' + e.nombre + ' se conecta a él.');
         }
       }
       return { ...s, [a]: l };
     });
+  }
+
+  private avisar(texto: string): void {
+    this.avisoGps.set(texto);
+    setTimeout(() => this.avisoGps.set(''), 6000);
+  }
+
+  /** Quita los complementos (fuentes, memorias…) que ya ningún equipo elegido necesita. */
+  private podar(l: string[]): string[] {
+    const cat = this.catalogo();
+    const necesarios = new Set(l.flatMap((x) => cat.find((p) => p.slug === x)?.requiere ?? []));
+    return l.filter((x) => cat.find((p) => p.slug === x)?.categoria !== 'COMPLEMENTO' || necesarios.has(x));
   }
 
   /** Móvil: tocar en la lista abre la ficha en una hoja inferior. */

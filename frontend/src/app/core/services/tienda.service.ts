@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, shareReplay } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { CATALOGO, Dispositivo } from '../../features/personaliza/configurador.data';
+import { CATALOGO, CATALOGO_ESPACIOS, Dispositivo, REQUIERE_LEGACY } from '../../features/personaliza/configurador.data';
 
 /** Producto tal como lo entrega GET /api/tienda/productos. */
 export interface ProductoApi {
@@ -16,6 +16,8 @@ export interface ProductoApi {
   imagen: string;
   specs: string;
   compatibles: string;
+  requiere?: string;
+  origen?: string;
 }
 
 export interface Medio {
@@ -34,6 +36,8 @@ export interface Producto {
   imagen: string;
   specs: string[];
   compatibles: string[];
+  requiere: string[];
+  origen?: string;
   medios: Medio[];
 }
 
@@ -79,16 +83,22 @@ function desdeApi(p: ProductoApi, medios: Medio[] = []): Producto {
     imagen: p.imagen,
     specs: csv(p.specs),
     compatibles: csv(p.compatibles),
+    requiere: csv(p.requiere),
+    origen: p.origen,
     medios,
   };
 }
 
 function desdeLocal(d: Dispositivo): Producto {
-  return { ...d, slug: d.id.toLowerCase(), compatibles: d.compatibles.map((c) => c.toLowerCase()), medios: [] };
+  const slug = d.id.toLowerCase();
+  return { ...d, slug, compatibles: d.compatibles.map((c) => c.toLowerCase()), requiere: REQUIERE_LEGACY[slug] ?? [], medios: [] };
 }
 
-/** Catálogo local (mismo origen que la migración V2) para el prerender y si la API no responde. */
-export const CATALOGO_LOCAL: Producto[] = Object.values(CATALOGO).map(desdeLocal);
+/** Catálogo local (mismas migraciones V2, V3 y V8) para el prerender y si la API no responde. */
+export const CATALOGO_LOCAL: Producto[] = [
+  ...Object.values(CATALOGO).map(desdeLocal),
+  ...CATALOGO_ESPACIOS.map((e) => ({ ...e, medios: [] })),
+];
 
 @Injectable({ providedIn: 'root' })
 export class TiendaService {

@@ -22,45 +22,46 @@ describe('Personaliza (docs/DISENO_FRONT.md §4.5)', () => {
   const porTexto = (el: HTMLElement, texto: string) =>
     [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes(texto))!;
 
-  it('paso 1: piezas del VT08F; elegir el SOS elige su GPS; la barra suma el kit × cantidad', () => {
+  it('elegir el SOS elige su GPS y el ramal que el GPS necesita; el total suma el escudo × cantidad', () => {
     const f = crear();
     const el: HTMLElement = f.nativeElement;
     expect(boton(el, 'Elegir GPS VT08F')).toBeTruthy();
     boton(el, 'Elegir BOTÓN SOS').click();
     f.detectChanges();
     expect(boton(el, 'Quitar GPS VT08F')).withContext('el accesorio necesita su GPS').toBeTruthy();
-    expect(el.textContent).toContain('161.048'); // 153.051 + 7.997
-    boton(el, 'Un kit más').click();
+    expect(el.textContent).toContain('180.248'); // 153.051 + 7.997 + ramal 19.200 (el GPS lo necesita)
+    boton(el, 'Uno más').click();
     f.detectChanges();
-    expect(el.textContent).toContain('322.096');
+    expect(el.textContent).toContain('360.496');
   });
 
-  it('flujo completo: guardar kit → abrirlo en el lienzo → resumen → carrito, solo hardware', () => {
+  it('flujo completo: guardar escudo → abrirlo en el visor → revisar → carrito, solo hardware', () => {
     const f = crear();
     const el: HTMLElement = f.nativeElement;
     const cart = TestBed.inject(CartService);
     cart.clear();
     boton(el, 'Elegir BOTÓN SOS').click();
     f.detectChanges();
-    expect(el.querySelector('aside h2')?.textContent).withContext('la ficha muestra el último equipo tocado').toContain('BOTÓN SOS');
-    porTexto(el, 'Guardar kit').click();
+    expect(el.querySelector('aside[aria-label="Tu pedido"] h2')?.textContent).withContext('la ficha muestra el último equipo tocado').toContain('BOTÓN SOS');
+    expect(el.textContent).withContext('el GPS trae su ramal').toContain('RAMAL CONEXIÓN');
+    porTexto(el, 'Guardar escudo').click();
     f.detectChanges();
-    expect(el.textContent).toContain('Mis kits (1)');
+    expect(el.textContent).toContain('Mis escudos (1)');
     expect(boton(el, 'Elegir GPS VT08F')).withContext('el lienzo queda listo para otro kit').toBeTruthy();
 
-    boton(el, 'Ver en el lienzo el kit de Carro').click();
+    boton(el, 'Ver en el visor el escudo de Carro').click();
     f.detectChanges();
-    expect(boton(el, 'Quitar BOTÓN SOS')).withContext('el kit abierto se ve en el lienzo').toBeTruthy();
-    expect(el.textContent).toContain('Actualizar kit');
+    expect(boton(el, 'Quitar BOTÓN SOS')).withContext('el escudo abierto se ve en el visor').toBeTruthy();
+    expect(el.textContent).toContain('Actualizar escudo');
 
-    porTexto(el, 'Ver resumen').click();
+    porTexto(el, 'Revisar y pagar').click();
     f.detectChanges();
-    expect(el.textContent).toContain('161.048');
+    expect(el.textContent).toContain('180.248');
     expect(el.textContent).not.toContain('Plan');
 
     porTexto(el, 'Agregar al carrito').click();
     f.detectChanges();
-    expect(cart.list().map((i) => i.slug)).toEqual(['strt3', 'strt8']);
+    expect(cart.list().map((i) => i.slug)).toEqual(['strt3', 'strt8', 'strt10']);
     expect(el.textContent).toContain('Tu compra incluye los manuales de uso');
     cart.clear();
   });

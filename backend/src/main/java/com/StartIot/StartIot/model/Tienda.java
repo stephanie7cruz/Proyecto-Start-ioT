@@ -44,6 +44,10 @@ public final class Tienda {
         @JsonIgnore
         private String dropiId;
         private boolean publicado = true;
+        /** CSV de slugs que el producto necesita para funcionar (ramal, fuente, memoria…). */
+        private String requiere = "";
+        /** dropi | mock: los mock son de referencia hasta que se reemplazan por un producto de Dropi. */
+        private String origen = "dropi";
     }
 
     @Entity(name = "Cliente")

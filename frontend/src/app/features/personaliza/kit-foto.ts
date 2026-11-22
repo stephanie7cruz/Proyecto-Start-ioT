@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { CopPipe, UiIcon } from '../../shared/ui';
-import { Equipo, Punto, cld, esCotizar } from './configurador.data';
+import { Equipo, Punto, cld } from './configurador.data';
 
 export interface TarjetaKit {
   equipo: Equipo;
@@ -37,6 +37,7 @@ const DER = 89;
       <svg class="pointer-events-none absolute inset-0 size-full" [attr.viewBox]="'0 0 ' + w + ' ' + h" preserveAspectRatio="none" aria-hidden="true">
         @for (n of nodos(); track n.t.equipo.slug) {
           @if (n.curva) {
+            <path class="halo max-lg:hidden" [attr.d]="n.curva" />
             <path class="hilo max-lg:hidden" [attr.d]="n.curva" />
             <path class="trazo max-lg:hidden" [class.activo]="n.t.seleccionado" [attr.d]="n.curva" pathLength="1" />
           }
@@ -76,7 +77,7 @@ const DER = 89;
                 ></button>
               }
               <span class="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-2">
-                @if (esCotizar(n.t.equipo)) {
+                @if (!n.t.equipo.imagen) {
                   <ui-icon [name]="icono(n.t.equipo.categoria)" [size]="26" class="text-brand-text" />
                 } @else {
                   <img [src]="cld(n.t.equipo.imagen, 160)" alt="" class="size-10 object-contain mix-blend-multiply" />
@@ -84,7 +85,7 @@ const DER = 89;
               </span>
               <span class="min-w-0">
                 <span class="line-clamp-2 block text-[12px] leading-tight font-semibold">{{ n.t.equipo.nombre }}</span>
-                <span class="tnum block text-[12px] text-fg-muted">{{ esCotizar(n.t.equipo) ? 'Pide precio' : (n.t.equipo.precio | cop) }}</span>
+                <span class="tnum block text-[12px] text-fg-muted">{{ n.t.equipo.precio | cop }}</span>
               </span>
               @if (n.t.seleccionado) {
                 <span class="marca absolute -top-2 -right-2 grid size-6 place-items-center rounded-full bg-action text-white shadow-elev-1" aria-hidden="true"><ui-icon name="check" [size]="16" /></span>
@@ -117,7 +118,7 @@ const DER = 89;
               <img [src]="cld(n.t.equipo.imagen, 120)" width="44" height="44" alt="" class="size-11 shrink-0 rounded-sm bg-surface-2 object-contain p-0.5" />
               <span class="flex min-w-0 flex-col">
                 <span class="truncate text-label-md font-semibold text-fg">{{ n.t.equipo.nombre }}</span>
-                <span class="tnum text-body-sm text-fg-muted">{{ esCotizar(n.t.equipo) ? 'Pide precio' : (n.t.equipo.precio | cop) }}</span>
+                <span class="tnum text-body-sm text-fg-muted">{{ n.t.equipo.precio | cop }}</span>
               </span>
             </button>
             @if (n.t.gps && (gpsInfo()?.total ?? 0) > 1) {
@@ -138,10 +139,11 @@ const DER = 89;
   `,
   styles: `
     .velo { background: linear-gradient(90deg, color-mix(in srgb, var(--p-slate-950) 45%, transparent), transparent 26%, transparent 74%, color-mix(in srgb, var(--p-slate-950) 45%, transparent)); }
-    .hilo { fill: none; stroke: color-mix(in srgb, var(--p-white) 75%, transparent); stroke-width: .35; stroke-dasharray: .9 .9; }
-    .trazo { fill: none; stroke: var(--brand-accent); stroke-width: .7; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .6s cubic-bezier(.16, 1, .3, 1); }
+    .halo { fill: none; stroke: color-mix(in srgb, var(--p-slate-950) 55%, transparent); stroke-width: 1.1; stroke-linecap: round; }
+    .hilo { fill: none; stroke: var(--p-white); stroke-width: .45; stroke-dasharray: .9 .9; }
+    .trazo { fill: none; stroke: var(--brand-accent); stroke-width: .85; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .6s cubic-bezier(.16, 1, .3, 1); }
     .trazo.activo { stroke-dashoffset: 0; }
-    .punto { width: 12px; height: 12px; background: var(--p-white); box-shadow: 0 0 0 3px color-mix(in srgb, var(--p-black) 25%, transparent); }
+    .punto { width: 14px; height: 14px; background: var(--p-white); box-shadow: 0 0 0 3px color-mix(in srgb, var(--p-slate-950) 70%, transparent); }
     .punto.activo { width: 16px; height: 16px; background: var(--brand-accent); animation: latido 1.6s ease-out infinite; }
     @keyframes latido { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-accent) 70%, transparent); } 100% { box-shadow: 0 0 0 16px transparent; } }
     .nodo { transition: transform .2s ease, box-shadow .2s ease; }
@@ -165,12 +167,11 @@ export class SioKitFoto {
   readonly ficha = output<Equipo>();
 
   protected readonly cld = cld;
-  protected readonly esCotizar = esCotizar;
   protected readonly w = W;
   protected readonly h = H;
 
   protected icono(categoria: string): string {
-    return { ACCESO: 'key', CERRADURA: 'lock', TELEPORTERO: 'doorbell', CAMARA: 'videocam' }[categoria] ?? 'devices';
+    return { ACCESO: 'key', CERRADURA: 'lock', TELEPORTERO: 'doorbell', CAMARA: 'videocam', SENSOR: 'sensors', ALARMA: 'notifications_active' }[categoria] ?? 'devices';
   }
 
   /** Nodos alternados izquierda/derecha, repartidos en alto; la curva va del borde del nodo a su punto. */

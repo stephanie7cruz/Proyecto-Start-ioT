@@ -247,20 +247,34 @@ public class PedidoService {
     }
 
     /**
-     * Un accesorio de vehículo (botón SOS, micrófono, ramal…) no sirve sin un GPS que lo reciba. Los equipos de
-     * espacios (acceso, cerraduras, teleporteros, cámaras) no necesitan GPS.
+     * Cada equipo llega con lo que necesita para funcionar: un accesorio de vehículo necesita un GPS y cada producto
+     * con «requiere» (ramal, fuente, memoria, panel de alarma…) necesita esos productos en el mismo pedido.
      */
     static void validarKits(Pedido p) {
         int gps = 0;
         boolean accesorios = false;
+        java.util.Set<String> slugs = new java.util.HashSet<>();
         for (PedidoItem i : p.getItems()) {
-            String cat = i.getProducto() == null ? null : i.getProducto().getCategoria();
-            if ("GPS".equals(cat)) gps += i.getCantidad();
-            else if ("ACCESORIO".equals(cat)) accesorios = true;
+            if (i.getProducto() != null) slugs.add(i.getProducto().getSlug().toLowerCase());
+        }
+        java.util.Set<String> faltan = new java.util.TreeSet<>();
+        for (PedidoItem i : p.getItems()) {
+            Producto prod = i.getProducto();
+            if (prod == null) continue;
+            if ("GPS".equals(prod.getCategoria())) gps += i.getCantidad();
+            else if ("ACCESORIO".equals(prod.getCategoria())) accesorios = true;
+            if (prod.getRequiere() == null) continue;
+            for (String r : prod.getRequiere().split(",")) {
+                if (!r.isBlank() && !slugs.contains(r.trim().toLowerCase())) faltan.add(prod.getNombre() + " necesita " + r.trim().toUpperCase());
+            }
         }
         if (gps == 0 && accesorios) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
                     "Los accesorios necesitan un GPS. Agrega un GPS o quítalos del carrito.");
+        }
+        if (!faltan.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Falta lo que necesita para funcionar: " + String.join("; ", faltan) + ".");
         }
     }
 

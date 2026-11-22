@@ -62,8 +62,8 @@ import { cld } from '../personaliza/configurador.data';
           @if (sinGps(); as aviso) {
             <div role="alert" class="flex flex-col gap-space-sm rounded-lg border border-danger/40 bg-danger/10 p-space-md sm:flex-row sm:items-center">
               <ui-icon name="error" class="text-danger" />
-              <p class="flex-1 text-body-md text-fg"><span class="block text-title-md">Falta el GPS</span>{{ aviso }}</p>
-              <a uiButton size="sm" routerLink="/personaliza"><ui-icon name="tune" [size]="18" />Elegir GPS</a>
+              <p class="flex-1 text-body-md text-fg"><span class="block text-title-md">Falta lo que necesita para funcionar</span>{{ aviso }}</p>
+              <a uiButton size="sm" routerLink="/personaliza"><ui-icon name="shield" [size]="18" />Completar en Crea tu escudo</a>
             </div>
           }
           <div class="flex items-start gap-space-sm rounded-lg border border-line bg-surface p-space-md">
@@ -94,7 +94,7 @@ import { cld } from '../personaliza/configurador.data';
             </dl>
             @if (sinGps()) {
               <button uiButton size="lg" block class="mt-space-md" type="button" disabled><ui-icon name="lock" />Continuar al pago</button>
-              <p class="mt-space-xs text-body-sm text-danger">Agrega un GPS o quita lo que lo necesita.</p>
+              <p class="mt-space-xs text-body-sm text-danger">Agrega lo que falta o quita el equipo que lo necesita.</p>
             } @else {
               <a uiButton size="lg" block class="mt-space-md" routerLink="/checkout"><ui-icon name="lock" />Continuar al pago</a>
             }
@@ -120,6 +120,13 @@ export class Carrito {
     const nGps = this.gps().reduce((n, i) => n + i.cantidad, 0);
     const accesorios = this.cart.list().filter((i) => this.productos().find((p) => p.slug === i.slug)?.categoria === 'ACCESORIO');
     if (!nGps && accesorios.length) return accesorios.map((a) => a.nombre).join(', ') + ' se conecta' + (accesorios.length > 1 ? 'n' : '') + ' a un GPS y en tu carrito no hay ninguno.';
+    // Lo que cada equipo necesita para funcionar (ramal, fuente, memoria, panel…): el backend también lo exige.
+    const enCarrito = new Set(this.cart.list().map((i) => i.slug));
+    const faltan = this.cart.list().flatMap((i) => {
+      const p = this.productos().find((x) => x.slug === i.slug);
+      return (p?.requiere ?? []).filter((r) => !enCarrito.has(r)).map((r) => `${p!.nombre} necesita ${this.productos().find((x) => x.slug === r)?.nombre ?? r.toUpperCase()}`);
+    });
+    if (faltan.length) return [...new Set(faltan)].join('; ') + '.';
     return '';
   });
 }
