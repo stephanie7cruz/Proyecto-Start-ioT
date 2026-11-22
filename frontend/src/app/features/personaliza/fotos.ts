@@ -21,9 +21,24 @@ export const FOTOS = {
   inseguro: { src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Bogot%C3%A1_calle_28_carrera_19_B_Servicio_El%C3%A9ctrico_Automotriz.JPG/1280px-Bogot%C3%A1_calle_28_carrera_19_B_Servicio_El%C3%A9ctrico_Automotriz.JPG', autor: 'Felipe Restrepo Acosta', licencia: 'CC BY-SA 4.0', pagina: 'https://commons.wikimedia.org/wiki/File:Bogot%C3%A1_calle_28_carrera_19_B_Servicio_El%C3%A9ctrico_Automotriz.JPG' },
   seguro: { src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Colombia-Guatape-Fachadas_01.jpg/1280px-Colombia-Guatape-Fachadas_01.jpg', autor: 'Javier Perez Montes', licencia: 'CC BY-SA 4.0', pagina: 'https://commons.wikimedia.org/wiki/File:Colombia-Guatape-Fachadas_01.jpg' },
   personas: { src: 'https://upload.wikimedia.org/wikipedia/commons/a/a8/Woman_texting_while_eating_while_using_laptop.jpg', autor: 'Jason', licencia: 'CC BY 2.0', pagina: 'https://commons.wikimedia.org/wiki/File:Woman_texting_while_eating_while_using_laptop.jpg' },
+  // Unsplash (licencia Unsplash: uso comercial sin crédito obligatorio), escenas con personas y orientadas al servicio.
+  u_inseguro: { src: 'https://images.unsplash.com/photo-1671827505111-2dbc007ee226?w=1600&h=900&fit=crop&q=75', autor: 'Unsplash', licencia: 'Unsplash', pagina: 'https://unsplash.com/photos/1671827505111-2dbc007ee226' },
+  u_hogar: { src: 'https://images.unsplash.com/photo-1620148639493-5a7cc139813d?w=1600&h=900&fit=crop&q=75', autor: 'Unsplash', licencia: 'Unsplash', pagina: 'https://unsplash.com/photos/1620148639493-5a7cc139813d' },
+  u_logistica: { src: 'https://images.unsplash.com/photo-1652565501262-26d0ee9f4ee1?w=1600&h=900&fit=crop&q=75', autor: 'Unsplash', licencia: 'Unsplash', pagina: 'https://unsplash.com/photos/1652565501262-26d0ee9f4ee1' },
+  u_ruta: { src: 'https://images.unsplash.com/photo-1649424220300-f9787340c51f?w=1600&h=900&fit=crop&q=75', autor: 'Unsplash', licencia: 'Unsplash', pagina: 'https://unsplash.com/photos/1649424220300-f9787340c51f' },
+  u_familia: { src: 'https://images.unsplash.com/photo-1756142007155-c8b4eb0c3808?w=1600&h=900&fit=crop&q=75', autor: 'Unsplash', licencia: 'Unsplash', pagina: 'https://unsplash.com/photos/1756142007155-c8b4eb0c3808' },
+  u_domiciliario: { src: 'https://images.unsplash.com/photo-1707817812089-586ca2bfe711?w=1600&h=900&fit=crop&q=75', autor: 'Unsplash', licencia: 'Unsplash', pagina: 'https://unsplash.com/photos/1707817812089-586ca2bfe711' },
+  u_reparto: { src: 'https://images.unsplash.com/photo-1694444056854-6d6232248090?w=1600&h=900&fit=crop&q=75', autor: 'Unsplash', licencia: 'Unsplash', pagina: 'https://unsplash.com/photos/1694444056854-6d6232248090' },
+  u_tractos: { src: 'https://images.unsplash.com/photo-1668597388138-9d1dae099182?w=1600&h=900&fit=crop&q=75', autor: 'Unsplash', licencia: 'Unsplash', pagina: 'https://unsplash.com/photos/1668597388138-9d1dae099182' },
+  u_flota: { src: 'https://images.unsplash.com/photo-1565793298595-6a879b1d9492?w=1600&h=900&fit=crop&q=75', autor: 'Unsplash', licencia: 'Unsplash', pagina: 'https://unsplash.com/photos/1565793298595-6a879b1d9492' },
+  u_vendedoras: { src: 'https://images.unsplash.com/photo-1764795850503-f492450bf869?w=1600&h=900&fit=crop&q=75', autor: 'Unsplash', licencia: 'Unsplash', pagina: 'https://unsplash.com/photos/1764795850503-f492450bf869' },
+  u_perro: { src: 'https://images.unsplash.com/photo-1673963063842-f558b0a919c2?w=1600&h=900&fit=crop&q=75', autor: 'Unsplash', licencia: 'Unsplash', pagina: 'https://unsplash.com/photos/1673963063842-f558b0a919c2' },
+  u_finca: { src: 'https://images.unsplash.com/photo-1666990990278-9f0d60499569?w=1600&h=900&fit=crop&q=75', autor: 'Unsplash', licencia: 'Unsplash', pagina: 'https://unsplash.com/photos/1666990990278-9f0d60499569' },
+  u_casa: { src: 'https://images.unsplash.com/photo-1772160075215-9ea64d30acb3?w=1600&h=900&fit=crop&q=75', autor: 'Unsplash', licencia: 'Unsplash', pagina: 'https://unsplash.com/photos/1772160075215-9ea64d30acb3' },
 } satisfies Record<string, Foto>;
 
 export type FotoId = keyof typeof FOTOS;
 
 /** «Foto: Autor · CC BY-SA 4.0» (dominio público no pide autor). */
-export const credito = (f: Foto) => (/public domain|cc0/i.test(f.licencia) ? 'Foto: ' + f.licencia : 'Foto: ' + f.autor + ' · ' + f.licencia);
+export const credito = (f: Foto) =>
+  f.licencia === 'Unsplash' ? '' : /public domain|cc0/i.test(f.licencia) ? 'Foto: ' + f.licencia : 'Foto: ' + f.autor + ' · ' + f.licencia;

@@ -229,16 +229,16 @@ export const ACTIVOS: Activo[] = [
     puntos: [{ top: 25, left: 38 }, { top: 55, left: 34 }, { top: 50, left: 40 }, { top: 52, left: 45 }, { top: 45, left: 31 }, { top: 20, left: 70 }, { top: 35, left: 55 }, { top: 60, left: 60 }, { top: 30, left: 25 }, { top: 70, left: 50 }],
   },
   {
-    id: 'personas', nombre: 'Personas', icono: 'groups', grupo: 'personal', frase: 'Tu familia y tu equipo, siempre ubicados.',
-    modelos: 'Niños, adultos mayores y colaboradores',
-    ...foto(FOTOS.personas), pos: '50% 50%',
-    puntos: [{ top: 42, left: 50 }],
+    id: 'personas', nombre: 'Personas', icono: 'groups', grupo: 'personal', frase: 'Tu equipo en ruta, visita por visita.',
+    modelos: 'Vendedores TAT, impulsadoras y mercaderistas',
+    ...foto(FOTOS.u_vendedoras), pos: '50% 45%',
+    puntos: [{ top: 58, left: 38 }],
   },
   {
     id: 'mascotas', nombre: 'Mascotas', icono: 'pets', grupo: 'personal', frase: 'Que nunca se pierdan.',
-    modelos: 'Perros y gatos',
-    ...foto(FOTOS.mascotas), pos: '50% 50%',
-    puntos: [{ top: 45, left: 33 }],
+    modelos: 'Perros sueltos en finca o en el barrio',
+    ...foto(FOTOS.u_perro), pos: '50% 50%',
+    puntos: [{ top: 60, left: 66 }],
   },
 ];
 

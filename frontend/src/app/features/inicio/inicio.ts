@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
@@ -6,150 +6,177 @@ import { CATALOGO_LOCAL, Producto, TiendaService } from '../../core/services/tie
 import { aTarjeta } from '../tienda/tienda';
 import { CopPipe, UiButton, UiIcon, UiProductCard } from '../../shared/ui';
 import { ACTIVOS, ActivoId, cld } from '../personaliza/configurador.data';
-import { FOTOS, Foto, credito } from '../personaliza/fotos';
+import { FOTOS } from '../personaliza/fotos';
 import { Personaliza } from '../personaliza/personaliza';
 import { ESCRITORIO, momento } from '../../core/motion/gsap';
 
-interface Segmento {
-  activo: ActivoId;
-  titulo: string;
-  imagen: string;
-  credito: string;
-}
+/** Las tres caras del mundo bajo control (con personas): hogar, logística y empresa con personal en ruta. */
+const TRIPTICO = [
+  {
+    id: 'hogar', titulo: 'En tu casa', imagen: FOTOS.u_hogar.src, alt: 'Una mamá abraza a su hija junto a su perro en el patio',
+    estados: [
+      { icono: 'school', texto: 'Sofía llegó a casa · 4:05 p. m.' },
+      { icono: 'lock', texto: 'Puerta principal cerrada' },
+      { icono: 'pets', texto: 'Tu perro, en el patio' },
+    ],
+  },
+  {
+    id: 'logistica', titulo: 'En tu operación', imagen: FOTOS.u_logistica.src, alt: 'Un operador revisa en sus pantallas el mapa de sus camiones',
+    estados: [
+      { icono: 'task_alt', texto: 'Entrega N.º 128 confirmada' },
+      { icono: 'local_shipping', texto: 'Camión 3 · en ruta · 62 km/h' },
+      { icono: 'power_settings_new', texto: 'Furgón 2 · motor apagado' },
+    ],
+  },
+  {
+    id: 'ruta', titulo: 'Con tu equipo en ruta', imagen: FOTOS.u_ruta.src, alt: 'Un vendedor muestra su tableta a la dueña de una tienda',
+    estados: [
+      { icono: 'storefront', texto: 'Laura · visita 12 de 15' },
+      { icono: 'route', texto: 'Ruta norte al día' },
+      { icono: 'person_pin_circle', texto: 'Carlos llegó al cliente' },
+    ],
+  },
+];
 
-const deFoto = (activo: ActivoId, titulo: string, f: Foto): Segmento => ({ activo, titulo, imagen: f.src, credito: credito(f) });
+/** Para qué protege cada quien: el servicio, no el objeto. */
+const SEGMENTOS: { activo: ActivoId; titulo: string; para: string; imagen: string }[] = [
+  { activo: 'carro', titulo: 'Tu camioneta familiar', para: 'Sabes dónde está y te avisa si alguien la mueve.', imagen: FOTOS.u_familia.src },
+  { activo: 'moto', titulo: 'El domiciliario y su moto', para: 'Que la moto con la que trabaja no se pierda.', imagen: FOTOS.u_domiciliario.src },
+  { activo: 'camion', titulo: 'Tus camiones de reparto', para: 'Cada entrega confirmada y cada ruta en el mapa.', imagen: FOTOS.u_reparto.src },
+  { activo: 'personas', titulo: 'Tus vendedores TAT y mercaderistas', para: 'Sabes que llegaron a cada tienda de la ruta.', imagen: FOTOS.u_vendedoras.src },
+  { activo: 'carga', titulo: 'Tu mercancía en carretera', para: 'Tractocamiones ubicados de punta a punta.', imagen: FOTOS.u_tractos.src },
+  { activo: 'mascotas', titulo: 'Tu perro suelto en la finca', para: 'Si se aleja más de lo normal, te avisa.', imagen: FOTOS.u_perro.src },
+  { activo: 'finca', titulo: 'Tu finca, vigilada', para: 'Sensores de movimiento en potreros y bodegas.', imagen: FOTOS.u_finca.src },
+  { activo: 'casa', titulo: 'Ver llegar a tus hijos', para: 'Cerradura, cámara y teleportero en tu celular.', imagen: FOTOS.u_casa.src },
+  { activo: 'flotas', titulo: 'Toda tu flota', para: 'Todos tus vehículos en una sola pantalla.', imagen: FOTOS.u_flota.src },
+  { activo: 'negocio', titulo: 'Tu local', para: 'Controla quién entra y mira tu negocio en vivo.', imagen: ACTIVOS.find((a) => a.id === 'negocio')!.imagen },
+];
 
-/** Los modelos más populares en Colombia primero; luego los espacios y lo personal con la foto del configurador. */
-const SEGMENTOS: Segmento[] = [
-  deFoto('carro', 'Mazda CX-30', FOTOS.carro),
-  deFoto('carro', 'Chevrolet Onix', FOTOS.onix),
-  deFoto('carro', 'Renault Duster', FOTOS.duster),
-  deFoto('carro', 'Kia Picanto', FOTOS.picanto),
-  deFoto('carro', 'Toyota Corolla Cross', FOTOS.corolla),
-  deFoto('moto', 'Bajaj Pulsar NS', FOTOS.pulsar),
-  deFoto('moto', 'Yamaha NMAX', FOTOS.nmax),
-  deFoto('camion', 'Chevrolet NHR', FOTOS.nhr),
-  deFoto('carga', 'Tractocamión', FOTOS.carga),
-  deFoto('flotas', 'Tu flota', FOTOS.flotas),
-  ...ACTIVOS.filter((a) => a.grupo !== 'vehiculo').map((a) => ({ activo: a.id, titulo: a.nombre, imagen: a.imagen, credito: a.credito })),
+const PASOS = [
+  { icono: 'touch_app', titulo: 'Elige qué proteger', texto: 'Tu camioneta, tu moto, tus camiones, tu equipo en ruta, tu casa o tu finca.' },
+  { icono: '3d_rotation', titulo: 'Mira dónde va cada equipo', texto: 'Gira tu vehículo en 3D: cada equipo aparece en su lugar, con lo que necesita para funcionar.' },
+  { icono: 'shield', titulo: 'Guarda tu escudo y paga', texto: 'Te llega listo para conectar, con sus manuales de uso.' },
 ];
 
 /**
- * Inicio de Start IoT (plan del 22 nov 2026): la herramienta «Personaliza tu kit» es la prioridad.
- * 1 · Banner: de un entorno descuidado a uno bajo control desde el celular (GSAP, atado al scroll en escritorio).
- * 2 · Cómo funciona. 3 · Qué puedes proteger (franja horizontal). 4 · La herramienta completa. 5 · Lo más pedido.
- * Sin GSAP o con reduced-motion se ve el estado final (bajo control) y todo es legible.
+ * Inicio de Start IoT (plan del 22 nov 2026): vende seguridad y lleva a «Crea tu escudo de seguridad».
+ * 1 · Dos mundos con personas: de noche y sin saber; luego el tríptico bajo control (hogar, logística, equipo en
+ *     ruta), con GSAP y fijo mientras bajas en escritorio.
+ * 2 · Una sola sección: los 3 pasos se explican mientras pasan los segmentos orientados al servicio.
+ * 3 · La herramienta completa. 4 · Lo más pedido y manuales.
+ * Sin GSAP o con reduced-motion se ve el mundo bajo control y todo es legible.
  */
 @Component({
   selector: 'app-inicio',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, CopPipe, Personaliza, UiButton, UiIcon, UiProductCard],
   template: `
-    <!-- 1 · De inseguro a bajo control -->
-    <section class="banner relative isolate overflow-hidden bg-[var(--sys-bg-canvas)]">
-      <div class="relative h-[min(92svh,820px)] min-h-[560px]">
-        <img [src]="cld(inseguro.src, 1280)" alt="Calle con locales cerrados y grafitis" class="absolute inset-0 size-full object-cover grayscale-[.6]" fetchpriority="high" />
-        <div class="absolute inset-0 bg-[var(--sys-scrim)]" aria-hidden="true"></div>
-        <!-- Alertas del entorno inseguro -->
-        <ul class="alerta pointer-events-none absolute top-[18%] right-[6%] flex flex-col items-end gap-space-xs max-sm:hidden" aria-hidden="true">
-          <li class="flex items-center gap-1 rounded-full bg-danger px-space-sm py-1 text-label-md font-semibold text-white shadow-elev-2"><span class="sirena size-2 rounded-full bg-white"></span>Movimiento en la entrada</li>
-          <li class="flex items-center gap-1 rounded-full bg-danger px-space-sm py-1 text-label-md font-semibold text-white shadow-elev-2"><span class="sirena size-2 rounded-full bg-white"></span>Carro fuera de su lugar</li>
-        </ul>
-
-        <!-- Entorno bajo control (se revela) -->
-        <div class="seguro absolute inset-0">
-          <img [src]="cld(seguro.src, 1280)" alt="Fachadas coloridas y cuidadas de Guatapé" class="absolute inset-0 size-full object-cover" />
-          <div class="velo-seguro absolute inset-0" aria-hidden="true"></div>
-          <!-- Lo que ves en el celular -->
-          <div class="panel placa-clara absolute right-[5%] bottom-[10%] w-[19rem] rounded-[20px] bg-surface p-space-md text-fg shadow-elev-3 max-md:hidden" aria-hidden="true">
-            <p class="text-label-md font-semibold text-fg-muted">Tu celular · ahora</p>
-            <ul class="mt-space-sm flex flex-col gap-space-xs text-body-sm">
-              <li class="flex items-center gap-space-xs"><ui-icon name="lock" [size]="18" class="text-success" />Puerta principal cerrada</li>
-              <li class="flex items-center gap-space-xs"><ui-icon name="videocam" [size]="18" class="text-success" />Cámara de la entrada en vivo</li>
-              <li class="flex items-center gap-space-xs"><ui-icon name="location_on" [size]="18" class="text-success" />Tu carro, donde lo dejaste</li>
-              <li class="flex items-center gap-space-xs"><ui-icon name="pets" [size]="18" class="text-success" />Tu perro, en el parque</li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="page-container relative flex h-full flex-col justify-center gap-space-lg text-white">
-          <div class="grid [grid-template-areas:'t']">
-            <p class="titular-a max-w-[15ch] text-[2.6rem] leading-[1.05] font-bold tracking-tight [grid-area:t] md:text-[4rem]" aria-hidden="true">
-              Lo que no ves, te preocupa.
-            </p>
-            <h1 class="titular-b max-w-[15ch] text-[2.6rem] leading-[1.05] font-bold tracking-tight [grid-area:t] md:text-[4rem]">
-              Todo bajo control, desde tu celular.
-            </h1>
-          </div>
-          <p class="max-w-xl text-body-lg text-white/90">
-            Rastreo GPS, cámaras, teleporteros y control de acceso para tu carro, tu moto, tu casa y tu finca. Arma tu kit y míralo en la foto antes de comprar.
-          </p>
-          <div class="flex flex-wrap gap-space-sm">
-            <a uiButton size="lg" href="#arma-tu-kit"><ui-icon name="tune" />Arma tu kit</a>
-            <a uiButton size="lg" variant="outline" routerLink="/tienda" class="border-white/70 bg-transparent text-white hover:bg-white/10">Ver la tienda</a>
-          </div>
-        </div>
-        <p class="absolute right-2 bottom-1.5 text-[10px] text-white/70">{{ creditoBanner }}</p>
-      </div>
-    </section>
-
-    <!-- 2 · Cómo funciona -->
-    <section class="border-b border-line bg-surface">
-      <div class="page-container py-space-2xl">
-        <h2 class="text-headline-xl-mobile text-fg md:text-headline-xl">Arma tu kit en tres pasos</h2>
-        <ol class="mt-space-lg grid gap-space-lg md:grid-cols-3">
-          @for (p of pasos; track p.titulo; let i = $index) {
-            <li class="flex gap-space-md">
-              <span class="tnum grid size-12 shrink-0 place-items-center rounded-full bg-action text-title-lg font-bold text-white">{{ i + 1 }}</span>
-              <span>
-                <span class="flex items-center gap-space-xs text-title-lg text-fg"><ui-icon [name]="p.icono" [size]="22" class="text-highlight" />{{ p.titulo }}</span>
-                <span class="mt-space-xs block text-body-md text-fg-muted">{{ p.texto }}</span>
-              </span>
-            </li>
+    <!-- 1 · Dos mundos -->
+    <section class="banner relative isolate overflow-hidden bg-[var(--p-slate-950)] text-white">
+      <div class="relative h-[min(94svh,860px)] min-h-[620px]">
+        <div class="mundo-b absolute inset-0 grid grid-rows-3 gap-1 lg:grid-cols-3 lg:grid-rows-1">
+          @for (t of triptico; track t.id) {
+            <figure class="panel relative m-0 overflow-hidden">
+              <img [src]="t.imagen" [alt]="t.alt" class="absolute inset-0 size-full object-cover" />
+              <div class="velo-panel absolute inset-0" aria-hidden="true"></div>
+              <figcaption class="absolute top-space-sm left-space-sm flex flex-col items-start gap-space-xs lg:top-24 lg:left-space-md">
+                <span class="rounded-full bg-[var(--sys-scrim)] px-space-sm py-0.5 text-label-md font-semibold">{{ t.titulo }}</span>
+                <ul class="estados flex flex-col gap-1 max-lg:hidden">
+                  @for (e of t.estados; track e.texto) {
+                    <li class="placa-clara flex items-center gap-space-xs rounded-full bg-surface px-space-sm py-1 text-label-md text-fg shadow-elev-2">
+                      <ui-icon [name]="e.icono" [size]="16" class="text-success" />{{ e.texto }}
+                    </li>
+                  }
+                </ul>
+              </figcaption>
+            </figure>
           }
-        </ol>
+        </div>
+
+        <!-- Mundo inseguro (encima; se va al bajar) -->
+        <div class="mundo-a absolute inset-0">
+          <img [src]="inseguro" alt="Una persona sola junto a su carro de noche, entre la niebla" class="absolute inset-0 size-full object-cover" fetchpriority="high" />
+          <div class="absolute inset-0 bg-[var(--sys-scrim)]" aria-hidden="true"></div>
+          <ul class="alerta pointer-events-none absolute top-[16%] right-[5%] flex flex-col items-end gap-space-xs" aria-hidden="true">
+            <li class="flex items-center gap-1 rounded-full bg-danger px-space-sm py-1 text-label-md font-semibold shadow-elev-2"><span class="sirena size-2 rounded-full bg-[var(--p-white)]"></span>¿Dónde quedó el carro?</li>
+            <li class="flex items-center gap-1 rounded-full bg-danger px-space-sm py-1 text-label-md font-semibold shadow-elev-2"><span class="sirena size-2 rounded-full bg-[var(--p-white)]"></span>Movimiento en la entrada</li>
+            <li class="flex items-center gap-1 rounded-full bg-danger px-space-sm py-1 text-label-md font-semibold shadow-elev-2"><span class="sirena size-2 rounded-full bg-[var(--p-white)]"></span>Sin noticias del camión 3</li>
+          </ul>
+        </div>
+
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[var(--p-slate-950)] to-transparent pt-32 pb-space-xl">
+          <div class="page-container pointer-events-auto flex flex-col gap-space-md">
+            <div class="grid [grid-template-areas:'t']">
+              <p class="titular-a max-w-[16ch] text-[2.5rem] leading-[1.04] font-bold tracking-tight [grid-area:t] md:text-[3.75rem]" aria-hidden="true">
+                Lo que no ves, te preocupa.
+              </p>
+              <h1 class="titular-b max-w-[18ch] text-[2.5rem] leading-[1.04] font-bold tracking-tight [grid-area:t] md:text-[3.75rem]">
+                Todo bajo control, desde tu celular.
+              </h1>
+            </div>
+            <p class="max-w-2xl text-body-lg text-white/90">
+              Tu familia, tu operación y tu equipo en ruta: GPS, cámaras, cerraduras y sensores que te avisan al celular.
+            </p>
+            <div class="flex flex-wrap gap-space-sm">
+              <a uiButton size="lg" href="#crea-tu-escudo"><ui-icon name="shield" />Crea tu escudo de seguridad</a>
+              <a uiButton size="lg" variant="outline" routerLink="/tienda" class="border-white/70 bg-transparent text-white hover:bg-white/10">Ver la tienda</a>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- 3 · Qué puedes proteger -->
-    <section class="segmentos overflow-hidden bg-[var(--sys-bg-canvas)] py-space-2xl" aria-labelledby="titulo-segmentos">
-      <div class="page-container">
-        <h2 id="titulo-segmentos" class="text-headline-xl-mobile text-fg md:text-headline-xl">¿Qué quieres proteger?</h2>
-        <p class="mt-space-xs max-w-2xl text-body-lg text-fg-muted">Los carros y motos que más se mueven en Colombia, tu casa, tu apartamento, tu finca y los tuyos. Toca uno y armas su kit.</p>
+    <!-- 2 · Una sola sección: 3 pasos mientras pasan los segmentos -->
+    <section class="pasos-seg overflow-hidden border-b border-line bg-[var(--sys-bg-canvas)] py-space-xl lg:py-0" aria-labelledby="titulo-pasos">
+      <div class="lg:flex lg:h-[calc(100svh-4rem)] lg:items-center">
+        <div class="page-container w-full lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-center lg:gap-space-xl">
+          <div>
+            <h2 id="titulo-pasos" class="text-headline-xl-mobile text-fg md:text-headline-xl">Crea tu escudo en 3 pasos</h2>
+            <ol class="mt-space-lg flex flex-col gap-space-md">
+              @for (p of pasos; track p.titulo; let i = $index) {
+                <li class="paso flex gap-space-sm transition-opacity duration-300" [class.activo]="pasoActivo() === i">
+                  <span class="num tnum grid size-11 shrink-0 place-items-center rounded-full text-title-md font-bold">{{ i + 1 }}</span>
+                  <span>
+                    <span class="flex items-center gap-space-xs text-title-lg text-fg"><ui-icon [name]="p.icono" [size]="22" class="text-highlight" />{{ p.titulo }}</span>
+                    <span class="mt-1 block text-body-md text-fg-muted">{{ p.texto }}</span>
+                  </span>
+                </li>
+              }
+            </ol>
+          </div>
+          <ul class="pista mt-space-lg flex snap-x gap-space-md overflow-x-auto pb-space-sm lg:mt-0" aria-label="¿Qué quieres proteger?">
+            @for (s of segmentos; track s.titulo) {
+              <li class="w-[16rem] shrink-0 snap-start md:w-[19rem]">
+                <a [routerLink]="[]" [queryParams]="{ activo: s.activo }" fragment="crea-tu-escudo" class="group block overflow-hidden rounded-[18px] bg-surface shadow-elev-2 transition-shadow hover:shadow-elev-3">
+                  <span class="relative block aspect-[4/5] overflow-hidden">
+                    <img [src]="cld(s.imagen, 960)" [alt]="s.titulo" loading="lazy" class="size-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                    <span class="velo-tarjeta absolute inset-0" aria-hidden="true"></span>
+                    <span class="absolute inset-x-0 bottom-0 p-space-md text-white">
+                      <span class="block text-title-lg leading-tight font-bold">{{ s.titulo }}</span>
+                      <span class="mt-1 block text-body-sm text-white/90">{{ s.para }}</span>
+                      <span class="mt-space-sm inline-flex items-center gap-1 text-label-md font-semibold">Crear su escudo<ui-icon name="arrow_forward" [size]="18" class="transition-transform group-hover:translate-x-1" /></span>
+                    </span>
+                  </span>
+                </a>
+              </li>
+            }
+          </ul>
+        </div>
       </div>
-      <ul class="pista mt-space-lg flex snap-x gap-space-md overflow-x-auto px-[max(1rem,calc((100vw-80rem)/2+1.5rem))] pb-space-sm">
-        @for (s of segmentos; track s.titulo) {
-          <li class="w-[17rem] shrink-0 snap-start md:w-[20rem]">
-            <a [routerLink]="[]" [queryParams]="{ activo: s.activo }" fragment="arma-tu-kit" class="group block overflow-hidden rounded-[16px] bg-surface shadow-elev-1 transition-shadow hover:shadow-elev-3">
-              <span class="relative block aspect-[4/3] overflow-hidden">
-                <img [src]="cld(s.imagen, 640)" [alt]="s.titulo" loading="lazy" class="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                <span class="absolute right-1.5 bottom-1 rounded bg-black/45 px-1 text-[10px] text-white/90">{{ s.credito }}</span>
-              </span>
-              <span class="flex items-center justify-between gap-space-sm p-space-md">
-                <span>
-                  <span class="block text-label-md text-fg-muted">{{ nombreActivo(s.activo) }}</span>
-                  <span class="block text-title-lg text-fg">{{ s.titulo }}</span>
-                </span>
-                <ui-icon name="arrow_forward" class="text-brand-text transition-transform group-hover:translate-x-1" />
-              </span>
-            </a>
-          </li>
-        }
-      </ul>
     </section>
 
-    <!-- 4 · La herramienta completa -->
-    <section id="arma-tu-kit" class="scroll-mt-16 border-y border-line bg-surface">
+    <!-- 3 · La herramienta completa -->
+    <section id="crea-tu-escudo" class="scroll-mt-16 border-b border-line bg-surface">
       <div class="page-container py-space-lg">
         <div class="mb-space-sm flex flex-wrap items-end justify-between gap-space-sm">
-          <h2 class="text-headline-lg text-fg">Arma tu kit</h2>
-          <p class="text-body-md text-fg-muted">Elige qué proteger, toca los equipos en la foto y guarda tu kit.</p>
+          <h2 class="text-headline-lg text-fg">Crea tu escudo de seguridad</h2>
+          <p class="text-body-md text-fg-muted">Toca cada equipo: ves dónde va, qué necesita para funcionar y cuánto suma.</p>
         </div>
         <app-personaliza [embebido]="true" [activo]="activo()" />
       </div>
     </section>
 
-    <!-- 5 · Lo más pedido -->
+    <!-- 4 · Lo más pedido -->
     <section class="page-container py-space-2xl">
       <div class="flex flex-wrap items-end justify-between gap-space-md">
         <div>
@@ -165,85 +192,91 @@ const SEGMENTOS: Segmento[] = [
       </ul>
     </section>
 
-    <!-- 6 · Manuales -->
+    <!-- 5 · Manuales -->
     <section class="page-container pb-space-2xl">
       <div class="flex flex-col items-start justify-between gap-space-lg rounded-[16px] bg-action p-space-xl text-white md:flex-row md:items-center">
         <div>
           <h2 class="text-headline-xl-mobile md:text-headline-xl">Tu compra incluye los manuales de uso</h2>
-          <p class="mt-space-xs max-w-2xl text-body-lg">Cada equipo llega listo para conectar, con su guía paso a paso. Míralas antes de comprar.</p>
+          <p class="mt-space-xs max-w-2xl text-body-lg">Cada equipo llega listo para conectar, con su guía paso a paso.</p>
         </div>
         <a routerLink="/manuales" class="inline-flex h-12 shrink-0 items-center gap-space-sm rounded-md bg-surface px-space-lg text-title-md font-semibold text-brand-text transition-opacity hover:opacity-90">
-          <ui-icon name="menu_book" />Ver manuales
+          <ui-icon name="menu_book" />Buscar un manual
         </a>
       </div>
     </section>
   `,
   styles: `
-    .velo-seguro { background: linear-gradient(90deg, color-mix(in srgb, var(--p-slate-950) 82%, transparent), color-mix(in srgb, var(--p-slate-950) 45%, transparent) 50%, color-mix(in srgb, var(--p-slate-950) 5%, transparent) 80%); }
-    .titular-a { opacity: 0; }
-    .alerta { opacity: 0; }
+    .velo-panel { background: linear-gradient(180deg, color-mix(in srgb, var(--p-slate-950) 45%, transparent), transparent 35%, transparent 60%, color-mix(in srgb, var(--p-slate-950) 55%, transparent)); }
+    .velo-tarjeta { background: linear-gradient(180deg, transparent 40%, color-mix(in srgb, var(--p-slate-950) 85%, transparent)); }
+    .titular-a, .alerta, .mundo-a { opacity: 0; }
     .sirena { animation: sirena 1s steps(2, jump-none) infinite; }
     @keyframes sirena { 50% { opacity: .2; } }
-    @media (prefers-reduced-motion: reduce) { .sirena { animation: none; } }
+    .paso { opacity: .55; }
+    .paso.activo { opacity: 1; }
+    .paso .num { background: var(--sys-bg-surface-2); color: var(--sys-text-primary); }
+    .paso.activo .num { background-image: var(--gradient-action); color: var(--p-white); }
+    @media (max-width: 1023px) { .paso { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .sirena { animation: none; } .paso { opacity: 1; } }
   `,
 })
 export class Inicio {
-  /** ?activo=moto desde la franja de segmentos: la herramienta llega con ese segmento elegido. */
+  /** ?activo=moto desde los segmentos: la herramienta llega con ese segmento elegido. */
   readonly activo = input<string>();
 
   protected readonly router = inject(Router);
   private readonly cart = inject(CartService);
   private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: CATALOGO_LOCAL });
   protected readonly cld = cld;
-  protected readonly inseguro = FOTOS.inseguro;
-  protected readonly seguro = FOTOS.seguro;
-  protected readonly creditoBanner = credito(FOTOS.inseguro) + ' · ' + credito(FOTOS.seguro).replace('Foto: ', '');
+  protected readonly inseguro = FOTOS.u_inseguro.src;
+  protected readonly triptico = TRIPTICO;
   protected readonly segmentos = SEGMENTOS;
+  protected readonly pasos = PASOS;
+  /** Paso resaltado mientras pasan los segmentos (escritorio). */
+  protected readonly pasoActivo = signal(0);
 
   constructor() {
-    // Momento de Start IoT: el entorno descuidado y con alarmas se vuelve uno cuidado y bajo control.
     momento(({ gsap, raiz }) => {
-      const banner = raiz.querySelector('.banner');
-      gsap.set(raiz.querySelector('.titular-a'), { opacity: 1 });
-      gsap.set(raiz.querySelector('.alerta'), { opacity: 1 });
-      gsap.set(raiz.querySelector('.titular-b'), { opacity: 0, y: 24 });
-      gsap.set(raiz.querySelector('.panel'), { opacity: 0, y: 30 });
-      gsap.set(raiz.querySelector('.seguro'), { clipPath: 'inset(0 0 0 100%)' });
-      const pasos = (tl: ReturnType<typeof gsap.timeline>) =>
+      const q = (s: string) => raiz.querySelector(s);
+      const qa = (s: string) => raiz.querySelectorAll(s);
+      gsap.set([q('.mundo-a'), q('.titular-a'), q('.alerta')], { opacity: 1 });
+      gsap.set(q('.titular-b'), { opacity: 0, y: 24 });
+      gsap.set(qa('.estados li'), { opacity: 0, x: -16 });
+      const cambio = (tl: ReturnType<typeof gsap.timeline>) =>
         tl
-          .to(raiz.querySelector('.alerta'), { opacity: 0, duration: 0.3 }, 0.1)
-          .to(raiz.querySelector('.seguro'), { clipPath: 'inset(0 0 0 0%)', duration: 1, ease: 'power2.inOut' }, 0)
-          .to(raiz.querySelector('.titular-a'), { opacity: 0, y: -24, duration: 0.35 }, 0.25)
-          .to(raiz.querySelector('.titular-b'), { opacity: 1, y: 0, duration: 0.45 }, 0.5)
-          .to(raiz.querySelector('.panel'), { opacity: 1, y: 0, duration: 0.45, ease: 'back.out(1.6)' }, 0.75);
+          .to(q('.alerta'), { opacity: 0, duration: 0.3 }, 0.05)
+          .to(q('.mundo-a'), { clipPath: 'inset(0 0 100% 0)', duration: 1, ease: 'power3.inOut' }, 0.1)
+          .to(q('.titular-a'), { opacity: 0, y: -24, duration: 0.35 }, 0.35)
+          .to(q('.titular-b'), { opacity: 1, y: 0, duration: 0.45 }, 0.7)
+          .to(qa('.estados li'), { opacity: 1, x: 0, duration: 0.35, stagger: 0.08, ease: 'back.out(1.6)' }, 0.9);
       const mm = gsap.matchMedia();
-      // Escritorio: la escena se fija y el scroll la recorre.
       mm.add(ESCRITORIO, () => {
-        pasos(gsap.timeline({ scrollTrigger: { trigger: banner, start: 'top 64px', end: '+=110%', pin: true, scrub: 0.6 } }));
-        // La franja de segmentos avanza en horizontal mientras bajas.
-        const seccion = raiz.querySelector<HTMLElement>('.segmentos');
-        const pista = raiz.querySelector<HTMLElement>('.pista');
+        cambio(gsap.timeline({ scrollTrigger: { trigger: q('.banner'), start: 'top 64px', end: '+=120%', pin: true, scrub: 0.6 } }));
+        const seccion = q('.pasos-seg') as HTMLElement | null;
+        const pista = q('.pista') as HTMLElement | null;
         if (seccion && pista) {
           pista.style.overflow = 'visible';
-          const distancia = () => Math.max(0, pista.scrollWidth - window.innerWidth);
+          const distancia = () => Math.max(0, pista.scrollWidth - pista.clientWidth + 48);
           gsap.to(pista, {
             x: () => -distancia(),
             ease: 'none',
-            scrollTrigger: { trigger: seccion, start: 'top 64px', end: () => '+=' + distancia(), pin: true, scrub: 0.5, invalidateOnRefresh: true },
+            scrollTrigger: {
+              trigger: seccion,
+              start: 'top 64px',
+              end: () => '+=' + distancia(),
+              pin: true,
+              scrub: 0.5,
+              invalidateOnRefresh: true,
+              onUpdate: (st) => this.pasoActivo.set(Math.min(2, Math.floor(st.progress * 3))),
+            },
           });
           return () => (pista.style.overflow = '');
         }
         return undefined;
       });
-      // Celular: no se fija nada; el cambio ocurre solo, un momento después de cargar.
       mm.add('(max-width: 1023px)', () => {
-        pasos(gsap.timeline({ delay: 1.2, defaults: { duration: 1.4 } }));
+        cambio(gsap.timeline({ delay: 1.4, defaults: { duration: 1.2 } }));
       });
     });
-  }
-
-  protected nombreActivo(id: ActivoId): string {
-    return ACTIVOS.find((a) => a.id === id)?.nombre ?? '';
   }
 
   /** ponytail: selección fija; pasar a "más vendidos" reales cuando haya pedidos suficientes. */
@@ -258,10 +291,4 @@ export class Inicio {
     this.cart.add({ slug: p.slug, nombre: p.nombre, precio: p.precio, imagen: p.imagen });
     this.router.navigate(['/carrito']);
   }
-
-  protected readonly pasos = [
-    { icono: 'touch_app', titulo: 'Elige qué proteger', texto: 'Tu carro, tu moto, tu casa, tu finca o los tuyos. La foto cambia a ese segmento.' },
-    { icono: 'hub', titulo: 'Toca los equipos', texto: 'Cada equipo aparece en la foto, unido al lugar donde va, con su ficha y su precio al lado.' },
-    { icono: 'shopping_bag', titulo: 'Guarda y compra', texto: 'Guarda tus kits, revisa el resumen y paga. Te llegan con sus manuales de uso.' },
-  ];
 }

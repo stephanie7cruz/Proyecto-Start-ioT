@@ -24,7 +24,7 @@ describe('configurador.data', () => {
   it('cada segmento tiene foto con crédito y puntos; los vehículos tienen rastreadores y los espacios no', () => {
     for (const a of ACTIVOS) {
       expect(a.imagen).withContext(a.id).toMatch(/^https:\/\//);
-      expect(a.credito).withContext(a.id).toContain('Foto');
+      if (!a.imagen.includes('unsplash')) expect(a.credito).withContext(a.id).toContain('Foto');
       expect(a.puntos.length).withContext(a.id).toBeGreaterThan(0);
       const gps = rastreadoresDe(a.id, CATALOGO_EQ);
       if (a.grupo === 'espacio') {
