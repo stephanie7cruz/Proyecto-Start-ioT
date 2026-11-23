@@ -149,10 +149,33 @@ def aligerar(ruta, maximo):
     exportar(ruta)
 
 
+def abrir(malla):
+    """Casa de muñecas: quita el techo y las dos paredes que miran a la cámara (+X y −Y) para ver el interior.
+    Solo caras grandes pegadas al borde de la caja: los muebles quedan intactos."""
+    import bmesh
+    mn, mx = caja([malla])
+    bm = bmesh.new()
+    bm.from_mesh(malla.data)
+    borrar = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if f.calc_area() < 0.3:
+            continue
+        if c.z > mx.z - 0.25 or c.x > mx.x - 0.25 or c.y < mn.y + 0.25:
+            borrar.append(f)
+    bmesh.ops.delete(bm, geom=borrar, context='FACES')
+    bm.to_mesh(malla.data)
+    bm.free()
+    malla.data.update()
+    print('  abierto: caras quitadas', len(borrar))
+
+
 def preparar(nombre, cfg, puntos):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     malla = importar(os.path.join(FUENTES, nombre))
     normalizar(malla, cfg.get('giro', 0), cfg['largo'], cfg.get('medida', 'largo'))
+    if cfg.get('abrir'):
+        abrir(malla)
     mn, mx = caja([malla])  # los puntos se ubican sobre el cabezote, antes de sumar el remolque
     if cfg.get('remolque'):
         rem = importar(os.path.join(FUENTES, nombre + '_remolque'))
