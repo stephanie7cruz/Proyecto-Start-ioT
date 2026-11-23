@@ -25,6 +25,9 @@ CONFIG = json.load(open(os.path.join(AQUI, 'modelos.json'), encoding='utf-8'))
 
 
 def caja(objs):
+    for o in objs:
+        o.data.update()
+    bpy.context.view_layer.update()  # sin esto la caja de medidas queda la de antes del giro
     pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
     mn = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
     mx = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
@@ -40,19 +43,35 @@ def importar(carpeta):
     bpy.ops.import_scene.gltf(filepath=ruta)
     nuevos = [o for o in bpy.data.objects if o not in antes]
     mallas = [o for o in nuevos if o.type == 'MESH']
+    # Fuera los pisos de exhibición: planos casi sin alto y mucho más grandes que el resto del modelo.
+    def medidas(o):
+        pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        return [max(q[i] for q in pts) - min(q[i] for q in pts) for i in range(3)]
+    tams = sorted(max(medidas(o)) for o in mallas)
+    mediana = tams[len(tams) // 2] if tams else 1
+    for o in list(mallas):
+        d = medidas(o)
+        if d[2] < 0.01 * max(d) and max(d) > 4 * mediana and len(o.data.polygons) < 200:
+            print('  quito piso', o.name)
+            mallas.remove(o)
+            bpy.data.objects.remove(o, do_unlink=True)
     bpy.ops.object.select_all(action='DESELECT')
     for o in mallas:
         o.select_set(True)
     bpy.context.view_layer.objects.active = mallas[0]
-    bpy.ops.object.convert(target='MESH')  # aplica esqueleto y modificadores
+    bpy.ops.object.convert(target='MESH')  # aplica esqueleto y modificadores (puede reemplazar los objetos)
+    mallas = [o for o in bpy.context.selected_objects if o.type == 'MESH']
     bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    bpy.context.view_layer.objects.active = mallas[0]
     bpy.ops.object.join()
     malla = bpy.context.active_object
-    for o in nuevos:
-        if o.name in bpy.data.objects and o != malla:
+    nombre = malla.name
+    # Fuera esqueletos, vacíos, cámaras y luces del archivo original (solo queda la malla unida).
+    for o in list(bpy.data.objects):
+        if o.name != nombre and o.type != 'MESH' or (o.type == 'MESH' and o.name != nombre and o.name not in {x.name for x in antes}):
             bpy.data.objects.remove(o, do_unlink=True)
-    return malla
+    return bpy.data.objects[nombre]
 
 
 def normalizar(malla, giro, largo, medida='largo'):
@@ -73,14 +92,61 @@ def reducir(malla, caras):
         d.ratio = caras / n
         bpy.context.view_layer.objects.active = malla
         bpy.ops.object.modifier_apply(modifier='reducir')
+        # Las normales originales ya no corresponden a la malla reducida (manchas claras): se recalculan por ángulo.
+        bpy.ops.object.select_all(action='DESELECT')
+        malla.select_set(True)
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()
+        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35))
     print('  caras', n, '→', len(malla.data.polygons))
 
 
 def texturas(maximo=1024):
     for img in bpy.data.images:
+        if not img.has_data:
+            try:
+                img.reload()  # duplicados «.001» que el importador deja sin cargar: si no, no se pueden exportar
+            except Exception:
+                pass
+        if not img.has_data or img.size[0] == 0:
+            continue
         if img.size[0] > maximo or img.size[1] > maximo:
             f = maximo / max(img.size)
             img.scale(int(img.size[0] * f), int(img.size[1] * f))
+        try:
+            img.pack()  # el exportador usa los píxeles reducidos, no el archivo original
+        except Exception as e:
+            print('  sin empacar', img.name, e)
+
+
+def exportar(ruta):
+    bpy.ops.export_scene.gltf(
+        filepath=ruta, export_format='GLB', use_selection=True, export_image_format='WEBP',
+        export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=7,
+    )
+
+
+def aligerar(ruta, maximo):
+    """Segundo paso sobre el .glb exportado: sus imágenes ya vienen empaquetadas, así que aquí sí se reducen.
+    También se quitan las texturas de brillo (specular), que el exportador genera a resolución completa."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=ruta)
+    for m in bpy.data.materials:
+        if not m.use_nodes:
+            continue
+        nodos = m.node_tree
+        for n in nodos.nodes:
+            if n.type == 'BSDF_PRINCIPLED':
+                for nombre in ('Specular IOR Level', 'Specular Tint'):
+                    for l in list(n.inputs[nombre].links):
+                        nodos.links.remove(l)
+                n.inputs['Specular IOR Level'].default_value = 0.5
+    for img in bpy.data.images:
+        if img.size[0] > maximo or img.size[1] > maximo:
+            f = maximo / max(img.size)
+            img.scale(max(1, int(img.size[0] * f)), max(1, int(img.size[1] * f)))
+            img.pack()
+    bpy.ops.object.select_all(action='SELECT')
+    exportar(ruta)
 
 
 def preparar(nombre, cfg, puntos):
@@ -92,6 +158,7 @@ def preparar(nombre, cfg, puntos):
         rem = importar(os.path.join(FUENTES, nombre + '_remolque'))
         normalizar(rem, cfg.get('giro_remolque', cfg.get('giro', 0)), 13.6)
         rmn, rmx = caja([rem])
+        print('  cabezote x', round(mn.x, 2), round(mx.x, 2), 'remolque x', round(rmn.x, 2), round(rmx.x, 2))
         rem.data.transform(Matrix.Translation((mn.x + 1.6 - rmx.x, 0, 0)))
         bpy.ops.object.select_all(action='DESELECT')
         rem.select_set(True)
@@ -100,7 +167,7 @@ def preparar(nombre, cfg, puntos):
         bpy.ops.object.join()
         malla = bpy.context.active_object
     reducir(malla, cfg.get('caras', 200000))
-    texturas()
+    texturas(cfg.get('textura', 1024))
     puntos[nombre] = {}
     for k, (fx, fy, fz) in cfg['puntos'].items():
         p = Vector((mn.x + fx * (mx.x - mn.x), mn.y + fy * (mx.y - mn.y), mn.z + fz * (mx.z - mn.z)))
@@ -109,10 +176,8 @@ def preparar(nombre, cfg, puntos):
     bpy.ops.object.select_all(action='DESELECT')
     malla.select_set(True)
     ruta = os.path.join(SALIDA, nombre + '.glb')
-    bpy.ops.export_scene.gltf(
-        filepath=ruta, export_format='GLB', use_selection=True, export_image_format='WEBP',
-        export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=7,
-    )
+    exportar(ruta)
+    aligerar(ruta, cfg.get('textura', 1024))
     print('exportado', nombre, os.path.getsize(ruta) // 1024, 'KB')
 
 

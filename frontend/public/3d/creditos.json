@@ -1,0 +1,68 @@
+{
+ "carro": {
+  "nombre": "2020 Mazda CX-30",
+  "autor": "Res1n",
+  "licencia": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/2020-mazda-cx-30-e5260672b3614b6abb1e00c9d487ba6c"
+ },
+ "moto": {
+  "nombre": "125cc Naked Motorcycle",
+  "autor": "Peter Tilley",
+  "licencia": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/125cc-naked-motorcycle-c8c2a4c00c464c99969b1fc7503b14d2"
+ },
+ "camion": {
+  "nombre": "Isuzu Elf series",
+  "autor": "Romanov_13",
+  "licencia": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/isuzu-elf-series-070bc8b65a224ca89a03bb6d67e22edc"
+ },
+ "carga": {
+  "nombre": "VOLVO FH 16",
+  "autor": "gelber",
+  "licencia": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/volvo-fh-16-a7c5155c857949548a9687a617702c23"
+ },
+ "carga_remolque": {
+  "nombre": "Truck Trailer FREE",
+  "autor": "NLM",
+  "licencia": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/truck-trailer-free-575958a53e3d4e9f8bcfb1ee2cef67bf"
+ },
+ "casa": {
+  "nombre": "Macchiato Mansion",
+  "autor": "Dreaming Dogg",
+  "licencia": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/macchiato-mansion-c9d13217f4cc4f098d8c221a9dbbbc27"
+ },
+ "finca": {
+  "nombre": "LP country house",
+  "autor": "vladySLAVE",
+  "licencia": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/lp-country-house-6eb941cd65eb4495b56e10a829cdf129"
+ },
+ "edificio": {
+  "nombre": "Boring Commercial/Office two-story Building",
+  "autor": "Concrete_Slab",
+  "licencia": "Free Standard",
+  "url": "https://sketchfab.com/3d-models/boring-commercialoffice-two-story-building-aa7ff84baa8a4b38affaa38acdc0d7b1"
+ },
+ "apartamento": {
+  "nombre": "White Modern Living Room",
+  "autor": "dylanheyes",
+  "licencia": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/white-modern-living-room-afb8cb0cbee1488caf61471ef14041e9"
+ },
+ "persona": {
+  "nombre": "Eric Rigged 001 - Rigged 3D Business Man",
+  "autor": "Renderpeople",
+  "licencia": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/eric-rigged-001-rigged-3d-business-man-a46bc9f67aaa415bb4f3241eef900e7f"
+ },
+ "perro": {
+  "nombre": "Labrador Dog",
+  "autor": "kenchoo",
+  "licencia": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/labrador-dog-1f56cfbab07e4fe49b5d9e521c82073a"
+ }
+}

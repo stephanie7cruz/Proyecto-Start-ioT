@@ -27,11 +27,13 @@ type Puntos = Record<string, Record<string, [number, number, number]>>;
         [attr.alt]="alt()"
         camera-controls
         [attr.auto-rotate]="tocado() ? null : ''"
-        auto-rotate-delay="0"
-        rotation-per-second="18deg"
+        auto-rotate-delay="2500"
+        rotation-per-second="10deg"
         interaction-prompt="none"
         shadow-intensity="1"
-        exposure="1.05"
+        exposure="1"
+        tone-mapping="aces"
+        shadow-softness="0.9"
         environment-image="neutral"
         [attr.camera-target]="objetivo()"
         [attr.camera-orbit]="orbita()"
@@ -64,7 +66,10 @@ type Puntos = Record<string, Record<string, [number, number, number]>>;
           </button>
         }
       </model-viewer>
-      <p class="pointer-events-none absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[var(--sys-scrim)] px-space-sm py-1 text-label-sm text-white">
+      @if (credito()) {
+        <p class="pointer-events-none absolute right-2 bottom-1 max-w-[60%] truncate text-right text-[10px] text-fg-subtle">Modelo 3D: {{ credito() }}</p>
+      }
+      <p class="pointer-events-none absolute bottom-7 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[var(--sys-scrim)] px-space-sm py-1 text-label-sm text-white">
         <ui-icon name="360" [size]="16" />Gira con el dedo o el mouse · acerca con la rueda
       </p>
       @if (gpsInfo(); as g) {
@@ -112,6 +117,17 @@ export class SioKit3d {
   protected readonly tocado = signal(false);
   protected readonly objetivo = signal<string | null>(null);
   protected readonly orbita = signal<string | null>(null);
+
+  /** Créditos de los modelos (licencia CC BY: autor visible). */
+  private readonly creditos = toSignal(
+    inject(HttpClient).get<Record<string, { nombre: string; autor: string; licencia: string }>>('/3d/creditos.json').pipe(catchError(() => of({}))),
+    { initialValue: {} as Record<string, { nombre: string; autor: string; licencia: string }> },
+  );
+  protected readonly credito = computed(() => {
+    const c = this.creditos() as Record<string, { nombre: string; autor: string; licencia: string }>;
+    const base = this.modelo() === 'flotas' ? 'camion' : this.modelo();
+    return [c[base], c[base + '_remolque']].filter(Boolean).map((x) => x!.nombre + ' · ' + x!.autor + ' · ' + x!.licencia).join(' — ');
+  });
 
   private readonly puntos = toSignal(inject(HttpClient).get<Puntos>('/3d/puntos.json').pipe(catchError(() => of({} as Puntos))), {
     initialValue: {} as Puntos,

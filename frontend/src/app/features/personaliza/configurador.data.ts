@@ -164,8 +164,16 @@ export interface Activo {
 const ANCLAS: Record<string, string> = {
   strt9: 'microfono', strt10: 'bateria', strt8: 'sos', strt6: 'obd', strt7: 'gps',
   strt25: 'llantas', strt50: 'parabrisas', strt52: 'parabrisas', strt53: 'cabina', strt54: 'cabina',
+  // Espacios: dónde va cada equipo en la casa, el local, la finca o el apartamento.
+  strt100: 'puerta', strt101: 'teclado', strt102: 'puerta', strt200: 'cerradura', strt201: 'timbre',
+  strt203: 'camara_int', strt204: 'camara_ext', strt206: 'sensor', strt210: 'sensor', strt211: 'panel',
+  strt212: 'sirena', strt213: 'camara_ext',
 };
-export const anclaDe = (e: Equipo) => ANCLAS[e.slug] ?? 'gps';
+/** Si el producto no tiene punto propio, va al de su tipo (para productos nuevos cargados desde Dropi). */
+const ANCLA_CATEGORIA: Record<string, string> = {
+  ACCESO: 'puerta', CERRADURA: 'cerradura', TELEPORTERO: 'timbre', CAMARA: 'camara_ext', SENSOR: 'sensor', ALARMA: 'panel',
+};
+export const anclaDe = (e: Equipo) => ANCLAS[e.slug] ?? ANCLA_CATEGORIA[e.categoria] ?? 'gps';
 
 const foto = (f: Foto) => ({ imagen: f.src, credito: credito(f) });
 
@@ -205,19 +213,19 @@ export const ACTIVOS: Activo[] = [
     modelos: 'Puerta principal, garaje y patio',
     // Foto: Salman Saqib (Unsplash License).
     imagen: 'https://images.unsplash.com/photo-1706808849777-96e0d7be3bb7?w=1600&h=900&fit=crop&fm=jpg&q=75',
-    credito: 'Foto: Salman Saqib · Unsplash', pos: '50% 60%',
+    credito: 'Foto: Salman Saqib · Unsplash', pos: '50% 60%', modelo3d: 'casa',
     puntos: [{ top: 47, left: 44 }, { top: 58, left: 54 }, { top: 58, left: 50 }, { top: 56, left: 47 }, { top: 52, left: 57 }, { top: 32, left: 70 }, { top: 35, left: 30 }, { top: 46, left: 38 }, { top: 40, left: 60 }, { top: 28, left: 50 }],
   },
   {
     id: 'apartamento', nombre: 'Apartamento', icono: 'apartment', grupo: 'espacio', frase: 'Mira quién llega, estés donde estés.',
     modelos: 'Puerta del apartamento, portería y parqueadero',
-    ...foto(FOTOS.apartamento), pos: '50% 60%',
+    ...foto(FOTOS.apartamento), pos: '50% 60%', modelo3d: 'apartamento',
     puntos: [{ top: 55, left: 38 }, { top: 48, left: 60 }, { top: 70, left: 45 }, { top: 62, left: 52 }, { top: 58, left: 66 }, { top: 40, left: 80 }, { top: 45, left: 30 }, { top: 66, left: 28 }, { top: 35, left: 55 }, { top: 75, left: 62 }],
   },
   {
     id: 'finca', nombre: 'Finca', icono: 'cottage', grupo: 'espacio', frase: 'Tu finca vigilada aunque estés lejos.',
     modelos: 'Portón, casa principal, corrales y bodegas',
-    ...foto(FOTOS.finca), pos: '50% 50%',
+    ...foto(FOTOS.finca), pos: '50% 50%', modelo3d: 'finca',
     puntos: [{ top: 70, left: 25 }, { top: 48, left: 36 }, { top: 32, left: 55 }, { top: 40, left: 70 }],
   },
   {
@@ -225,19 +233,19 @@ export const ACTIVOS: Activo[] = [
     modelos: 'Entrada, caja, bodega y oficinas',
     // Foto: Unsplash (Unsplash License).
     imagen: 'https://images.unsplash.com/photo-1673551799281-3a08f4dba4f5?w=1600&h=900&fit=crop&crop=focalpoint&fp-x=0.55&fp-y=0.55&fm=jpg&q=75',
-    credito: 'Foto: Unsplash', pos: '50% 55%',
+    credito: 'Foto: Unsplash', pos: '50% 55%', modelo3d: 'edificio',
     puntos: [{ top: 25, left: 38 }, { top: 55, left: 34 }, { top: 50, left: 40 }, { top: 52, left: 45 }, { top: 45, left: 31 }, { top: 20, left: 70 }, { top: 35, left: 55 }, { top: 60, left: 60 }, { top: 30, left: 25 }, { top: 70, left: 50 }],
   },
   {
     id: 'personas', nombre: 'Personas', icono: 'groups', grupo: 'personal', frase: 'Tu equipo en ruta, visita por visita.',
     modelos: 'Vendedores TAT, impulsadoras y mercaderistas',
-    ...foto(FOTOS.u_vendedoras), pos: '50% 45%',
+    ...foto(FOTOS.u_vendedoras), pos: '50% 45%', modelo3d: 'persona',
     puntos: [{ top: 58, left: 38 }],
   },
   {
     id: 'mascotas', nombre: 'Mascotas', icono: 'pets', grupo: 'personal', frase: 'Que nunca se pierdan.',
     modelos: 'Perros sueltos en finca o en el barrio',
-    ...foto(FOTOS.u_perro), pos: '50% 50%',
+    ...foto(FOTOS.u_perro), pos: '50% 50%', modelo3d: 'perro',
     puntos: [{ top: 60, left: 66 }],
   },
 ];
