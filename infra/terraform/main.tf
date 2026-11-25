@@ -1,15 +1,15 @@
-# Start IoT en GCP (us-east4): Artifact Registry, Secret Manager, Cloud Run web + api, Scheduler y WIF para GitHub Actions.
-# Uso por entorno:  terraform init -backend-config="bucket=<bucket-estado>" && terraform apply -var-file=staging.tfvars
-# Los VALORES de los secretos se cargan aparte (gcloud secrets versions add); aquí solo se crean los contenedores.
+# Start IoT en GCP: Artifact Registry, Secret Manager, Cloud Run web + api, Scheduler y WIF para GitHub Actions.
+# Mismo modelo que agentWallet-infra: un proyecto por ambiente (startiot-staging / startiot-prod), cada uno con su
+# bucket de estado. Siempre por el envoltorio, que fija bucket, prefijo y var-file a la vez:
+#   ../scripts/tf.sh staging plan
+# Los VALORES de los secretos se cargan con ../scripts/cargar-secretos-gcp.ps1; aquí solo se crean los contenedores.
 
 terraform {
   required_version = ">= 1.6"
   required_providers {
     google = { source = "hashicorp/google", version = "~> 6.0" }
   }
-  backend "gcs" {
-    prefix = "startiot"
-  }
+  backend "gcs" {} # bucket y prefijo los pone scripts/tf.sh
 }
 
 variable "project_id" { type = string }
@@ -19,28 +19,26 @@ variable "entorno" {
 }
 variable "region" {
   type    = string
-  default = "us-east4"
+  default = "us-central1" # la de AgentWallet
 }
 variable "github_repo" {
   type        = string
   description = "owner/repo autorizado a desplegar por WIF"
 }
-variable "crear_registro" {
-  type        = bool
-  description = "Crea el Artifact Registry compartido (solo el primer entorno que se aplica: staging)"
-  default     = false
-}
 variable "image_tag" {
-  type    = string
-  default = "latest"
+  type        = string
+  description = "Vacío en el primer apply: el registro aún no tiene imágenes y se arranca con la de ejemplo de Google; luego el pipeline cambia la imagen"
+  default     = ""
 }
 variable "web_url" {
   type        = string
-  description = "Origen público del portal (CORS y retorno de Wompi)"
+  description = "Origen público del portal (CORS y retorno de Wompi). Vacío = la URL run.app del servicio web"
+  default     = ""
 }
 variable "api_url" {
   type        = string
-  description = "URL pública de la API (la usa Scheduler)"
+  description = "URL pública de la API (Scheduler). Vacío = la URL run.app del servicio api"
+  default     = ""
 }
 
 provider "google" {
@@ -51,6 +49,10 @@ provider "google" {
 locals {
   sufijo   = var.entorno == "prod" ? "" : "-${var.entorno}"
   registro = "${var.region}-docker.pkg.dev/${var.project_id}/startiot"
+  # Hasta que haya DNS se usan las URL run.app (como AgentWallet en staging).
+  imagen  = { for k in ["api", "web"] : k => var.image_tag == "" ? "us-docker.pkg.dev/cloudrun/container/hello" : "${local.registro}/${k}:${var.image_tag}" }
+  web_url = var.web_url != "" ? var.web_url : google_cloud_run_v2_service.web.uri
+  api_url = var.api_url != "" ? var.api_url : google_cloud_run_v2_service.api.uri
   secretos = [
     "DB_URL", "DB_USER", "DB_PASSWORD", "JWT_SECRET", "ADMIN_EMAIL", "ADMIN_PASSWORD", "INTERNAL_TOKEN",
     "CRM_URL", "CRM_API_KEY",
@@ -69,7 +71,6 @@ resource "google_project_service" "apis" {
 }
 
 resource "google_artifact_registry_repository" "startiot" {
-  count         = var.crear_registro ? 1 : 0
   location      = var.region
   repository_id = "startiot"
   format        = "DOCKER"
@@ -127,7 +128,7 @@ resource "google_cloud_run_v2_service" "api" {
       max_instance_count = 3
     }
     containers {
-      image = "${local.registro}/api:${var.image_tag}"
+      image = local.imagen.api
       ports { container_port = 8080 }
       resources {
         limits            = { cpu = "1", memory = "1Gi" }
@@ -135,11 +136,11 @@ resource "google_cloud_run_v2_service" "api" {
       }
       env {
         name  = "CORS_ORIGINS"
-        value = var.web_url
+        value = local.web_url
       }
       env {
         name  = "WOMPI_REDIRECT_BASE"
-        value = "${var.web_url}/pedido/"
+        value = "${local.web_url}/pedido/"
       }
       dynamic "env" {
         for_each = google_secret_manager_secret.s
@@ -182,7 +183,7 @@ resource "google_cloud_run_v2_service" "web" {
       max_instance_count = 5
     }
     containers {
-      image = "${local.registro}/web:${var.image_tag}"
+      image = local.imagen.web
       ports { container_port = 4000 }
       resources {
         limits            = { cpu = "1", memory = "512Mi" }
@@ -215,7 +216,7 @@ resource "google_cloud_scheduler_job" "tick" {
   time_zone = "America/Bogota"
   http_target {
     http_method = "POST"
-    uri         = "${var.api_url}/internal/tick"
+    uri         = "${local.api_url}/internal/tick"
     headers     = { "X-Internal-Token" = data.google_secret_manager_secret_version.internal_token.secret_data }
   }
   depends_on = [google_project_service.apis]
@@ -260,5 +261,9 @@ resource "google_service_account_iam_member" "deployer_actua_como" {
 
 output "api_uri" { value = google_cloud_run_v2_service.api.uri }
 output "web_uri" { value = google_cloud_run_v2_service.web.uri }
+output "wompi_eventos_url" {
+  description = "Pegar en Wompi → Desarrolladores → URL de eventos (sandbox en staging)"
+  value       = "${local.api_url}/api/pagos/wompi/eventos"
+}
 output "wif_provider" { value = google_iam_workload_identity_pool_provider.github.name }
 output "deployer_sa" { value = google_service_account.deployer.email }

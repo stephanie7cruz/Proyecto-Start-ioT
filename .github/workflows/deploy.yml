@@ -1,6 +1,7 @@
 # Despliegue a Cloud Run con Workload Identity Federation (sin llaves JSON).
 # main → staging automático. Producción: "Run workflow" con entorno=prod (el entorno "prod" de GitHub exige aprobación).
-# Variables del repositorio/entorno: GCP_PROJECT, WIF_PROVIDER, DEPLOYER_SA, API_URL (URL pública de la API para el build web).
+# Variables de cada ENTORNO de GitHub (staging / prod), como AgentWallet: GCP_PROJECT (startiot-staging | startiot-prod),
+# WIF_PROVIDER y DEPLOYER_SA (salidas de `tf.sh <ambiente> output`), API_URL (api_uri mientras no haya DNS).
 name: Deploy
 on:
   push:
@@ -23,8 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ inputs.entorno || 'staging' }}
     env:
-      REGION: us-east4
-      REGISTRO: us-east4-docker.pkg.dev/${{ vars.GCP_PROJECT }}/startiot
+      REGION: us-central1
+      REGISTRO: us-central1-docker.pkg.dev/${{ vars.GCP_PROJECT }}/startiot
       SUFIJO: ${{ (inputs.entorno || 'staging') == 'prod' && '' || '-staging' }}
     steps:
       - uses: actions/checkout@v4
@@ -33,7 +34,7 @@ jobs:
           workload_identity_provider: ${{ vars.WIF_PROVIDER }}
           service_account: ${{ vars.DEPLOYER_SA }}
       - uses: google-github-actions/setup-gcloud@v2
-      - run: gcloud auth configure-docker us-east4-docker.pkg.dev --quiet
+      - run: gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
 
       - name: API
         run: |
