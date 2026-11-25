@@ -1,6 +1,7 @@
 package com.StartIot.StartIot.controller;
 
 import com.StartIot.StartIot.JwtUtil;
+import com.StartIot.StartIot.crm.Outbox;
 import com.StartIot.StartIot.model.Usuario;
 import com.StartIot.StartIot.repository.IusuarioRepository;
 import jakarta.validation.Valid;
@@ -32,13 +33,15 @@ public class UsuarioController implements ApplicationRunner {
     private final JwtUtil jwt;
     private final String adminEmail;
     private final String adminPassword;
+    private final Outbox outbox;
 
-    public UsuarioController(IusuarioRepository usuarios, PasswordEncoder encoder, JwtUtil jwt,
+    public UsuarioController(IusuarioRepository usuarios, PasswordEncoder encoder, JwtUtil jwt, Outbox outbox,
                              @Value("${app.admin.email:}") String adminEmail,
                              @Value("${app.admin.password:}") String adminPassword) {
         this.usuarios = usuarios;
         this.encoder = encoder;
         this.jwt = jwt;
+        this.outbox = outbox;
         this.adminEmail = adminEmail;
         this.adminPassword = adminPassword;
     }
@@ -61,6 +64,9 @@ public class UsuarioController implements ApplicationRunner {
         u.setContrasena(encoder.encode(in.contrasena()));
         u.setRol(Usuario.CLIENTE);
         usuarios.save(u);
+        // Toda cuenta nueva es un contacto gestionable en el CRM (línea Start IoT, tipo cuenta).
+        String nombre = (in.nombre() + " " + (in.apellido() == null ? "" : in.apellido())).trim();
+        outbox.contacto("startiot", "cuenta", nombre, correo, in.telefono(), null);
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("token", jwt.generar(correo, u.getRol()), "rol", u.getRol()));
     }
 

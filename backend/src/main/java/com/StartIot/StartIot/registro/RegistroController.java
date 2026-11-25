@@ -1,11 +1,9 @@
 package com.StartIot.StartIot.registro;
 
-import com.StartIot.StartIot.model.Tienda.CrmOutbox;
+import com.StartIot.StartIot.crm.Outbox;
 import com.StartIot.StartIot.model.Tienda.RegistroLinea;
 import com.StartIot.StartIot.pedido.PedidoService;
-import com.StartIot.StartIot.repository.Repos.OutboxRepo;
 import com.StartIot.StartIot.repository.Repos.RegistroRepo;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,17 +29,15 @@ public class RegistroController {
     private static final Map<String, String> TIPOS = Map.of("agentwallet", "referido", "driveflow", "lista_espera");
 
     private final RegistroRepo registros;
-    private final OutboxRepo outbox;
-    private final ObjectMapper mapper;
+    private final Outbox outbox;
     private final String codigoReferido;
     private final String urlAgentWallet;
 
-    public RegistroController(RegistroRepo registros, OutboxRepo outbox, ObjectMapper mapper,
+    public RegistroController(RegistroRepo registros, Outbox outbox,
                               @Value("${agentwallet.codigo-referido}") String codigoReferido,
                               @Value("${agentwallet.url}") String urlAgentWallet) {
         this.registros = registros;
         this.outbox = outbox;
-        this.mapper = mapper;
         this.codigoReferido = codigoReferido;
         this.urlAgentWallet = urlAgentWallet;
     }
@@ -54,7 +50,7 @@ public class RegistroController {
 
     @PostMapping
     @Transactional
-    public ResponseEntity<Map<String, Object>> registrar(@Valid @RequestBody RegistroIn in) throws Exception {
+    public ResponseEntity<Map<String, Object>> registrar(@Valid @RequestBody RegistroIn in) {
         String email = in.email().trim().toLowerCase();
         String tipo = TIPOS.get(in.linea());
         var existente = registros.findByEmailAndLineaAndTipo(email, in.linea(), tipo);
@@ -77,11 +73,7 @@ public class RegistroController {
             payload.put("email", r.getEmail());
             payload.put("telefono", r.getTelefono());
             if ("agentwallet".equals(r.getLinea())) payload.put("codigoReferido", codigoReferido);
-            CrmOutbox o = new CrmOutbox();
-            o.setAccion("registrarContacto");
-            o.setCodigo(r.getCodigo());
-            o.setPayload(mapper.writeValueAsString(payload));
-            outbox.save(o);
+            outbox.encolar("registrarContacto", r.getCodigo(), payload);
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("codigo", r.getCodigo());

@@ -72,15 +72,23 @@ export interface Seguimiento {
 
 const csv = (s: string | null | undefined) => (s ? s.split(',').map((v) => v.trim()).filter(Boolean) : []);
 
+/** Sin foto todavía (favoritos de Dropi antes del primer DropiSync): la ilustración de su categoría. */
+const SVG_CATEGORIA: Record<string, string> = {
+  GPS: 'gps', CAMARA: 'camara', TELEPORTERO: 'teleportero', CERRADURA: 'cerradura', ACCESO: 'cerradura', ALARMA: 'alarma',
+  SENSOR: 'sensor', IA: 'ia', ACCESORIO: 'accesorio', COMPLEMENTO: 'accesorio', CORTE: 'accesorio', MAS: 'mas',
+};
+export const imagenDe = (categoria: string, imagen?: string | null) => imagen || `/categorias/${SVG_CATEGORIA[categoria] ?? 'mas'}.svg`;
+
 function desdeApi(p: ProductoApi, medios: Medio[] = []): Producto {
+  const categoria = (p.categoria || 'ACCESORIO').toUpperCase();
   return {
     slug: p.slug,
     nombre: p.nombre,
     descripcion: p.descripcion,
-    categoria: (p.categoria || 'ACCESORIO').toUpperCase(),
+    categoria,
     activos: csv(p.activos),
     precio: Number(p.precio),
-    imagen: p.imagen,
+    imagen: imagenDe(categoria, p.imagen),
     specs: csv(p.specs),
     compatibles: csv(p.compatibles),
     requiere: csv(p.requiere),

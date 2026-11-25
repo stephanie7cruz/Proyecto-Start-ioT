@@ -27,6 +27,7 @@ class StartIotApplicationTests {
     @Autowired ObjectMapper mapper;
     @Autowired EnvioRepo envios;
     @Autowired OutboxRepo outbox;
+    @Autowired com.StartIot.StartIot.envio.DropiSync dropiSync;
 
     @Test
     void firmasWompiCoincidenConLaDocumentacion() throws Exception {
@@ -45,7 +46,7 @@ class StartIotApplicationTests {
 
     @Test
     void compraCompletaConWebhookFirmado() throws Exception {
-        mvc.perform(get("/api/tienda/productos")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(38));
+        mvc.perform(get("/api/tienda/productos")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(177));
         mvc.perform(get("/api/tienda/productos/STRT3")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.producto.precio").value(153051)).andExpect(jsonPath("$.producto.costo").doesNotExist());
 
@@ -99,7 +100,7 @@ class StartIotApplicationTests {
                 .andExpect(jsonPath("$.estado").value("PAGADO")).andExpect(jsonPath("$.envio").value("POR_DESPACHAR"))
                 .andExpect(jsonPath("$.nombre").value("Ana")).andExpect(jsonPath("$.email").doesNotExist());
         assertThat(envios.findByEstado("POR_DESPACHAR")).hasSize(1); // el evento repetido no duplica
-        assertThat(outbox.findAll()).extracting("accion").filteredOn(a -> !a.equals("registrarContacto"))
+        assertThat(outbox.findAll()).extracting("accion").filteredOn(a -> a.toString().endsWith("Pedido"))
                 .containsExactly("registrarPedido", "registrarPedido", "actualizarPedido"); // el segundo: el kit de casa
 
         // Admin
@@ -163,7 +164,58 @@ class StartIotApplicationTests {
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/registros").contentType(MediaType.APPLICATION_JSON).content(aw.replace("agentwallet", "otra")))
                 .andExpect(status().isBadRequest());
-        assertThat(outbox.findAll()).filteredOn(o -> o.getAccion().equals("registrarContacto")).hasSize(2);
+        assertThat(outbox.findAll()).filteredOn(o -> o.getAccion().equals("registrarContacto") && o.getPayload().contains("luis@example.com")).hasSize(2);
+    }
+
+    @Test
+    void leadsCuentasYKitsLleganAlCrmPorLaCola() throws Exception {
+        // Lead de cotización: se acepta aunque el CRM no esté configurado y queda en la cola.
+        mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"contacto\":\"Ana\",\"email\":\"ana@empresa.co\",\"origenLead\":\"landing_saas\",\"apiKey\":\"x\",\"productos\":[{\"nombre\":\"NEXUS\"}]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true)).andExpect(jsonPath("$.id").exists());
+        mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON).content("{\"contacto\":\"Ana\",\"email\":\"malo\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"ana@empresa.co\"}"))
+                .andExpect(status().isBadRequest());
+        var lead = outbox.findAll().stream().filter(o -> o.getAccion().equals("crearLead")).findFirst().orElseThrow();
+        assertThat(lead.getPayload()).contains("NEXUS").doesNotContain("apiKey");
+        // Cuenta nueva → contacto de Start IoT en el CRM.
+        mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Rosa\",\"correo\":\"rosa@correo.co\",\"contrasena\":\"clave-segura-1\"}"))
+                .andExpect(status().isCreated());
+        assertThat(outbox.findAll()).anyMatch(o -> o.getPayload().contains("rosa@correo.co") && o.getPayload().contains("\"cuenta\""));
+        // Kit guardado con correo → CRM; sin correo solo se guarda.
+        mvc.perform(post("/api/kits").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"linea\":\"startiot\",\"activo\":\"carro\",\"email\":\"kit@correo.co\",\"items\":[{\"slug\":\"d1732621\",\"cantidad\":1}]}"))
+                .andExpect(status().isCreated());
+        assertThat(outbox.findAll()).anyMatch(o -> o.getPayload().contains("kit@correo.co") && o.getPayload().contains("\"kit\""));
+    }
+
+    @Test
+    void catalogoDropiYSincronizacion() throws Exception {
+        // V9: los favoritos de Dropi se venden con su precio sugerido; los de juguetes van en MAS.
+        mvc.perform(get("/api/tienda/productos/d1732621")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.producto.categoria").value("GPS")).andExpect(jsonPath("$.producto.precio").value(30000));
+        mvc.perform(get("/api/tienda/productos/d571076")).andExpect(jsonPath("$.producto.categoria").value("MAS"));
+        // Sincronización: actualiza precio, stock e imagen; si se agota, se despublica.
+        JsonNode p = mapper.readTree("""
+                {"id":1732621,"name":"MINI RASTREADOR GPS","type":"SIMPLE","sale_price":"15600.00","suggested_price":"32000.00","active":true,
+                 "gallery":[{"urlS3":"colombia/products/1/a.jpg","main":false},{"urlS3":"colombia/products/1/b.jpg","main":true}],
+                 "warehouse_product":[{"stock":10,"warehouse":{"city":{"name":"BOGOTA"}}},{"stock":5}]}""");
+        var pr = dropiSync.aplicar(p);
+        assertThat(pr.getPrecio()).isEqualByComparingTo("32000");
+        assertThat(pr.getImagen()).isEqualTo("https://d39ru7awumhhs2.cloudfront.net/colombia/products/1/b.jpg");
+        assertThat(pr.getSpecs()).isEqualTo("Despacho desde Bogota,Stock 15");
+        assertThat(pr.isPublicado()).isTrue();
+        ((com.fasterxml.jackson.databind.node.ObjectNode) p).putArray("warehouse_product");
+        ((com.fasterxml.jackson.databind.node.ObjectNode) p).put("stock", 0);
+        assertThat(dropiSync.aplicar(p).isPublicado()).isFalse();
+        // Favorito nuevo: entra sin publicar para que el admin lo clasifique.
+        var nuevo = dropiSync.aplicar(mapper.readTree("{\"id\":999,\"name\":\"Nuevo\",\"sale_price\":\"1000\",\"suggested_price\":\"2000\",\"stock\":3}"));
+        assertThat(nuevo.isPublicado()).isFalse();
+        assertThat(nuevo.getSlug()).isEqualTo("d999");
+        assertThat(dropiSync.configurado()).isFalse();
+        assertThat(dropiSync.sincronizar()).isZero();
     }
 
     private String token(String json) throws Exception {

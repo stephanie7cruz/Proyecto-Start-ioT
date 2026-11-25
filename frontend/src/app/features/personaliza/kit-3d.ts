@@ -265,10 +265,11 @@ export class SioKit3d {
 
   protected posicion(e: Equipo): string {
     const p = this.puntos()[this.modelo()] ?? {};
-    const ancla = anclaDe(e);
+    const hay = Object.keys(p);
+    const ancla = anclaDe(e, hay);
     const base = p[ancla] ?? p['gps'] ?? [0, 1, 0];
     // Varios equipos en el mismo punto (p. ej. electroimán y control): se separan un poco en alto.
-    const iguales = this.tarjetas().filter((t) => anclaDe(t.equipo) === ancla).map((t) => t.equipo.slug);
+    const iguales = this.tarjetas().filter((t) => anclaDe(t.equipo, hay) === ancla).map((t) => t.equipo.slug);
     const k = Math.max(0, iguales.indexOf(e.slug));
     return `${base[0]}m ${base[1] + k * 0.15}m ${base[2]}m`;
   }

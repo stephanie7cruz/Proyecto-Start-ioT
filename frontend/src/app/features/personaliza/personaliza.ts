@@ -5,7 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
 import { CATALOGO_LOCAL, TiendaService } from '../../core/services/tienda.service';
 import { CopPipe, UiButton, UiIcon, UiIconButton } from '../../shared/ui';
-import { ACTIVOS, ActivoId, Equipo, accesoriosDe, cld, equiposDeEspacio, funcionaCon, nombreCategoria, rastreadoresDe, requisitosDe } from './configurador.data';
+import { ACTIVOS, ActivoId, Equipo, accesoriosDe, cld, deDropi, equiposDeEspacio, funcionaCon, nombreCategoria, rastreadoresDe, requisitosDe } from './configurador.data';
 import { SioKit3d } from './kit-3d';
 import { SioKitFoto, TarjetaKit } from './kit-foto';
 
@@ -84,16 +84,65 @@ export class Personaliza {
     const l = this.gpsLista();
     return l.length ? l[(this.gpsIdx()[this.activoId()] ?? 0) % l.length] : undefined;
   });
-  private readonly accesorios = computed(() => (this.esEspacio() ? [] : accesoriosDe(this.activoId(), this.gps(), this.catalogo())));
+  /** Opción mostrada por tipo de equipo (clave activo:categoría): «Otra opción» la recorre. */
+  private readonly variante = signal<Record<string, number>>({});
+  private readonly accesorios = computed(() =>
+    this.esEspacio() ? [] : this.unoPorTipo(accesoriosDe(this.activoId(), this.gps(), this.catalogo()).filter((e) => !(deDropi(e) && e.categoria === 'ACCESORIO'))),
+  );
   protected readonly sinCupo = computed(() => Math.max(0, this.accesorios().length - (this.cfg().puntos.length - 1)));
   protected readonly tarjetas = computed<TarjetaKit[]>(() => {
     const c = this.cfg();
     const elegidos = this.sel()[c.id] ?? [];
     const equipos = this.esEspacio()
-      ? equiposDeEspacio(c.id, this.catalogo()).slice(0, c.puntos.length)
+      ? this.unoPorTipo(equiposDeEspacio(c.id, this.catalogo())).slice(0, c.puntos.length)
       : [this.gps(), ...this.accesorios().slice(0, c.puntos.length - 1)].filter((e): e is Equipo => !!e);
     return equipos.map((e, i) => ({ equipo: e, punto: c.puntos[i], seleccionado: elegidos.includes(e.slug), gps: e.categoria === 'GPS' && i === 0 }));
   });
+  /**
+   * Con el catálogo de Dropi hay decenas de equipos por espacio: se muestra uno por tipo (el que el usuario eligió o,
+   * si no, la opción que esté viendo). Los productos propios (no Dropi) se muestran todos, como antes.
+   */
+  private unoPorTipo(lista: Equipo[]): Equipo[] {
+    const a = this.activoId();
+    const elegidos = this.sel()[a] ?? [];
+    const grupos = new Map<string, Equipo[]>();
+    for (const e of lista.filter(deDropi)) grupos.set(e.categoria, [...(grupos.get(e.categoria) ?? []), e]);
+    const vistos = new Set<string>();
+    const out: Equipo[] = [];
+    for (const e of lista) {
+      const g = grupos.get(e.categoria);
+      // Los mock son de referencia: si ya hay productos reales de ese tipo, no se muestran.
+      if (!deDropi(e)) {
+        if (!(e.origen === 'mock' && g)) out.push(e);
+        continue;
+      }
+      if (vistos.has(e.categoria)) continue;
+      vistos.add(e.categoria);
+      out.push(g!.find((x) => elegidos.includes(x.slug)) ?? g![(this.variante()[a + ':' + e.categoria] ?? 0) % g!.length]);
+    }
+    return out;
+  }
+
+  /** Opciones del mismo tipo que el equipo (para «Otra opción»). */
+  protected opciones(e: Equipo): Equipo[] {
+    if (!deDropi(e)) return [];
+    const base = this.esEspacio() ? equiposDeEspacio(this.activoId(), this.catalogo()) : accesoriosDe(this.activoId(), this.gps(), this.catalogo());
+    return base.filter((x) => deDropi(x) && x.categoria === e.categoria);
+  }
+
+  /** Muestra la siguiente opción del tipo; si la actual estaba elegida, la cambia por la nueva en el escudo. */
+  protected otraOpcion(e: Equipo): void {
+    const ops = this.opciones(e);
+    if (ops.length < 2) return;
+    const a = this.activoId();
+    const sig = ops[(ops.findIndex((x) => x.slug === e.slug) + 1) % ops.length];
+    const estaba = this.estaElegido(e);
+    if (estaba) this.elegir(e);
+    this.variante.update((v) => ({ ...v, [a + ':' + e.categoria]: ops.indexOf(sig) }));
+    if (estaba) this.elegir(sig);
+    this.fichaDe.set(sig);
+  }
+
   /** La ficha muestra el último equipo tocado o, al llegar, el primero del lienzo. */
   protected readonly ficha = computed(() => this.fichaDe() ?? this.tarjetas()[0]?.equipo ?? null);
   protected readonly seleccionados = computed<Equipo[]>(() => {

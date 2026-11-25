@@ -37,9 +37,10 @@ public class TiendaController {
     private final Precios precios;
     private final Wompi wompi;
     private final ObjectMapper mapper;
+    private final com.StartIot.StartIot.crm.Outbox outbox;
 
     public TiendaController(ProductoRepo productos, MediaRepo media, KitRepo kits, PedidoService pedidos,
-                            Precios precios, Wompi wompi, ObjectMapper mapper) {
+                            Precios precios, Wompi wompi, ObjectMapper mapper, com.StartIot.StartIot.crm.Outbox outbox) {
         this.productos = productos;
         this.media = media;
         this.kits = kits;
@@ -47,6 +48,7 @@ public class TiendaController {
         this.precios = precios;
         this.wompi = wompi;
         this.mapper = mapper;
+        this.outbox = outbox;
     }
 
     public record ProductoOut(Producto producto, List<MediaAsset> medios) {}
@@ -99,6 +101,11 @@ public class TiendaController {
         k.setTotal(total);
         k.setEmail(in.email());
         kits.save(k);
+        if (in.email() != null && !in.email().isBlank()) {
+            outbox.contacto(in.linea(), "kit", in.email(), in.email().trim().toLowerCase(), null,
+                    Map.of("detalle", "Kit " + k.getCodigo() + " · " + in.activo() + " · $" + total.toPlainString() + " · "
+                            + in.items().stream().map(i -> i.cantidad() + "x " + i.slug()).collect(java.util.stream.Collectors.joining(", "))));
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("codigo", k.getCodigo(), "total", total));
     }
 

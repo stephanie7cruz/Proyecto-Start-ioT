@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
@@ -46,17 +46,7 @@ export interface CrmLeadResponse {
   error?: string;
 }
 
-export interface CrmNegocio {
-  id: string;
-  etapa: string;
-  datos: any;
-}
 
-export interface CrmNegociosResponse {
-  success: boolean;
-  data?: CrmNegocio[];
-  error?: string;
-}
 
 /** Respuesta de POST /api/registros (AgentWallet: referido con código; DriveFlow: lista de espera). */
 export interface RegistroOut {
@@ -101,32 +91,6 @@ export class CrmService {
         return throwError(() => ({
           success: false,
           error: err.error || err.message || 'Error de conexión con el CRM.'
-        }));
-      })
-    );
-  }
-
-  getNegocios(filtros?: {
-    etapa?: string;
-    busq?: string;
-    owner?: string;
-    lead_estado?: string;
-  }): Observable<CrmNegociosResponse> {
-    let params = new HttpParams();
-    if (filtros) {
-      Object.entries(filtros).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== '') {
-          params = params.set(key, String(value));
-        }
-      });
-    }
-
-    return this.http.get<CrmNegociosResponse>(`${this.baseUrl}/negocios`, { params }).pipe(
-      catchError(err => {
-        console.error('[CrmService] Error fetching negocios:', err);
-        return throwError(() => ({
-          success: false,
-          error: err.error?.error || err.message || 'Error al cargar los datos.'
         }));
       })
     );

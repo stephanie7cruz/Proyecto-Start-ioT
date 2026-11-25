@@ -2,6 +2,7 @@ package com.StartIot.StartIot.pedido;
 
 import com.StartIot.StartIot.crm.CrmClient;
 import com.StartIot.StartIot.envio.DropiClient;
+import com.StartIot.StartIot.envio.DropiSync;
 import com.StartIot.StartIot.model.Tienda.CrmOutbox;
 import com.StartIot.StartIot.model.Tienda.Envio;
 import com.StartIot.StartIot.repository.Repos.EnvioRepo;
@@ -40,19 +41,21 @@ public class Tareas {
     private final EnvioRepo envios;
     private final CrmClient crm;
     private final DropiClient dropi;
+    private final DropiSync catalogo;
     private final PedidoService pedidos;
     private final ObjectMapper mapper;
     private final TransactionTemplate tx;
     private final String crmUrl;
     private final String internalToken;
 
-    public Tareas(OutboxRepo outbox, EnvioRepo envios, CrmClient crm, DropiClient dropi, PedidoService pedidos,
+    public Tareas(OutboxRepo outbox, EnvioRepo envios, CrmClient crm, DropiClient dropi, DropiSync catalogo, PedidoService pedidos,
                   ObjectMapper mapper, TransactionTemplate tx,
                   @Value("${crm.url:}") String crmUrl, @Value("${app.internal-token:}") String internalToken) {
         this.outbox = outbox;
         this.envios = envios;
         this.crm = crm;
         this.dropi = dropi;
+        this.catalogo = catalogo;
         this.pedidos = pedidos;
         this.mapper = mapper;
         this.tx = tx;
@@ -71,7 +74,16 @@ public class Tareas {
 
     @Scheduled(fixedDelayString = "${app.tick-ms:3600000}", initialDelay = 30000)
     public synchronized Map<String, Integer> tick() {
-        return Map.of("crm", enviarOutbox(), "dropi", despachar());
+        return Map.of("crm", enviarOutbox(), "dropi", despachar(), "catalogo", sincronizarCatalogo());
+    }
+
+    int sincronizarCatalogo() {
+        try {
+            return catalogo.sincronizar();
+        } catch (Exception e) {
+            log.error("Sincronización del catálogo con Dropi falló: {}", e.getMessage());
+            return 0;
+        }
     }
 
     int enviarOutbox() {

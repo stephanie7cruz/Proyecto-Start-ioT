@@ -283,4 +283,9 @@
     </button>
     <a [routerLink]="['/manuales', e.slug]" class="text-label-md text-brand-text underline">Manual</a>
   </div>
+  @if (opciones(e).length > 1) {
+    <button type="button" class="mt-space-xs flex h-10 w-full cursor-pointer items-center justify-center gap-space-xs rounded-md border border-line text-label-md font-semibold text-fg hover:bg-surface-2" (click)="otraOpcion(e)">
+      <ui-icon name="sync" [size]="18" />Otra opción ({{ opciones(e).indexOf(e) + 1 }} de {{ opciones(e).length }})
+    </button>
+  }
 </ng-template>

@@ -169,11 +169,26 @@ const ANCLAS: Record<string, string> = {
   strt203: 'camara_int', strt204: 'camara_ext', strt206: 'sensor', strt210: 'sensor', strt211: 'panel',
   strt212: 'sirena', strt213: 'camara_ext',
 };
-/** Si el producto no tiene punto propio, va al de su tipo (para productos nuevos cargados desde Dropi). */
-const ANCLA_CATEGORIA: Record<string, string> = {
-  ACCESO: 'puerta', CERRADURA: 'cerradura', TELEPORTERO: 'timbre', CAMARA: 'camara_ext', SENSOR: 'sensor', ALARMA: 'panel',
+/**
+ * Si el producto no tiene punto propio (los de Dropi), va al primer punto de su tipo que exista en el modelo 3D:
+ * una cámara va a la fachada en la casa y al parabrisas en el camión; un candado de moto, junto a la batería.
+ */
+const ANCLA_CATEGORIA: Record<string, string[]> = {
+  ACCESO: ['puerta'], CERRADURA: ['cerradura', 'bateria'], TELEPORTERO: ['timbre'], SENSOR: ['sensor'],
+  ALARMA: ['panel', 'sirena', 'bateria'], IA: ['panel', 'camara_int', 'timbre'], ACCESORIO: ['obd', 'cabina', 'bateria'],
+  CAMARA: ['camara_ext', 'parabrisas', 'camara_int', 'microfono'], GPS: ['gps', 'collar', 'bolsillo'],
 };
-export const anclaDe = (e: Equipo) => ANCLAS[e.slug] ?? ANCLA_CATEGORIA[e.categoria] ?? 'gps';
+const INTERIOR = /bombillo|interior|interna|360|astronauta|rob[oó]tica|mini c[aá]mara/i;
+/** Puntos candidatos del equipo, del más específico al general. */
+export function anclasDe(e: Equipo): string[] {
+  if (ANCLAS[e.slug]) return [ANCLAS[e.slug]];
+  const base = ANCLA_CATEGORIA[e.categoria] ?? [];
+  const lista = e.categoria === 'CAMARA' && INTERIOR.test(e.nombre) ? ['camara_int', ...base] : base;
+  return [...lista, 'gps'];
+}
+/** Punto del equipo en un modelo (los que el modelo tiene); sin modelo, el primero. */
+export const anclaDe = (e: Equipo, disponibles?: string[]) =>
+  anclasDe(e).find((a) => !disponibles || disponibles.includes(a)) ?? 'gps';
 
 const foto = (f: Foto) => ({ imagen: f.src, credito: credito(f) });
 
@@ -262,6 +277,8 @@ export const CATEGORIAS: { value: string; label: string; corto: string }[] = [
   { value: 'COMPLEMENTO', label: 'Complementos', corto: 'Complemento' },
   { value: 'ALARMA', label: 'Alarmas', corto: 'Alarma' },
   { value: 'CORTE', label: 'Corte de motor', corto: 'Corte de motor' },
+  { value: 'IA', label: 'Hogar inteligente e IA', corto: 'Hogar inteligente' },
+  { value: 'MAS', label: 'Más productos', corto: 'Producto' },
 ];
 
 export const nombreCategoria = (c: string) => CATEGORIAS.find((x) => x.value === c)?.corto ?? 'Equipo';
@@ -283,9 +300,13 @@ export interface Equipo {
   origen?: string;
 }
 
+/** Producto del catálogo de favoritos de Dropi (V9 y DropiSync): slug «d» + id de Dropi. */
+export const deDropi = (e: Equipo) => /^d\d+$/.test(e.slug);
+
 /** Un accesorio funciona con el rastreador si cualquiera de los dos declara al otro compatible. */
 export function funcionaCon(e: Equipo, gps: Equipo | undefined): boolean {
-  if (e.categoria === 'GPS') return true;
+  // Los equipos que funcionan solos (cámaras, alarmas, candados de Dropi…) no dependen del rastreador.
+  if (e.categoria === 'GPS' || (deDropi(e) && e.categoria !== 'CORTE')) return true;
   return !!gps && (gps.compatibles.includes(e.slug) || e.compatibles.includes(gps.slug));
 }
 
@@ -311,9 +332,9 @@ export function accesoriosDe(activo: ActivoId, gps: Equipo | undefined, catalogo
  * solos cuando un equipo los necesita.
  */
 export const CATEGORIAS_ESPACIO: Partial<Record<ActivoId, string[]>> = {
-  casa: ['ACCESO', 'CERRADURA', 'TELEPORTERO', 'CAMARA', 'SENSOR', 'ALARMA'],
-  apartamento: ['CERRADURA', 'TELEPORTERO', 'CAMARA', 'SENSOR', 'ACCESO', 'ALARMA'],
-  negocio: ['ACCESO', 'CAMARA', 'CERRADURA', 'TELEPORTERO', 'SENSOR', 'ALARMA'],
+  casa: ['ACCESO', 'CERRADURA', 'TELEPORTERO', 'CAMARA', 'SENSOR', 'ALARMA', 'IA'],
+  apartamento: ['CERRADURA', 'TELEPORTERO', 'CAMARA', 'SENSOR', 'ACCESO', 'ALARMA', 'IA'],
+  negocio: ['ACCESO', 'CAMARA', 'CERRADURA', 'TELEPORTERO', 'SENSOR', 'ALARMA', 'IA'],
   finca: ['SENSOR', 'ALARMA', 'CAMARA'],
 };
 

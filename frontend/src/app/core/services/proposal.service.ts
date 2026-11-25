@@ -1,4 +1,7 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+
+const CLAVE = 'sai-propuesta-v1';
 
 export interface ProposalItem {
   name: string;
@@ -26,7 +29,29 @@ export function getCategoryIcon(category?: string): string {
 
 @Injectable({ providedIn: 'root' })
 export class ProposalService {
-  private items = signal<ProposalItem[]>([]);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  /** La propuesta (carrito de automatizaciones) se guarda en el navegador: no se pierde al recargar. */
+  private items = signal<ProposalItem[]>(this.leer());
+
+  constructor() {
+    effect(() => {
+      const l = this.items();
+      if (!this.browser) return;
+      try {
+        localStorage.setItem(CLAVE, JSON.stringify(l));
+      } catch {}
+    });
+  }
+
+  private leer(): ProposalItem[] {
+    if (!this.browser) return [];
+    try {
+      const l = JSON.parse(localStorage.getItem(CLAVE) ?? '[]');
+      return Array.isArray(l) ? l.filter((i) => i && typeof i.name === 'string' && i.quantity > 0) : [];
+    } catch {
+      return [];
+    }
+  }
 
   readonly proposalItems = this.items.asReadonly();
   readonly itemCount = computed(() => this.items().length);
