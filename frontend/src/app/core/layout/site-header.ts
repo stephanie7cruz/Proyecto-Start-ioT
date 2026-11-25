@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signa
 import { NavigationStart, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 import { CartService } from '../cart/cart.service';
-import { CopPipe, UiIcon } from '../../shared/ui';
+import { CopPipe, LogoMarca, UiIcon } from '../../shared/ui';
+import type { MarcaLogo } from '../../shared/ui/logo-marca';
 import { environment } from '../../../environments/environment';
 
 interface Enlace {
@@ -19,8 +20,8 @@ interface Seccion {
   tono: 'iot' | 'ai' | 'ed' | 'df';
   grandes: { titulo: string; enlaces: Enlace[] };
   columnas: { titulo: string; enlaces: Enlace[] }[];
-  /** Lo que ya existe y se puede ver o comprar: llena el ancho del panel con imagen. */
-  destacados: { titulo: string; detalle: string; imagen: string; link?: string; href?: string; fragment?: string; slug?: string }[];
+  /** Bloque de marca al final del panel: el logo grande, una línea y su acción principal. */
+  marca: { logo: MarcaLogo; lema: string; cta: Enlace };
 }
 
 const EDIFICA = `${environment.edificaUrl}/login?redirect=${encodeURIComponent('/checkout?ref=STARTIOT')}&ref=STARTIOT`;
@@ -60,11 +61,7 @@ const SECCIONES: Seccion[] = [
         { label: 'Contacto', link: '/contacto' },
       ] },
     ],
-    destacados: [
-      { titulo: 'Configurador 3D', detalle: 'Ve dónde va cada equipo', imagen: '/categorias/gps.svg', link: '/personaliza' },
-      { titulo: 'Cámara solar 2 lentes WiFi', detalle: 'Exterior, sin cables', imagen: '/categorias/camara.svg', slug: 'd1878097' },
-      { titulo: 'Cerradura inteligente', detalle: 'Huella, clave y app', imagen: '/categorias/cerradura.svg', slug: 'd2011062' },
-    ],
+    marca: { logo: 'startiot', lema: 'Hardware de seguridad listo para conectar, con su manual.', cta: { label: 'Ir a la tienda', link: '/tienda' } },
   },
   {
     id: 'automatizacion', label: 'Automatización', tono: 'ai',
@@ -83,10 +80,7 @@ const SECCIONES: Seccion[] = [
       ] },
       { titulo: 'Hablemos', enlaces: [{ label: 'Agenda un diagnóstico', link: '/contacto' }] },
     ],
-    destacados: [
-      { titulo: 'NEXUS', detalle: 'CRM con IA, agentes y leads', imagen: '/categorias/ia.svg', link: '/products' },
-      { titulo: 'Cotiza en línea', detalle: 'Arma tu propuesta', imagen: '/categorias/mas.svg', link: '/billing' },
-    ],
+    marca: { logo: 'startai', lema: 'Automatizamos tu operación con software e IA.', cta: { label: 'Ver componentes y servicios', link: '/products' } },
   },
   {
     id: 'edifica', label: 'Edifica', tono: 'ed',
@@ -95,11 +89,7 @@ const SECCIONES: Seccion[] = [
       { label: 'Descarga la app', href: EDIFICA },
     ] },
     columnas: [{ titulo: 'Tu beneficio', enlaces: [{ label: 'Llegas con el código STARTIOT', href: EDIFICA }] }],
-    destacados: [
-      { titulo: 'Tu patrimonio', detalle: 'Inicio de la app', imagen: '/marcas/edifica/inicio.webp', link: '/', fragment: 'edifica' },
-      { titulo: 'Cuentas conectadas', detalle: 'Bancos y tarjetas', imagen: '/marcas/edifica/home-dashboard_cuatro_cuentas.webp', link: '/', fragment: 'edifica' },
-      { titulo: 'Metas', detalle: 'Ahorra con un plan', imagen: '/marcas/edifica/metas.webp', link: '/', fragment: 'edifica' },
-    ],
+    marca: { logo: 'edifica', lema: 'Finanzas personales con IA que rinde cuentas.', cta: { label: 'Descarga la app', href: EDIFICA } },
   },
   {
     id: 'driveflow', label: 'DriveFlow', tono: 'df',
@@ -108,10 +98,7 @@ const SECCIONES: Seccion[] = [
       { label: 'Únete a la lista de espera', link: '/', fragment: 'driveflow' },
     ] },
     columnas: [{ titulo: 'En la app', enlaces: [{ label: 'GPS y navegación', link: '/', fragment: 'driveflow' }, { label: 'SOAT y tecnomecánica', link: '/', fragment: 'driveflow' }] }],
-    destacados: [
-      { titulo: 'Documentos al día', detalle: 'SOAT, tecnomecánica, licencia', imagen: '/marcas/driveflow/vehiculo.webp', link: '/', fragment: 'driveflow' },
-      { titulo: 'GPS en línea', detalle: 'Encendido y apagado remoto', imagen: '/marcas/driveflow/gps.webp', link: '/', fragment: 'driveflow' },
-    ],
+    marca: { logo: 'driveflow', lema: 'Tu moto, conectada y protegida. Muy pronto.', cta: { label: 'Únete a la lista de espera', link: '/', fragment: 'driveflow' } },
   },
 ];
 
@@ -123,14 +110,16 @@ const SECCIONES: Seccion[] = [
 @Component({
   selector: 'app-site-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CopPipe, RouterLink, UiIcon],
+  imports: [CopPipe, RouterLink, UiIcon, LogoMarca],
   template: `
     <header class="barra" (mouseleave)="cerrarPronto()" [class.abierta]="abierto() || buscando()">
       <nav class="fila" aria-label="Principal">
         <a routerLink="/" class="logo" aria-label="Start, inicio" (mouseenter)="cerrarPronto()">
-          <img [src]="logo" alt="" width="96" height="40" class="logo-img h-8 w-auto" />
+          <sio-logo marca="start" class="h-7!" />
         </a>
         <ul class="entradas">
+          <!-- Tienda directa, como «Store» en el menú de Apple: siempre a un clic -->
+          <li (mouseenter)="cerrarPronto()"><a routerLink="/tienda" class="entrada">Tienda</a></li>
           @for (s of secciones; track s.id) {
             <li (mouseenter)="abrir(s.id)">
               <button type="button" class="entrada" [class.activa]="abierto() === s.id" [attr.aria-expanded]="abierto() === s.id"
@@ -179,19 +168,12 @@ const SECCIONES: Seccion[] = [
                 </ul>
               </div>
             }
-            <ul class="destacados" aria-label="Destacados">
-              @for (d of s.destacados; track d.titulo; let i = $index) {
-                <li [style.--i]="i + 3">
-                  @if (d.href) {
-                    <a [href]="d.href" class="destacado"><span class="d-img"><img [src]="d.imagen" alt="" loading="lazy" /></span><strong>{{ d.titulo }}</strong><span>{{ d.detalle }}</span></a>
-                  } @else {
-                    <a [routerLink]="d.slug ? ['/producto', d.slug] : d.link" [fragment]="d.fragment" class="destacado" (click)="cerrar()">
-                      <span class="d-img"><img [src]="d.imagen" alt="" loading="lazy" /></span><strong>{{ d.titulo }}</strong><span>{{ d.detalle }}</span>
-                    </a>
-                  }
-                </li>
-              }
-            </ul>
+            <div class="marca-panel">
+              <sio-logo [marca]="s.marca.logo" class="logo-panel" />
+              <p>{{ s.marca.lema }}</p>
+              @if (s.marca.cta.href) { <a [href]="s.marca.cta.href" class="cta-panel">{{ s.marca.cta.label }}<ui-icon name="arrow_forward" [size]="16" /></a> }
+              @else { <a [routerLink]="s.marca.cta.link" [fragment]="s.marca.cta.fragment" class="cta-panel" (click)="cerrar()">{{ s.marca.cta.label }}<ui-icon name="arrow_forward" [size]="16" /></a> }
+            </div>
           </div>
         </div>
       }
@@ -211,6 +193,7 @@ const SECCIONES: Seccion[] = [
       @if (movil()) {
         <div class="movil lg:hidden">
           <ul>
+            <li class="item-movil"><a routerLink="/tienda" class="grande-movil" (click)="movil.set(false)">Tienda</a></li>
             @for (s of secciones; track s.id) {
               <li class="item-movil">
                 <button type="button" class="grande-movil" [attr.aria-expanded]="abiertoMovil() === s.id" (click)="abiertoMovil.set(abiertoMovil() === s.id ? null : s.id)">
@@ -244,16 +227,12 @@ const SECCIONES: Seccion[] = [
     .fila { display: flex; align-items: center; gap: .5rem; height: 3.25rem; width: min(100% - 2rem, 1080px); margin-inline: auto; }
     .logo { display: flex; align-items: center; padding-right: .75rem; }
     .logo-img { filter: brightness(0) invert(1); opacity: .92; }
+    .marca-panel { display: flex; flex-direction: column; gap: .9rem; margin-left: auto; max-width: 17rem; padding-left: 2rem; border-left: 1px solid var(--x-vidrio-borde); color: var(--x-tinta-suave); font-size: .9375rem; line-height: 1.5; }
+    .logo-panel { height: 2.75rem; }
+    .cta-panel { display: inline-flex; align-items: center; gap: .3rem; color: var(--x-tinta); font-weight: 600; font-size: .875rem; }
+    .cta-panel:hover { color: var(--x-reactor); }
     .col-grande { flex: none; } .col-grande .grande { white-space: nowrap; }
     .col-chica { flex: none; max-width: 12.5rem; }
-    .destacados { display: flex; gap: 1rem; margin-left: auto; min-width: 0; }
-    .destacado { display: flex; flex-direction: column; gap: .2rem; width: 10rem; font-size: .8125rem; color: var(--x-tinta-suave); }
-    .destacado strong { margin-top: .5rem; font-size: .9375rem; font-weight: 600; color: var(--x-tinta); }
-    .d-img { display: grid; place-items: center; height: 9rem; overflow: hidden; border-radius: .75rem; background: var(--x-noche-2); box-shadow: 0 0 0 1px var(--x-vidrio-borde), var(--x-sombra-2); transition: transform .3s; }
-    .d-img img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
-    .destacado:hover .d-img { transform: translateY(-3px); }
-    @media (max-width: 1535px) { .destacados li:nth-child(n+3) { display: none; } }
-    @media (max-width: 1279px) { .destacados li:nth-child(n+2) { display: none; } }
     .entradas { display: none; flex: 1; justify-content: center; gap: clamp(1rem, 3vw, 2.75rem); align-items: center; }
     @media (min-width: 1024px) { .entradas { display: flex; } }
     .entrada { display: inline-flex; align-items: center; height: 3.25rem; padding: 0 .55rem; font-size: .875rem; font-weight: 500; letter-spacing: .01em; color: var(--x-tinta-suave); cursor: pointer; transition: color .2s; }

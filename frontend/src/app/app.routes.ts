@@ -84,7 +84,7 @@ export const routes: Routes = [
       {
         path: 'personaliza', title: 'Personaliza tu kit de seguridad | Start IoT',
         loadComponent: () => import('./features/personaliza/personaliza').then((m) => m.Personaliza),
-        data: { brand: 'startiot' },
+        data: { brand: 'startiot', pantallaCompleta: true },
       },
       {
         path: 'manuales', title: 'Manuales de uso | Start IoT',

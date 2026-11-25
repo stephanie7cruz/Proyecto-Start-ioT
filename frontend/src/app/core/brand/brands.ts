@@ -266,7 +266,7 @@ export const NAV_GRUPOS: { id: string; label: string; marca: BrandId; opciones: 
     opciones: [
       { label: 'Flotas y logística', descripcion: 'Camiones, entregas y rutas en un mapa', link: '/personaliza', query: { activo: 'flotas' }, icon: 'local_shipping', marca: 'startiot' },
       { label: 'Personal en ruta', descripcion: 'Vendedores TAT, impulsadoras y mercaderistas', link: '/personaliza', query: { activo: 'personas' }, icon: 'person_pin_circle', marca: 'startiot' },
-      { label: 'Software e IA', descripcion: 'Ordenamos tu operación: CRM, cotizaciones, WhatsApp', link: '/servicios', icon: 'smart_toy', marca: 'start-ai' },
+      { label: 'Software e IA', descripcion: 'Automatizamos tu operación: CRM, cotizaciones, WhatsApp', link: '/servicios', icon: 'smart_toy', marca: 'start-ai' },
       { label: 'Cotiza software en línea', descripcion: 'Arma tu propuesta y recíbela al instante', link: '/billing', icon: 'request_quote', marca: 'start-ai' },
     ],
   },

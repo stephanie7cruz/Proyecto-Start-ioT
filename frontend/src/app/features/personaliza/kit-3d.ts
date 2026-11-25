@@ -34,7 +34,7 @@ const MARGEN = 14;
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [CopPipe, UiIcon],
   template: `
-    <div #marco class="relative aspect-[4/3] w-full overflow-hidden rounded-[16px] bg-[var(--sys-bg-sunken)] shadow-elev-2 lg:aspect-auto lg:h-[max(380px,calc(100svh-17rem))]">
+    <div #marco class="relative aspect-[4/3] w-full overflow-hidden rounded-[16px] bg-[var(--sys-bg-sunken)] shadow-elev-2 lg:aspect-auto lg:h-[max(360px,calc(100svh-var(--resta,17rem)))]">
       <model-viewer
         #visor
         class="absolute inset-0 block size-full"

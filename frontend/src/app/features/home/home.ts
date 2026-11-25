@@ -32,7 +32,7 @@ const NODOS = [
             <svg viewBox="0 0 24 24" class="size-5 fill-current" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z" /></svg>Start AI
           </p>
           <h1 class="titular max-w-[14ch] text-[2.6rem] leading-[1.02] font-extrabold tracking-[-0.03em] text-balance text-fg md:text-[4.25rem]">
-            Ordenamos tu operación con software e IA.
+            Automatizamos tu operación con software e IA.
           </h1>
           <p class="max-w-xl text-body-lg text-fg-muted">
             Ventas, cotizaciones, facturas y WhatsApp en un solo sistema. Te decimos qué automatizar primero y lo dejamos funcionando.
@@ -80,8 +80,8 @@ const NODOS = [
 
     <section id="como-funciona" class="border-y border-line">
       <div class="page-container py-space-2xl">
-        <ui-section-header title="Cómo trabajamos" subtitle="De la primera conversación a tu equipo usando el sistema." />
-        <ol class="mt-space-lg grid gap-space-md md:grid-cols-3">
+        <ui-section-header title="Cómo trabajamos" subtitle="Así avanza cada proyecto en nuestro CRM, de la primera reunión al despliegue." />
+        <ol class="mt-space-lg grid gap-space-md sm:grid-cols-2 lg:grid-cols-5">
           @for (p of pasos; track p.t; let i = $index) {
             <li class="flex flex-col gap-space-sm border-t-2 border-brand pt-space-md">
               <span class="tnum text-headline-md font-extrabold text-brand-text">{{ i + 1 }}</span>
@@ -129,9 +129,11 @@ export class HomeComponent {
     { i: 'account_tree', t: 'Nucleus', d: 'Proyectos, tareas y recursos con seguimiento en tiempo real.' },
   ];
   protected readonly pasos = [
-    { t: 'Diagnóstico', d: 'Revisamos tu operación, encontramos los cuellos de botella y definimos la hoja de ruta.' },
-    { t: 'Implementación', d: 'Configuramos los módulos, conectamos tus herramientas y capacitamos a tu equipo.' },
-    { t: 'Mejora continua', d: 'Medimos, ajustamos procesos y sumamos módulos cuando el negocio lo pide.' },
+    { t: 'Toma de requerimientos', d: 'Una reunión para entender tu operación, tus procesos y lo que quieres automatizar.' },
+    { t: 'Cotización', d: 'Te enviamos la oferta con alcance, historias de usuario y cotización de implementación y mensualidad.' },
+    { t: 'Fase contractual', d: 'Firmamos NDA, contrato y acuerdo de pago antes de empezar a construir.' },
+    { t: 'Desarrollo e implementación', d: 'Construimos, conectamos tus herramientas y capacitamos a tu equipo.' },
+    { t: 'Despliegue', d: 'El sistema queda en producción, con tu equipo operándolo y nuestro soporte.' },
   ];
 
   constructor() {
