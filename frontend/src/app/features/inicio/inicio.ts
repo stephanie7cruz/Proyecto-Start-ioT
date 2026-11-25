@@ -98,7 +98,8 @@ const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 
         @for (m of marcas; track m.id; let i = $index) {
           <li class="franja" [class]="m.clase" [class.activa]="franja() === i" (mouseenter)="franja.set(i)" (focusin)="franja.set(i)">
             <a [href]="'#' + m.id" class="franja-enlace" [attr.aria-label]="m.linea">
-              <span class="franja-media"><img [src]="m.foto" alt="" loading="lazy" class="franja-foto" /></span>
+              <img [src]="m.foto" alt="" loading="lazy" class="franja-foto" />
+              <span class="franja-velo" aria-hidden="true"></span>
               <span class="franja-logo"><sio-logo [marca]="m.logo" class="logo-franja" [class.logo-start]="m.logo === 'startiot' || m.logo === 'startai'" /></span>
               <span class="franja-texto">
                 <span class="franja-linea">{{ m.linea }}</span>
@@ -296,16 +297,17 @@ const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 
     .l-iot { --fondo: var(--x-iot-fondo); --c: var(--x-iot-2); } .l-ai { --fondo: var(--x-ai-fondo); --c: var(--x-ai); }
     .l-ed { --fondo: var(--x-ed); --c: var(--x-ed-sol); } .l-df { --fondo: var(--x-df-fondo); --c: var(--x-df); }
     .franja-enlace { position: relative; display: flex; flex-direction: column; height: 100%; color: var(--x-tinta); }
-    .franja-media { position: relative; display: block; height: 52%; overflow: hidden; }
-    .franja-foto { width: 100%; height: 100%; object-fit: cover; transform: scale(1.04); transition: transform 1.2s cubic-bezier(.2,.8,.2,1); }
+    .franja-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.04); transition: transform 1.2s cubic-bezier(.2,.8,.2,1); }
     .franja.activa .franja-foto { transform: scale(1); }
-    .franja-logo { position: relative; flex: 1; display: grid; place-items: center; padding: 1rem 1.5rem; background: var(--fondo); }
+    .franja-velo { position: absolute; inset: 0; background: var(--fondo); opacity: .74; transition: opacity .7s; }
+    .franja.activa .franja-velo { opacity: .6; }
+    .franja-logo { position: relative; flex: 1; display: grid; place-items: center; padding: 1rem 1.5rem; }
     .logo-franja { height: clamp(2.5rem, 3.4vw, 3.5rem); max-width: 100%;
     }
     .logo-franja.logo-start { height: clamp(5rem, 7vw, 7.5rem); }
     .logo-franja { transition: transform .6s cubic-bezier(.2,.8,.2,1); }
     .franja.activa .logo-franja { transform: scale(1.15); }
-    .franja-texto { position: relative; background: var(--fondo); display: flex; flex-direction: column; gap: .4rem; padding: 1.25rem 1.5rem 1.5rem; }
+    .franja-texto { position: relative; display: flex; flex-direction: column; gap: .4rem; padding: 1.25rem 1.5rem 1.5rem; }
     .franja-linea { font-size: .8125rem; font-weight: 600; color: var(--c); }
     .franja-frase { font-size: 1.125rem; font-weight: 600; line-height: 1.3; color: var(--x-tinta); max-width: 28ch; }
     .franja-pie { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-top: .75rem; border-top: 1px solid var(--x-vidrio-borde); font-size: .8125rem; color: var(--x-tinta-suave); }
@@ -314,7 +316,7 @@ const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 
     @media (max-width: 767px) {
       .franjas { flex-direction: column; height: auto; }
       .franja, .franja.activa { flex: none; }
-      .franja-logo { min-height: 9rem; } .franja-media { height: 11rem; }
+      .franja-logo { min-height: 11rem; }
       }
     .confianza { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; padding: 1.5rem 0 0; border-top: 1px solid var(--x-linea); }
     .confianza li { display: flex; gap: .75rem; align-items: flex-start; font-size: .875rem; color: var(--x-grafito-suave); line-height: 1.45; }
