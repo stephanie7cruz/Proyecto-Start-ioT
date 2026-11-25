@@ -40,9 +40,9 @@ const ACTIVOS_KIT = [
 
 /** Start AI: personas y operaciones que ya funcionan solas. */
 const FOTOS_AI = [
-  { foto: u('1716191299980-a6e8827ba10b', 1400), alt: 'Brazo robótico automatizando una línea de producción', t: 'Operación automatizada', d: 'Procesos que se ejecutan solos, 24/7.' },
-  { foto: u('1568658176307-bfbd2873abda', 1400), alt: 'Dos personas sonriendo frente a un portátil', t: 'Tu equipo, liberado', d: 'Menos tareas repetitivas, más tiempo para vender.' },
-  { foto: u('1758691737584-a8f17fb34475', 1400), alt: 'Equipo celebrando en la oficina', t: 'Resultados medibles', d: 'Tableros con lo que pasa en tu negocio, hoy.' },
+  { foto: u('1655393001768-d946c97d6fd1', 1400), alt: 'Brazo robótico blanco en una línea automatizada', t: 'Operación automatizada', d: 'Procesos que se ejecutan solos, 24/7.' },
+  { foto: u('1668511238530-ab0d1bc3037c', 1400), alt: 'Operaria revisando datos en una tableta', t: 'Decisiones con datos', d: 'Tu equipo ve en tiempo real lo que pasa en la operación.' },
+  { foto: u('1716191300006-ea66bf47e2b9', 1400), alt: 'Robot autónomo moviendo carga en una bodega', t: 'Escala sin fricción', d: 'Crece en volumen sin crecer en tareas manuales.' },
 ];
 
 const TECNICO = [
