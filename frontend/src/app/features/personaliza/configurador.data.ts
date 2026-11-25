@@ -281,6 +281,13 @@ export const CATEGORIAS: { value: string; label: string; corto: string }[] = [
   { value: 'MAS', label: 'Más productos', corto: 'Producto' },
 ];
 
+/** Nombres de proveedor en MAYÚSCULAS → formato de oración (las siglas se conservan). */
+export function nombreVisible(n: string): string {
+  if (!n || n !== n.toUpperCase()) return n;
+  const siglas = /^(GPS|NVR|DVR|HD|RFID|IP|WIFI|LED|SOS|GSM|USB|12V|4G|2K|OBD)$/;
+  return n.toLowerCase().split(' ').map((p, i) => (siglas.test(p.toUpperCase()) ? p.toUpperCase() : i === 0 ? p.charAt(0).toUpperCase() + p.slice(1) : p)).join(' ');
+}
+
 export const nombreCategoria = (c: string) => CATEGORIAS.find((x) => x.value === c)?.corto ?? 'Equipo';
 
 /** Producto del catálogo (forma mínima que usa el configurador; coincide con Producto de TiendaService). */

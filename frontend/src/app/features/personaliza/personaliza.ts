@@ -5,7 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
 import { CATALOGO_LOCAL, TiendaService } from '../../core/services/tienda.service';
 import { CopPipe, UiButton, UiIcon, UiIconButton } from '../../shared/ui';
-import { ACTIVOS, ActivoId, Equipo, accesoriosDe, cld, deDropi, equiposDeEspacio, funcionaCon, nombreCategoria, rastreadoresDe, requisitosDe } from './configurador.data';
+import { ACTIVOS, ActivoId, Equipo, accesoriosDe, cld, deDropi, equiposDeEspacio, nombreVisible, funcionaCon, nombreCategoria, rastreadoresDe, requisitosDe } from './configurador.data';
 import { SioKit3d } from './kit-3d';
 import { SioKitFoto, TarjetaKit } from './kit-foto';
 
@@ -94,7 +94,7 @@ export class Personaliza {
     const c = this.cfg();
     const elegidos = this.sel()[c.id] ?? [];
     const equipos = this.esEspacio()
-      ? this.unoPorTipo(equiposDeEspacio(c.id, this.catalogo())).slice(0, c.puntos.length)
+      ? this.unoPorTipo(equiposDeEspacio(c.id, this.catalogo()), true).slice(0, Math.min(6, c.puntos.length))
       : [this.gps(), ...this.accesorios().slice(0, c.puntos.length - 1)].filter((e): e is Equipo => !!e);
     return equipos.map((e, i) => ({ equipo: e, punto: c.puntos[i], seleccionado: elegidos.includes(e.slug), gps: e.categoria === 'GPS' && i === 0 }));
   });
@@ -102,17 +102,18 @@ export class Personaliza {
    * Con el catálogo de Dropi hay decenas de equipos por espacio: se muestra uno por tipo (el que el usuario eligió o,
    * si no, la opción que esté viendo). Los productos propios (no Dropi) se muestran todos, como antes.
    */
-  private unoPorTipo(lista: Equipo[]): Equipo[] {
+  private unoPorTipo(lista: Equipo[], todos = false): Equipo[] {
+    const agrupa = (e: Equipo) => todos || deDropi(e);
     const a = this.activoId();
     const elegidos = this.sel()[a] ?? [];
     const grupos = new Map<string, Equipo[]>();
-    for (const e of lista.filter(deDropi)) grupos.set(e.categoria, [...(grupos.get(e.categoria) ?? []), e]);
+    for (const e of lista.filter(agrupa)) grupos.set(e.categoria, [...(grupos.get(e.categoria) ?? []), e]);
     const vistos = new Set<string>();
     const out: Equipo[] = [];
     for (const e of lista) {
       const g = grupos.get(e.categoria);
       // Los mock son de referencia: si ya hay productos reales de ese tipo, no se muestran.
-      if (!deDropi(e)) {
+      if (!agrupa(e)) {
         if (!(e.origen === 'mock' && g)) out.push(e);
         continue;
       }
@@ -125,9 +126,9 @@ export class Personaliza {
 
   /** Opciones del mismo tipo que el equipo (para «Otra opción»). */
   protected opciones(e: Equipo): Equipo[] {
-    if (!deDropi(e)) return [];
+    if (!this.esEspacio() && !deDropi(e)) return [];
     const base = this.esEspacio() ? equiposDeEspacio(this.activoId(), this.catalogo()) : accesoriosDe(this.activoId(), this.gps(), this.catalogo());
-    return base.filter((x) => deDropi(x) && x.categoria === e.categoria);
+    return base.filter((x) => (this.esEspacio() || deDropi(x)) && x.categoria === e.categoria);
   }
 
   /** Muestra la siguiente opción del tipo; si la actual estaba elegida, la cambia por la nueva en el escudo. */
@@ -192,7 +193,8 @@ export class Personaliza {
     }
   }
 
-  protected readonly nombreEquipo = (e: Equipo) => e.nombre;
+  protected readonly nombreEquipo = (e: Equipo) => nombreVisible(e.nombre);
+  protected readonly nombreVisible = nombreVisible;
 
   protected subtotal(k: Kit): number {
     return k.equipos.reduce((t, e) => t + e.precio, 0) * k.cantidad;

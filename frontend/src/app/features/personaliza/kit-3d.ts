@@ -7,7 +7,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
 import { CopPipe, UiIcon } from '../../shared/ui';
-import { Equipo, anclaDe, cld } from './configurador.data';
+import { Equipo, anclaDe, cld, nombreVisible } from './configurador.data';
 import { TarjetaKit } from './kit-foto';
 
 type Puntos = Record<string, Record<string, [number, number, number]>>;
@@ -20,7 +20,7 @@ const AMBIENTES: Record<string, string> = {
   edificio: 'pretville_street', persona: 'pretville_street', apartamento: 'lebombo',
 };
 /** Ancho de una tarjeta (px) y margen al borde. */
-const TARJETA = 172;
+const TARJETA = 196;
 const MARGEN = 14;
 
 /**
@@ -92,7 +92,7 @@ const MARGEN = 14;
           <li class="placa-clara absolute" [style.left.px]="c.x" [style.top.px]="c.y" [style.width.px]="ancho">
             <button
               type="button"
-              class="tarjeta flex w-full cursor-pointer items-center gap-2 rounded-[14px] bg-surface p-1.5 pr-2.5 text-left text-fg shadow-elev-2"
+              class="tarjeta flex h-[68px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] bg-surface p-2 pr-3 text-left text-fg shadow-elev-2"
               [class.elegida]="c.t.seleccionado"
               [attr.aria-pressed]="c.t.seleccionado"
               [attr.aria-label]="(c.t.seleccionado ? 'Quitar ' : 'Elegir ') + c.t.equipo.nombre"
@@ -100,7 +100,7 @@ const MARGEN = 14;
               (mouseenter)="resaltado.set(c.t.equipo.slug)"
               (mouseleave)="resaltado.set(null)"
             >
-              <span class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-[10px] bg-surface-2">
+              <span class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-[8px] bg-surface-2">
                 @if (c.t.equipo.imagen) {
                   <img [src]="cld(c.t.equipo.imagen, 160)" alt="" class="size-11 object-contain mix-blend-multiply" />
                 } @else {
@@ -108,7 +108,7 @@ const MARGEN = 14;
                 }
               </span>
               <span class="min-w-0">
-                <span class="line-clamp-2 block text-[12px] leading-tight font-semibold">{{ c.t.equipo.nombre }}</span>
+                <span class="line-clamp-2 block text-[12.5px] leading-tight font-semibold">{{ nombre(c.t.equipo.nombre) }}</span>
                 <span class="tnum block text-[12px] text-fg-muted">{{ c.t.equipo.precio | cop }}</span>
               </span>
               @if (c.t.seleccionado) {
@@ -130,7 +130,7 @@ const MARGEN = 14;
         <ui-icon name="360" [size]="16" />Gira con el dedo o el mouse · acerca con la rueda
       </p>
       @if (credito()) {
-        <p class="pointer-events-none absolute right-2 bottom-1 max-w-[70%] truncate rounded bg-[var(--sys-scrim)] px-1.5 text-right text-[10px] text-white/90">Modelo 3D: {{ credito() }} · Ambiente: Poly Haven</p>
+        <p class="pointer-events-none absolute right-2 bottom-1 max-w-[50%] truncate text-right text-[9px] text-white/60">Modelo 3D: {{ credito() }} · Ambiente: Poly Haven</p>
       }
     </div>
   `,
@@ -143,8 +143,8 @@ const MARGEN = 14;
     .punto:not([data-visible]) { opacity: .45; }
     .punto.elegido { width: 20px; height: 20px; background: var(--brand-accent); box-shadow: 0 0 0 3px var(--p-white), 0 0 0 6px color-mix(in srgb, var(--p-slate-950) 60%, transparent); animation: latido 1.6s ease-out infinite; }
     .halo { fill: none; stroke: color-mix(in srgb, var(--p-slate-950) 55%, transparent); stroke-width: 5; stroke-linecap: round; }
-    .flecha { fill: none; stroke: var(--p-white); stroke-width: 2; stroke-dasharray: 6 5; stroke-linecap: round; }
-    .flecha.elegida { stroke: var(--brand-accent); stroke-dasharray: none; stroke-width: 3; }
+    .flecha { fill: none; stroke: var(--p-white); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+    .flecha.elegida { stroke: var(--brand-accent); stroke-width: 2.5; opacity: 1; }
     .flecha.oculta { opacity: .5; }
     .remate { fill: var(--p-white); stroke: color-mix(in srgb, var(--p-slate-950) 70%, transparent); stroke-width: 2; }
     .remate.elegida { fill: var(--brand-accent); }
@@ -165,6 +165,7 @@ export class SioKit3d {
 
   protected readonly cld = cld;
   protected readonly ancho = TARJETA;
+  protected readonly nombre = nombreVisible;
   protected readonly tocado = signal(false);
   protected readonly objetivo = signal<string | null>(null);
   protected readonly orbita = signal<string | null>(null);
@@ -205,7 +206,7 @@ export class SioKit3d {
     const o = this.orden();
     const izq = o ? t.filter((x) => o.izq.includes(x.equipo.slug)).sort((a, b) => o.izq.indexOf(a.equipo.slug) - o.izq.indexOf(b.equipo.slug)) : t.filter((_, i) => i % 2 === 0);
     const der = o ? t.filter((x) => !o.izq.includes(x.equipo.slug)).sort((a, b) => o.der.indexOf(a.equipo.slug) - o.der.indexOf(b.equipo.slug)) : t.filter((_, i) => i % 2 === 1);
-    const alto = 64;
+    const alto = 68;
     const columna = (lista: TarjetaKit[], esIzq: boolean) =>
       lista.map((tarjeta, fila) => {
         const y = Math.round(((fila + 1) / (lista.length + 1)) * h - alto / 2);
@@ -223,11 +224,11 @@ export class SioKit3d {
         if (!p) return null;
         const x1 = c.izq ? c.x + TARJETA : c.x;
         const y1 = c.cy;
-        const medio = (x1 + p.x) / 2;
+        const codo = c.izq ? Math.min(x1 + 28, p.x) : Math.max(x1 - 28, p.x);
         return {
           slug: c.t.equipo.slug, x2: p.x, y2: p.y, visible: p.visible,
           elegida: c.t.seleccionado || this.resaltado() === c.t.equipo.slug,
-          d: `M ${x1} ${y1} C ${medio} ${y1}, ${medio} ${p.y}, ${p.x} ${p.y}`,
+          d: `M ${x1} ${y1} L ${codo} ${y1} L ${p.x} ${p.y}`,
         };
       })
       .filter((f): f is NonNullable<typeof f> => !!f);
