@@ -40,16 +40,16 @@ const TRIPTICO = [
 
 /** Para qué protege cada quien: el servicio, no el objeto. */
 const SEGMENTOS: { activo: ActivoId; titulo: string; para: string; imagen: string }[] = [
-  { activo: 'carro', titulo: 'Tu camioneta familiar', para: 'Sabes dónde está y te avisa si alguien la mueve.', imagen: FOTOS.u_familia.src },
-  { activo: 'moto', titulo: 'El domiciliario y su moto', para: 'Que la moto con la que trabaja no se pierda.', imagen: FOTOS.u_domiciliario.src },
-  { activo: 'camion', titulo: 'Tus camiones de reparto', para: 'Cada entrega confirmada y cada ruta en el mapa.', imagen: FOTOS.u_reparto.src },
-  { activo: 'personas', titulo: 'Tus vendedores TAT y mercaderistas', para: 'Sabes que llegaron a cada tienda de la ruta.', imagen: FOTOS.u_vendedoras.src },
-  { activo: 'carga', titulo: 'Tu mercancía en carretera', para: 'Tractocamiones ubicados de punta a punta.', imagen: FOTOS.u_tractos.src },
-  { activo: 'mascotas', titulo: 'Tu perro suelto en la finca', para: 'Si se aleja más de lo normal, te avisa.', imagen: FOTOS.u_perro.src },
-  { activo: 'finca', titulo: 'Tu finca, vigilada', para: 'Sensores de movimiento en potreros y bodegas.', imagen: FOTOS.u_finca.src },
-  { activo: 'casa', titulo: 'Ver llegar a tus hijos', para: 'Cerradura, cámara y teleportero en tu celular.', imagen: FOTOS.u_casa.src },
-  { activo: 'flotas', titulo: 'Toda tu flota', para: 'Todos tus vehículos en una sola pantalla.', imagen: FOTOS.u_flota.src },
-  { activo: 'negocio', titulo: 'Tu local', para: 'Controla quién entra y mira tu negocio en vivo.', imagen: ACTIVOS.find((a) => a.id === 'negocio')!.imagen },
+  { activo: 'carro', titulo: 'Tu camioneta familiar', para: 'Si alguien la mueve, tu celular se entera primero.', imagen: FOTOS.u_familia.src },
+  { activo: 'moto', titulo: 'El domiciliario y su moto', para: 'Moto rastreada, jornada asegurada.', imagen: FOTOS.u_domiciliario.src },
+  { activo: 'camion', titulo: 'Tus camiones de reparto', para: 'Ruta vista, entrega lista.', imagen: FOTOS.u_reparto.src },
+  { activo: 'personas', titulo: 'Tus vendedores TAT y mercaderistas', para: 'Cada visita marcada, cada ruta cumplida.', imagen: FOTOS.u_vendedoras.src },
+  { activo: 'carga', titulo: 'Tu mercancía en carretera', para: 'Del cargue al descargue, siempre a la vista.', imagen: FOTOS.u_tractos.src },
+  { activo: 'mascotas', titulo: 'Tu perro suelto en la finca', para: 'Si se va muy lejos, tú te enteras.', imagen: FOTOS.u_perro.src },
+  { activo: 'finca', titulo: 'Tu finca, vigilada', para: 'Potrero con sensor, ganado sin temor.', imagen: FOTOS.u_finca.src },
+  { activo: 'casa', titulo: 'Tu casa, a la vista', para: 'Casa con cámara, familia tranquila.', imagen: FOTOS.u_casa.src },
+  { activo: 'flotas', titulo: 'Toda tu flota', para: 'Flota en pantalla, operación que no falla.', imagen: FOTOS.u_flota.src },
+  { activo: 'negocio', titulo: 'Tu local', para: 'Local vigilado, negocio cuidado.', imagen: ACTIVOS.find((a) => a.id === 'negocio')!.imagen },
 ];
 
 const PASOS = [
@@ -95,32 +95,38 @@ const PASOS = [
 
         <!-- Mundo inseguro (encima; se va al bajar) -->
         <div class="mundo-a absolute inset-0">
-          <img [src]="inseguro" alt="Una persona sola junto a su carro de noche, entre la niebla" class="absolute inset-0 size-full object-cover" fetchpriority="high" />
-          <div class="absolute inset-0 bg-[var(--sys-scrim)]" aria-hidden="true"></div>
-          <ul class="alerta pointer-events-none absolute top-[16%] right-[5%] flex flex-col items-end gap-space-xs" aria-hidden="true">
-            <li class="flex items-center gap-1 rounded-full bg-danger px-space-sm py-1 text-label-md font-semibold shadow-elev-2"><span class="sirena size-2 rounded-full bg-[var(--p-white)]"></span>¿Dónde quedó el carro?</li>
-            <li class="flex items-center gap-1 rounded-full bg-danger px-space-sm py-1 text-label-md font-semibold shadow-elev-2"><span class="sirena size-2 rounded-full bg-[var(--p-white)]"></span>Movimiento en la entrada</li>
-            <li class="flex items-center gap-1 rounded-full bg-danger px-space-sm py-1 text-label-md font-semibold shadow-elev-2"><span class="sirena size-2 rounded-full bg-[var(--p-white)]"></span>Sin noticias del camión 3</li>
+          <!-- A plena luz y sin velo: la escena del robo se tiene que ver -->
+          <img [src]="inseguro" alt="Asiento de un carro cubierto de vidrios: le rompieron la ventana para robarlo" class="foto-robo absolute inset-0 size-full object-cover object-[50%_60%]" fetchpriority="high" />
+          <ul class="alerta pointer-events-none absolute top-[14%] right-[5%] flex flex-col items-end gap-space-xs" aria-hidden="true">
+            <li class="flex items-center gap-1 rounded-full bg-danger px-space-sm py-1 text-label-md font-semibold text-white shadow-elev-3"><span class="sirena size-2 rounded-full bg-[var(--p-white)]"></span>Vidrio roto · 2:14 p. m.</li>
+            <li class="flex items-center gap-1 rounded-full bg-danger px-space-sm py-1 text-label-md font-semibold text-white shadow-elev-3"><span class="sirena size-2 rounded-full bg-[var(--p-white)]"></span>Puerta forzada en la entrada</li>
+            <li class="flex items-center gap-1 rounded-full bg-danger px-space-sm py-1 text-label-md font-semibold text-white shadow-elev-3"><span class="sirena size-2 rounded-full bg-[var(--p-white)]"></span>La camioneta salió sin ti</li>
           </ul>
         </div>
 
         <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[var(--p-slate-950)] to-transparent pt-32 pb-space-xl">
           <div class="page-container pointer-events-auto flex flex-col gap-space-md">
             <div class="grid [grid-template-areas:'t']">
-              <p class="titular-a max-w-[16ch] text-[2.5rem] leading-[1.04] font-bold tracking-tight [grid-area:t] md:text-[3.75rem]" aria-hidden="true">
-                Lo que no ves, te preocupa.
+              <p class="titular-a max-w-[20ch] text-[2.25rem] leading-[1.06] font-bold tracking-tight [grid-area:t] md:text-[3.5rem]" aria-hidden="true">
+                <span class="nota mb-space-xs block text-body-md font-semibold tracking-normal">Bogotá, martes 2:14 p. m.</span>
+                Le rompieron el vidrio a plena luz del día. Y nadie vio nada.
               </p>
-              <h1 class="titular-b max-w-[18ch] text-[2.5rem] leading-[1.04] font-bold tracking-tight [grid-area:t] md:text-[3.75rem]">
-                Todo bajo control, desde tu celular.
+              <h1 class="titular-b max-w-[20ch] text-[2.25rem] leading-[1.06] font-bold tracking-tight [grid-area:t] md:text-[3.5rem]">
+                Casa vigilada, camioneta ubicada, empresa controlada.
               </h1>
             </div>
             <p class="max-w-2xl text-body-lg text-white/90">
-              Tu familia, tu operación y tu equipo en ruta: GPS, cámaras, cerraduras y sensores que te avisan al celular.
+              Para quien cuida su casa y para quien cuida las de otros: GPS, cámaras, cerraduras y sensores listos para conectar, con su manual. Lo que se vigila no se pierde.
             </p>
             <div class="flex flex-wrap gap-space-sm">
               <a uiButton size="lg" href="#crea-tu-escudo"><ui-icon name="shield" />Crea tu escudo de seguridad</a>
               <a uiButton size="lg" variant="outline" routerLink="/tienda" class="border-white/70 bg-transparent text-white hover:bg-white/10">Ver la tienda</a>
             </div>
+            <ul class="flex flex-wrap gap-x-space-md gap-y-space-xs text-body-md" aria-label="¿Quién eres?">
+              <li><a [routerLink]="[]" [queryParams]="{ activo: 'casa' }" fragment="crea-tu-escudo" class="inline-flex items-center gap-1 underline-offset-4 hover:underline"><ui-icon name="home" [size]="18" />Quiero proteger mi casa</a></li>
+              <li><a routerLink="/tienda" class="inline-flex items-center gap-1 underline-offset-4 hover:underline"><ui-icon name="construction" [size]="18" />Soy instalador</a></li>
+              <li><a routerLink="/contacto" class="inline-flex items-center gap-1 underline-offset-4 hover:underline"><ui-icon name="security" [size]="18" />Tengo una empresa de seguridad</a></li>
+            </ul>
           </div>
         </div>
       </div>
@@ -212,6 +218,10 @@ const PASOS = [
     .velo-panel { background: linear-gradient(180deg, color-mix(in srgb, var(--p-slate-950) 45%, transparent), transparent 35%, transparent 60%, color-mix(in srgb, var(--p-slate-950) 55%, transparent)); }
     .velo-tarjeta { background: linear-gradient(180deg, transparent 40%, color-mix(in srgb, var(--p-slate-950) 85%, transparent)); }
     .titular-a, .alerta, .mundo-a { opacity: 0; }
+    /* Foto del robo clara y nítida; el texto se apoya solo en el degradado de abajo */
+    .foto-robo { filter: brightness(1.08) contrast(1.06) saturate(1.05); }
+    .titular-a { text-shadow: 0 2px 18px color-mix(in srgb, var(--p-slate-950) 70%, transparent); }
+    .nota { color: color-mix(in srgb, var(--p-white) 85%, transparent); }
     .sirena { animation: sirena 1s steps(2, jump-none) infinite; }
     @keyframes sirena { 50% { opacity: .2; } }
     .paso { opacity: .55; }

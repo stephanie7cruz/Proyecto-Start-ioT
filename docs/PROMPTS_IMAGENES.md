@@ -24,3 +24,8 @@
 | `u_perro`: perro suelto en la finca | Bien | «Perro criollo corriendo suelto en un potrero de una finca cafetera colombiana con un collar GPS visible, luz dorada, fotografía realista, 4:5» |
 | `u_finca`: finca vigilada | Se pueden mostrar los sensores | «Finca ganadera colombiana al atardecer con un sensor de movimiento y una cámara solar instalados en un poste junto al corral, fotografía realista, 4:5» |
 | `u_casa`: ver llegar a tus hijos | La puerta es de otro país | «Dos niños colombianos con uniforme escolar llegando a la puerta de su casa con cerradura electrónica y teleportero, fotografía realista, 4:5» |
+
+## Mundo inseguro (banner del inicio) — reemplazo de la foto del vidrio roto
+Hoy: Unsplash 1751152110851 (asiento con vidrios). Ideal, generada con IA, 16:9, de día:
+> Fotografía realista a plena luz del día en un barrio residencial colombiano (Bogotá o Medellín): un hombre con gorra y chaqueta oscura rompe con una herramienta la ventana del conductor de una camioneta SUV blanca estacionada frente a una casa de dos pisos con reja; vidrios saltando, luz de mediodía clara y brillante, colores naturales, sin oscurecer, lente 35 mm, nitidez alta, sin texto ni logos, sin rostro identificable.
+Variante casa: el mismo hombre forzando con una barra la puerta de una casa de clase media, de día, con la reja abierta.
