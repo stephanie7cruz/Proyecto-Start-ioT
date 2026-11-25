@@ -16,10 +16,10 @@ const u = (id: string, w = 1800) => `https://images.unsplash.com/photo-${id}?w=$
 
 /** Banner de marcas: cuatro columnas sólidas, el logo es lo que se ve. */
 const MARCAS = [
-  { id: 'seguridad', logo: 'startiot', linea: 'Seguridad electrónica', dato: 'Tienda y configurador 3D', clase: 'l-iot', foto: u('1558002038-1055907df827', 1200) },
-  { id: 'automatizacion', logo: 'startai', linea: 'Automatización con IA', dato: 'Software para empresas', clase: 'l-ai', foto: u('1686223678656-6e7e9ae98416', 1200) },
-  { id: 'edifica', logo: 'edifica', linea: 'Finanzas personales con IA', dato: 'App móvil', clase: 'l-ed', foto: u('1551650975-87deedd944c3', 1200) },
-  { id: 'driveflow', logo: 'driveflow', linea: 'Movilidad conectada', dato: 'Lista de espera abierta', clase: 'l-df', foto: u('1774177897765-2f209360a38d', 1200) },
+  { id: 'seguridad', logo: 'startiot', linea: 'Seguridad electrónica', frase: 'Ve, controla y protege lo tuyo desde el celular.', dato: 'Tienda y configurador 3D', clase: 'l-iot', foto: u('1558002038-1055907df827', 1200) },
+  { id: 'automatizacion', logo: 'startai', linea: 'Automatización con IA', frase: 'Tu negocio vende y atiende 24/7, sin sumar nómina.', dato: 'Software para empresas', clase: 'l-ai', foto: u('1686223678656-6e7e9ae98416', 1200) },
+  { id: 'edifica', logo: 'edifica', linea: 'Finanzas personales con IA', frase: 'Tu dinero con un plan y una IA que te rinde cuentas.', dato: 'App móvil', clase: 'l-ed', foto: u('1551650975-87deedd944c3', 1200) },
+  { id: 'driveflow', logo: 'driveflow', linea: 'Movilidad conectada', frase: 'Tu moto ubicada, al día y protegida en una app.', dato: 'Lista de espera abierta', clase: 'l-df', foto: u('1774177897765-2f209360a38d', 1200) },
 ] as const;
 
 const PUNTOS_KIT = [
@@ -91,10 +91,10 @@ const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 
     <!-- 2 · Las cuatro marcas: un banner de columnas verticales -->
     <section id="lineas" class="papel scroll-mt-14 pt-20 pb-20 md:pt-28" aria-labelledby="titulo-lineas">
       <div class="contenedor">
-        <h2 id="titulo-lineas" class="display text-[clamp(1.75rem,3.4vw,2.75rem)] leading-[1.1] text-[var(--x-grafito)]">Líneas de negocio</h2>
-        <p class="mt-3 max-w-[60ch] text-[1.0625rem] text-[var(--x-grafito-suave)]">Cuatro marcas operadas por Start, cada una con su propio producto, soporte y canal de venta.</p>
+        <h2 id="titulo-lineas" class="display text-[clamp(1.75rem,3.4vw,2.75rem)] leading-[1.1] text-[var(--x-grafito)]">4 soluciones. Un solo aliado.</h2>
+        <p class="mt-3 max-w-[60ch] text-[1.0625rem] text-[var(--x-grafito-suave)]">Protegemos lo tuyo, automatizamos tu negocio, ordenamos tus finanzas y conectamos tu moto.</p>
       </div>
-      <ul class="franjas contenedor mt-10" aria-label="Marcas de Start">
+      <ul class="franjas contenedor mt-10" aria-label="Soluciones Start">
         @for (m of marcas; track m.id; let i = $index) {
           <li class="franja" [class]="m.clase" [class.activa]="franja() === i" (mouseenter)="franja.set(i)" (focusin)="franja.set(i)">
             <a [href]="'#' + m.id" class="franja-enlace" [attr.aria-label]="m.linea">
@@ -102,6 +102,7 @@ const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 
               <span class="franja-logo"><sio-logo [marca]="m.logo" class="logo-franja" [class.logo-start]="m.logo === 'startiot' || m.logo === 'startai'" /></span>
               <span class="franja-texto">
                 <span class="franja-linea">{{ m.linea }}</span>
+                <span class="franja-frase">{{ m.frase }}</span>
                 <span class="franja-pie"><span>{{ m.dato }}</span><ui-icon name="arrow_forward" [size]="18" /></span>
               </span>
             </a>
@@ -305,7 +306,8 @@ const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 
     .logo-franja { transition: transform .6s cubic-bezier(.2,.8,.2,1); }
     .franja.activa .logo-franja { transform: scale(1.15); }
     .franja-texto { position: relative; background: var(--fondo); display: flex; flex-direction: column; gap: .4rem; padding: 1.25rem 1.5rem 1.5rem; }
-    .franja-linea { font-size: 1.0625rem; font-weight: 600; }
+    .franja-linea { font-size: .8125rem; font-weight: 600; color: var(--c); }
+    .franja-frase { font-size: 1.125rem; font-weight: 600; line-height: 1.3; color: var(--x-tinta); max-width: 28ch; }
     .franja-pie { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-top: .75rem; border-top: 1px solid var(--x-vidrio-borde); font-size: .8125rem; color: var(--x-tinta-suave); }
     .l-ed .franja-pie { color: var(--x-ed-3); }
     .franja-pie ui-icon { color: var(--c); }
