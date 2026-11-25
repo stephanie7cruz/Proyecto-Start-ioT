@@ -19,7 +19,7 @@ const MARCAS = [
   { id: 'seguridad', logo: 'startiot', linea: 'Seguridad electrónica', frase: 'Ve, controla y protege lo tuyo desde el celular.', dato: 'Tienda y configurador 3D', clase: 'l-iot', foto: u('1558002038-1055907df827', 1200) },
   { id: 'automatizacion', logo: 'startai', linea: 'Automatización con IA', frase: 'Tu negocio vende y atiende 24/7, sin sumar nómina.', dato: 'Software para empresas', clase: 'l-ai', foto: u('1686223678656-6e7e9ae98416', 1200) },
   { id: 'edifica', logo: 'edifica', linea: 'Finanzas personales con IA', frase: 'Tu dinero con un plan y una IA que te rinde cuentas.', dato: 'App móvil', clase: 'l-ed', foto: '/marcas/edifica/alivio-cierre.webp' },
-  { id: 'driveflow', logo: 'driveflow', linea: 'Movilidad conectada', frase: 'Tu moto ubicada, al día y protegida en una app.', dato: 'Lista de espera abierta', clase: 'l-df', foto: u('1774177897765-2f209360a38d', 1200) },
+  { id: 'driveflow', logo: 'driveflow', linea: 'Movilidad conectada', frase: 'Tu moto ubicada, al día y protegida en una sola app.', dato: 'Lista de espera abierta', clase: 'l-df', foto: u('1774177897765-2f209360a38d', 1200) },
 ] as const;
 
 const PUNTOS_KIT = [
@@ -53,7 +53,11 @@ const TECNICO = [
   { t: 'Flujos con n8n y MCP', d: 'Tus sistemas conectados y procesos que corren solos.' },
 ];
 
-const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 'SOAT', 'Tecnomecánica', 'Multas', 'Impuestos', 'Navegación', 'GPS'];
+const DF_DATOS = [
+  { i: 'my_location', t: 'Ubicación y seguridad', d: 'GPS en vivo, rutas y alertas si se mueve sin ti.' },
+  { i: 'description', t: 'Papeles al día', d: 'SOAT, tecnomecánica, multas e impuestos con aviso.' },
+  { i: 'build', t: 'Mantenimiento sin olvidos', d: 'Odómetro, gasolina y próximos servicios.' },
+];
 
 /**
  * Portada paraguas de Start (25 nov 2026). Público: ingenieros, empresarios y coordinadores logísticos.
@@ -280,10 +284,12 @@ const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 
       <div class="contenedor grid items-center gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
         <div>
           <sio-logo marca="driveflow" class="h-14!" />
-          <h2 id="titulo-df" class="display mt-6 text-[clamp(1.9rem,3.6vw,3rem)] leading-[1.1] text-[var(--x-tinta)]">Tu moto, conectada y protegida.</h2>
-          <p class="mt-5 max-w-[46ch] text-lg leading-relaxed text-[var(--x-tinta-suave)]">Seguridad personalizada para tu moto y todo lo que la rodea, en una sola app.</p>
-          <ul class="mt-6 flex flex-wrap gap-2" aria-label="Lo que ves en DriveFlow">
-            @for (d of dfDatos; track d) { <li class="chip-df">{{ d }}</li> }
+          <h2 id="titulo-df" class="display mt-6 text-[clamp(1.9rem,3.6vw,3rem)] leading-[1.1] text-[var(--x-tinta)]">Tu moto ubicada, al día y protegida.</h2>
+          <p class="mt-5 max-w-[48ch] text-lg leading-relaxed text-[var(--x-tinta-suave)]">Sabes dónde está, cuándo vence el SOAT y cuándo le toca mantenimiento, sin carpetas ni recordatorios sueltos.</p>
+          <ul class="mt-6 grid gap-3" aria-label="Lo que ves en DriveFlow">
+            @for (d of dfDatos; track d.t) {
+              <li class="chip-df"><ui-icon [name]="d.i" [size]="20" /><span><strong>{{ d.t }}</strong>{{ d.d }}</span></li>
+            }
           </ul>
           <div class="formulario-df mt-8">
             <h3 class="text-lg font-semibold">Únete a la lista de espera</h3>
@@ -436,7 +442,9 @@ const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 
     .puntos-df button { width: .55rem; height: .55rem; border-radius: 999px; background: var(--x-tinta); opacity: .3; cursor: pointer; transition: opacity .3s, width .3s; }
     .puntos-df button.activo { opacity: 1; width: 1.6rem; }
     .driveflow { background: var(--x-df-fondo); }
-    .chip-df { padding: .35rem .7rem; border-radius: .4rem; background: var(--x-noche-2); border: 1px solid var(--x-vidrio-borde); color: var(--x-tinta); font-size: .8125rem; }
+    .chip-df { display: flex; gap: .75rem; align-items: flex-start; color: var(--x-tinta-suave); font-size: .9375rem; line-height: 1.45; }
+    .chip-df ui-icon { color: var(--x-df-2); flex: none; margin-top: .1rem; }
+    .chip-df strong { display: block; color: var(--x-tinta); font-weight: 600; }
     .formulario-df { max-width: 30rem; padding: 1.5rem; border-radius: 1rem; background: var(--x-papel); color: var(--x-grafito); box-shadow: var(--x-sombra-3); }
     .formulario-df p { color: var(--x-grafito-suave); }
 

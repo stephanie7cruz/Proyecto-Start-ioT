@@ -45,3 +45,20 @@ Método: cada recorrido solo **anota hallazgos** en todas las páginas (escritor
 - A1 Tokens de Start AI a cobalto/cian en todo el sitio. A2/L1 Verificado: `porPalabras` usa `gsap.from`, el titular es visible sin JS.
 - F1 Footer oscuro con cierre comercial, las 4 marcas y garantías; sin «Modo oscuro».
 - Extra: /api/catalogo/servicios tardaba 4,4 s por llamada al CRM; caché de 10 min en el backend.
+
+## Recorrido 2 — hallazgos (escritorio 1440 y móvil 375)
+- Sin scroll horizontal en 19 rutas a 375 px. Sin errores de compilación.
+- E2E API: lead `LEAD-…` OK; lista de espera DriveFlow `REG-…` OK (exige `aceptaDatos`); pedido `SIO-…` OK y exige el complemento requerido; `checkoutUrl` vacío en local por falta de llaves Wompi (esperado; staging usa sandbox).
+- R2-1 /soluciones: «Una sola casa, cinco soluciones» con tarjetas genéricas; la portada dice 4. Debe mostrar las 4 marcas con logo.
+- R2-2 /nosotros: promete «Instalación profesional, red de instaladores», contradice «solo hardware, sin técnicos». Titular inflado («la revolución del IoT»). CTA invita a «instalar con nosotros».
+- R2-3 /soluciones/driveflow: ilustración de moto con calcomanías en vez de foto real y capturas reales de la app; promesas sin respaldo (RTOS, 4G, «primeros 200»); tarjetas genéricas.
+- R2-4 /soluciones/edifica: solo el teléfono simulado; faltan la captura real y las fotos de personas.
+- R2-5 Portada DriveFlow: copy corto y 10 chips sueltos; agrupar en beneficios.
+- R2-6 Portada: «Rastreador GPS desde $14.000» es real (Mini GPS EH de Dropi). Sin cambio.
+
+## Correcciones del recorrido 2
+- R2-1 /soluciones: «4 soluciones. Un solo aliado.» con las 4 marcas, su logo, frase, texto y CTA.
+- R2-2 /nosotros: sin instalaciones; equipos listos para conectar con manual, soporte y un solo aliado; CTA para distribuidores.
+- R2-3 /soluciones/driveflow: foto real a pantalla completa, capturas reales de la app que rotan, 3 beneficios, lista de espera sin promesas sin respaldo.
+- R2-4 /soluciones/edifica: captura real y relato con fotos (antes, con Edifica, después).
+- R2-5 Portada DriveFlow: 3 beneficios agrupados en vez de 10 chips.

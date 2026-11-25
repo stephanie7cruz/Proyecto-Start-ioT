@@ -1,12 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, PLATFORM_ID, inject, input, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ECOSISTEMA } from '../../core/brand/brands';
 import { CrmService, RegistroOut } from '../../core/services/crm.service';
 import { ESCRITORIO, momento, porPalabras } from '../../core/motion/gsap';
 import { ISOTIPO, LOGO, LOGO_ALTO, LOGO_ANCHO } from './marcaEdifica';
-import { cld } from '../personaliza/configurador.data';
-import { SioDepthPhoto, UiButton, UiCard, UiCtaBand, UiFeatureCard, UiField, UiIcon, UiInput, UiSectionHeader } from '../../shared/ui';
+import { LogoMarca, MarcaLogo, UiButton, UiCard, UiCtaBand, UiFeatureCard, UiField, UiIcon, UiInput, UiSectionHeader } from '../../shared/ui';
 
 /** Formulario corto que crea un lead en el CRM vía POST /api/leads (el backend agrega la apiKey). */
 @Component({
@@ -195,23 +194,37 @@ export class RegistroForm {
 @Component({
   selector: 'app-soluciones',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UiFeatureCard, UiSectionHeader],
+  imports: [RouterLink, LogoMarca, UiIcon],
   template: `
-    <div class="page-container flex flex-col gap-space-xl py-space-xl lg:py-space-2xl">
-      <ui-section-header [level]="1" eyebrow="Ecosistema" title="Una sola casa, cinco soluciones" subtitle="Hardware, automatización, finanzas y movilidad conectados entre sí." />
-      <ul class="grid gap-space-md md:grid-cols-2 lg:grid-cols-3">
-        @for (e of ecosistema; track e.id) {
-          <li><ui-feature-card [icon]="iconos[e.id]" [title]="e.label" [text]="e.descripcion" [link]="e.link" linkLabel="Conocer" /></li>
+    <div class="page-container py-space-xl lg:py-space-2xl">
+      <h1 class="max-w-[18ch] text-[clamp(2rem,4vw,3.25rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-balance text-fg">4 soluciones. Un solo aliado.</h1>
+      <p class="mt-space-sm max-w-[60ch] text-body-lg text-fg-muted">Protegemos lo tuyo, automatizamos tu negocio, ordenamos tus finanzas y conectamos tu moto. Un mismo equipo responde por todo.</p>
+      <ul class="mt-space-xl grid gap-space-md md:grid-cols-2">
+        @for (m of marcas; track m.logo) {
+          <li>
+            <a [routerLink]="m.link" [fragment]="m.fragmento" class="marca-sol">
+              <sio-logo [marca]="m.logo" [claro]="false" [compacto]="true" class="h-9!" />
+              <p class="mt-space-md text-title-lg font-semibold text-fg">{{ m.frase }}</p>
+              <p class="mt-space-xs text-body-md text-fg-muted">{{ m.texto }}</p>
+              <span class="mt-space-md inline-flex items-center gap-1 text-label-md font-semibold text-fg">{{ m.cta }}<ui-icon name="arrow_forward" [size]="18" /></span>
+            </a>
+          </li>
         }
       </ul>
     </div>
   `,
+  styles: `
+    .marca-sol { display: flex; flex-direction: column; height: 100%; padding: 1.75rem; border-radius: 1rem; background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line); transition: box-shadow .2s, transform .2s; }
+    .marca-sol:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--color-fg-muted), var(--x-sombra-2); }
+  `,
 })
 export class Soluciones {
-  protected readonly ecosistema = ECOSISTEMA;
-  protected readonly iconos: Record<string, string> = {
-    startiot: 'hub', tienda: 'storefront', 'start-ai': 'smart_toy', agentwallet: 'account_balance_wallet', driveflow: 'route',
-  };
+  protected readonly marcas: { logo: MarcaLogo; frase: string; texto: string; cta: string; link: string; fragmento?: string }[] = [
+    { logo: 'startiot', frase: 'Ve, controla y protege lo tuyo desde el celular.', texto: 'Rastreo GPS, cámaras, cerraduras y alarmas para tu casa, tu negocio y tus vehículos. Ves en 3D dónde va cada equipo antes de comprar.', cta: 'Ir a la tienda', link: '/tienda' },
+    { logo: 'startai', frase: 'Tu equipo no se contrató para pasar papeles.', texto: 'Automatizamos la gestión documental, las cotizaciones y la atención por WhatsApp con software e IA a la medida.', cta: 'Pide tu diagnóstico', link: '/servicios', fragmento: 'diagnostico' },
+    { logo: 'edifica', frase: 'Que el fin de mes deje de darte miedo.', texto: 'La app que junta tus cuentas, arma tu presupuesto y te acerca a tus metas con una IA que te rinde cuentas.', cta: 'Conoce Edifica', link: '/soluciones/edifica' },
+    { logo: 'driveflow', frase: 'Tu moto ubicada, al día y protegida.', texto: 'GPS, SOAT, tecnomecánica, mantenimiento y multas de tu moto en una sola app. Lista de espera abierta.', cta: 'Únete a la lista de espera', link: '/soluciones/driveflow' },
+  ];
 }
 
 /**
@@ -289,6 +302,24 @@ const FACTURAS = [
       </div>
     </section>
 
+    <section class="page-container py-space-2xl">
+      <div class="grid items-center gap-space-2xl lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+        <figure class="ed-captura mx-auto"><img src="/marcas/edifica/inicio.webp" alt="Edifica: tu patrimonio y tu balance en la pantalla de inicio" loading="lazy" /></figure>
+        <div>
+          <h2 class="max-w-[18ch] text-headline-lg font-bold tracking-tight text-fg">Así se ve tu mes cuando tienes un plan.</h2>
+          <p class="mt-space-sm max-w-[50ch] text-body-lg text-fg-muted">Tu patrimonio, tus cuentas y lo que viene, en la primera pantalla. Sin hojas de cálculo y sin adivinar.</p>
+          <ol class="mt-space-lg grid gap-space-sm sm:grid-cols-3">
+            @for (r of relato; track r.foto) {
+              <li class="ed-paso">
+                <img [src]="r.foto" [alt]="r.alt" loading="lazy" />
+                <p><strong>{{ r.etapa }}</strong>{{ r.frase }}</p>
+              </li>
+            }
+          </ol>
+        </div>
+      </div>
+    </section>
+
     <section class="border-y border-line bg-[var(--sys-bg-canvas)]">
       <div class="page-container grid gap-space-lg py-space-2xl md:grid-cols-2 md:items-center">
         <div>
@@ -328,6 +359,12 @@ const FACTURAS = [
     .logo-marino { fill: var(--edifica-marino); }
     .logo-flecha { fill: var(--edifica-flecha); }
     .factura { transform: var(--caos); }
+    .ed-captura { width: min(78vw, 290px); aspect-ratio: 9 / 19.5; margin: 0; overflow: hidden; border-radius: 2.3rem; border: 8px solid var(--x-ed); box-shadow: var(--x-sombra-3); }
+    .ed-captura img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+    .ed-paso { overflow: hidden; border-radius: .875rem; background: var(--x-ed); color: var(--x-tinta); }
+    .ed-paso img { width: 100%; aspect-ratio: 4 / 3.6; object-fit: cover; }
+    .ed-paso p { padding: .85rem 1rem 1rem; font-size: .9375rem; line-height: 1.4; }
+    .ed-paso strong { display: block; color: var(--x-ed-sol); font-size: .8125rem; }
     @media (prefers-reduced-motion: reduce) { .factura { transform: none; } }
     @media (max-width: 1023px) { .factura { transform: none; } }
   `,
@@ -338,6 +375,11 @@ export class Edifica {
   protected readonly logoAncho = LOGO_ANCHO;
   protected readonly logoAlto = LOGO_ALTO;
   protected readonly facturas = FACTURAS;
+  protected readonly relato = [
+    { foto: '/marcas/edifica/dolor-facturas.webp', alt: 'Hombre preocupado revisando facturas', etapa: 'Antes', frase: 'Las facturas llegan juntas y no sabes cuál pagar primero.' },
+    { foto: '/marcas/edifica/consulta-asistente.webp', alt: 'Mujer sonriendo mientras consulta su celular', etapa: 'Con Edifica', frase: 'Preguntas «¿me alcanza?» y te responde con tus números.' },
+    { foto: '/marcas/edifica/calma-celular.webp', alt: 'Mujer tranquila revisando su celular', etapa: 'Después', frase: 'Cierras el mes con ahorro y una meta más cerca.' },
+  ];
   protected readonly landing = 'https://agentwallet.co/?utm_source=startiot&utm_medium=portal&utm_campaign=referido';
 
   constructor() {
@@ -369,92 +411,108 @@ export class Edifica {
   }
 }
 
-/** /soluciones/driveflow — en desarrollo: landing + lista de espera (POST /api/registros → CRM). Marca siempre oscura. */
+/** /soluciones/driveflow — en desarrollo: foto real, capturas reales de la app y lista de espera (POST /api/registros → CRM). */
 @Component({
   selector: 'app-driveflow',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RegistroForm, SioDepthPhoto, UiButton, UiCard, UiFeatureCard, UiIcon, UiSectionHeader],
+  imports: [LogoMarca, RegistroForm, UiIcon],
   template: `
-    <section class="relative overflow-hidden border-b border-line bg-surface">
-      <!-- Momento de DriveFlow: la ruta se dibuja mientras bajas -->
-      <svg class="ruta pointer-events-none absolute inset-0 size-full" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <path d="M -58 458 C 202 364, 374 499, 605 406 S 950 177, 1210 250 S 1411 156, 1498 114" />
-      </svg>
-      <div class="relative page-container grid items-center gap-space-xl py-space-2xl lg:grid-cols-2 lg:py-24">
-        <div class="flex flex-col gap-space-lg">
-          <h1 class="text-headline-xl-mobile font-light text-fg sm:text-display">Tu moto, conectada.</h1>
-          <p class="max-w-xl text-body-lg text-fg-muted">Telemetría, rutas y seguridad para conductores y flotas de motos, con un dispositivo que se instala en minutos.</p>
-          <div class="flex flex-wrap items-center gap-space-sm">
-            <a uiButton size="lg" href="#waitlist"><ui-icon name="how_to_reg" />Únete a la lista de espera</a>
-            <span class="text-body-sm text-fg-muted">En desarrollo · beta privada</span>
+    <section class="df-hero relative isolate overflow-hidden">
+      <img [src]="foto" alt="Motociclista con casco sobre su moto en la ciudad" class="df-foto" fetchpriority="high" />
+      <div class="df-velo" aria-hidden="true"></div>
+      <div class="page-container relative flex min-h-[78svh] flex-col justify-center py-space-2xl">
+        <sio-logo marca="driveflow" class="h-12!" />
+        <h1 class="df-titulo mt-space-lg">Tu moto ubicada, al día y protegida.</h1>
+        <p class="mt-space-md max-w-[50ch] text-[1.125rem] leading-relaxed text-[var(--x-tinta-suave)]">
+          Sabes dónde está tu moto, cuándo vence el SOAT y cuándo le toca mantenimiento, sin carpetas ni recordatorios sueltos. Todo en una app pensada para quien vive en dos ruedas.
+        </p>
+        <div class="mt-space-lg flex flex-wrap items-center gap-space-md">
+          <a href="#lista" class="df-boton"><ui-icon name="how_to_reg" [size]="18" />Únete a la lista de espera</a>
+          <span class="text-body-sm text-[var(--x-tinta-suave)]">En desarrollo. Te avisamos primero cuando abramos.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="df-app">
+      <div class="page-container grid items-center gap-space-2xl py-space-2xl lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:py-28">
+        <div>
+          <h2 class="df-subtitulo">Lo que hoy tienes regado, en una sola pantalla.</h2>
+          <ul class="mt-space-lg grid gap-space-md">
+            @for (g of grupos; track g.t) {
+              <li class="df-grupo">
+                <ui-icon [name]="g.i" [size]="24" class="text-[var(--x-df-2)]" />
+                <div>
+                  <p class="font-semibold text-[var(--x-tinta)]">{{ g.t }}</p>
+                  <p class="mt-1 text-[var(--x-tinta-suave)]">{{ g.d }}</p>
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+        <div class="df-telefonos relative mx-auto">
+          @for (c of capturas; track c.src; let i = $index) {
+            <figure class="df-telefono" [class.visible]="captura() === i"><img [src]="c.src" [alt]="c.alt" loading="lazy" /></figure>
+          }
+          <div class="df-puntos" role="tablist" aria-label="Pantallas de DriveFlow">
+            @for (c of capturas; track c.src; let i = $index) {
+              <button type="button" role="tab" [attr.aria-selected]="captura() === i" [attr.aria-label]="c.alt" [class.activo]="captura() === i" (click)="captura.set(i)"></button>
+            }
           </div>
         </div>
-        <!-- Placa clara a propósito: la foto tiene fondo blanco; marco y sombra para que no parezca pegada -->
-        <div class="placa-clara relative aspect-[700/292] overflow-hidden rounded-xl bg-white shadow-elev-3 ring-1 ring-line">
-          <sio-depth-photo class="size-full" [src]="moto" alt="Moto con el dispositivo DriveFlow instalado" priority />
-          <span class="df-led absolute top-[21%] left-[22.6%] size-3 rounded-full bg-highlight" aria-hidden="true"></span>
+      </div>
+    </section>
+
+    <section id="lista" class="df-app scroll-mt-14 pb-space-2xl">
+      <div class="page-container">
+        <div class="df-formulario mx-auto max-w-2xl">
+          <h2 class="text-headline-md font-semibold text-[var(--x-grafito)]">Únete a la lista de espera</h2>
+          <p class="mt-space-xs mb-space-md text-body-md text-[var(--x-grafito-suave)]">Déjanos tus datos y te escribimos apenas abramos. Si tienes una flota de motos, cuéntanoslo en el mensaje.</p>
+          <div data-brand="driveflow"><app-registro-form linea="driveflow" boton="Quiero estar en la lista" gracias="¡Listo! Estás en la lista. Te escribimos apenas abramos." /></div>
         </div>
       </div>
-    </section>
-    <section id="experiencia" class="page-container py-space-2xl">
-      <ui-section-header eyebrow="Experiencia móvil" title="Todo desde el celular" />
-      <ul class="mt-space-lg grid gap-space-md md:grid-cols-3">
-        <li><ui-feature-card icon="route" title="Rutas y viajes" text="Cada recorrido con distancia, tiempo y consumo." /></li>
-        <li><ui-feature-card icon="lock" title="Antirrobo" text="Alertas de movimiento y apagado remoto." /></li>
-        <li><ui-feature-card icon="build" title="Mantenimiento" text="Te avisa del cambio de aceite y la cadena." /></li>
-      </ul>
-    </section>
-    <section id="empresas" class="border-y border-line bg-surface-2">
-      <div class="page-container py-space-2xl">
-        <ui-section-header title="Flotas de domicilios y mensajería" subtitle="Para empresas con motos en la calle todo el día." />
-        <ul class="mt-space-lg grid gap-space-md md:grid-cols-3">
-          <li><ui-feature-card icon="dashboard" title="Panel de flota" text="Todas tus motos en un mapa, en tiempo real." /></li>
-          <li><ui-feature-card icon="speed" title="Puntuación de conducción" text="Frenadas, aceleraciones y excesos por conductor." /></li>
-          <li><ui-feature-card icon="summarize" title="Reportes de operación" text="Kilómetros, tiempos y entregas por día." /></li>
-        </ul>
-      </div>
-    </section>
-    <section id="tecnologia" class="page-container py-space-2xl">
-      <ui-section-header eyebrow="Tecnología" title="Firmware propio, nube propia" subtitle="Dispositivo con RTOS, conectividad 4G y servicios en la nube del ecosistema Start IoT." />
-    </section>
-    <section id="waitlist" class="page-container pb-space-2xl">
-      <ui-card padding="lg" class="mx-auto max-w-2xl">
-        <h2 class="text-headline-md text-fg">Únete a la lista de espera</h2>
-        <p class="mt-space-xs mb-space-md text-body-md text-fg-muted">Los primeros 200 reciben el dispositivo con precio de lanzamiento.</p>
-        <app-registro-form linea="driveflow" boton="Quiero estar en la beta" gracias="¡Listo! Estás en la lista. Te escribimos cuando abra la beta." />
-      </ui-card>
     </section>
   `,
   styles: `
-    .ruta path { fill: none; stroke: var(--brand-highlight); stroke-width: 3; stroke-linecap: round; opacity: .55; }
-    .df-led { box-shadow: 0 0 12px 4px var(--color-highlight); animation: led 1.6s ease-in-out infinite; }
-    @keyframes led { 50% { opacity: .35; } }
-    @media (prefers-reduced-motion: reduce) { .df-led { animation: none; } }
+    :host { display: block; background: var(--x-df-fondo); color: var(--x-tinta); }
+    .df-foto { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+    .df-velo { position: absolute; inset: 0; z-index: -1; background: var(--x-df-fondo); opacity: .72; }
+    .df-titulo { max-width: 15ch; font-size: clamp(2.4rem, 5vw, 4.25rem); line-height: 1.04; font-weight: 600; letter-spacing: -0.025em; text-wrap: balance; }
+    .df-subtitulo { max-width: 20ch; font-size: clamp(1.8rem, 3.4vw, 2.75rem); line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+    .df-boton { display: inline-flex; align-items: center; gap: .5rem; height: 3rem; padding: 0 1.25rem; border-radius: .625rem; background: var(--x-df); color: var(--x-tinta); font-weight: 600; box-shadow: var(--x-sombra-2); transition: background .2s; }
+    .df-boton:hover { background: var(--x-df-2); color: var(--x-df-fondo); }
+    .df-grupo { display: flex; gap: 1rem; align-items: flex-start; padding: 1.25rem; border-radius: .875rem; background: var(--x-noche-2); box-shadow: 0 0 0 1px var(--x-vidrio-borde); }
+    .df-grupo ui-icon { flex: none; }
+    .df-telefonos { width: min(78vw, 290px); aspect-ratio: 9 / 19.5; }
+    .df-telefono { position: absolute; inset: 0; margin: 0; overflow: hidden; border-radius: 2.3rem; border: 8px solid var(--x-noche-2); background: var(--x-noche-2); box-shadow: 0 0 0 1px var(--x-vidrio-borde), 0 30px 70px -20px var(--x-df); opacity: 0; transform: translateY(14px) scale(.98); transition: opacity .7s, transform .7s cubic-bezier(.2,.8,.2,1); }
+    .df-telefono img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+    .df-telefono.visible { opacity: 1; transform: none; z-index: 2; }
+    .df-puntos { position: absolute; left: 0; right: 0; bottom: -2.25rem; display: flex; justify-content: center; gap: .5rem; }
+    .df-puntos button { width: .55rem; height: .55rem; border-radius: 999px; background: var(--x-tinta); opacity: .3; cursor: pointer; transition: opacity .3s, width .3s; }
+    .df-puntos button.activo { opacity: 1; width: 1.6rem; }
+    .df-formulario { padding: 2rem; border-radius: 1rem; background: var(--x-papel); box-shadow: var(--x-sombra-3); }
+    @media (prefers-reduced-motion: reduce) { .df-telefono { transition: none; } }
   `,
 })
 export class DriveFlow {
-  constructor() {
-    // Momento de DriveFlow: el titular entra por palabras y la ruta se traza; al bajar termina de recorrerse.
-    momento((h) => {
-      const { gsap, raiz } = h;
-      porPalabras(h, 'h1', { stagger: 0.09 });
-      const ruta = raiz.querySelector<SVGPathElement>('.ruta path');
-      if (!ruta) return;
-      const largo = ruta.getTotalLength();
-      gsap.set(ruta, { strokeDasharray: largo, strokeDashoffset: largo });
-      gsap.to(ruta, { strokeDashoffset: largo * 0.45, duration: 1.6, delay: 0.3, ease: 'power2.out' });
-      // Parte de donde la dejó la entrada (45 %) y termina de recorrerse con el scroll.
-      gsap.fromTo(ruta, { strokeDashoffset: largo * 0.45 }, {
-        strokeDashoffset: 0,
-        ease: 'none',
-        immediateRender: false,
-        scrollTrigger: { trigger: raiz.querySelector('section'), start: 'top top', end: 'bottom top', scrub: 0.5 },
-      });
-    });
-  }
+  protected readonly foto = 'https://images.unsplash.com/photo-1774177897765-2f209360a38d?w=2000&q=72&auto=format&fit=crop';
+  protected readonly grupos = [
+    { i: 'my_location', t: 'Ubicación y seguridad', d: 'GPS en vivo, rutas recorridas y alertas si la moto se mueve sin ti.' },
+    { i: 'description', t: 'Papeles al día', d: 'SOAT, tecnomecánica, licencia, multas e impuestos, con aviso antes de que venzan.' },
+    { i: 'build', t: 'Mantenimiento sin olvidos', d: 'Odómetro, gasolina y próximos servicios: te avisa cuándo le toca a tu moto.' },
+  ];
+  protected readonly capturas = [
+    { src: '/marcas/driveflow/gps.webp', alt: 'DriveFlow: tu moto en el mapa con GPS en línea' },
+    { src: '/marcas/driveflow/vehiculo.webp', alt: 'DriveFlow: SOAT, tecnomecánica y licencia al día' },
+    { src: '/marcas/driveflow/inicio.webp', alt: 'DriveFlow: tus vehículos y próximos servicios' },
+  ];
+  protected readonly captura = signal(0);
 
-  // Foto propia de DriveFlow (la del configurador cambió a la de Start IoT).
-  protected readonly moto = cld('https://res.cloudinary.com/dsr4y9xyl/image/upload/v1739264943/6_lsntlw.png', 1400);
+  constructor() {
+    if (isPlatformBrowser(inject(PLATFORM_ID))) {
+      const t = setInterval(() => this.captura.update((c) => (c + 1) % this.capturas.length), 3500);
+      inject(DestroyRef).onDestroy(() => clearInterval(t));
+    }
+  }
 }
 
 @Component({
@@ -463,15 +521,15 @@ export class DriveFlow {
   imports: [RouterLink, UiButton, UiCtaBand, UiFeatureCard, UiSectionHeader],
   template: `
     <div class="page-container flex flex-col gap-space-xl py-space-xl lg:py-space-2xl">
-      <ui-section-header [level]="1" eyebrow="Nosotros" title="Somos la revolución del IoT en Colombia"
-        subtitle="Start IoT conecta personas, vehículos y negocios con hardware homologado, software propio e inteligencia artificial." />
+      <ui-section-header [level]="1" eyebrow="Nosotros" title="Ingeniería colombiana para proteger y hacer crecer lo tuyo"
+        subtitle="Start reúne seguridad electrónica, automatización con IA, finanzas personales y movilidad conectada bajo un mismo equipo." />
       <ul class="grid gap-space-md md:grid-cols-3">
-        <li><ui-feature-card icon="verified" title="Hardware probado" text="Cada equipo se prueba en redes colombianas antes de venderse." /></li>
-        <li><ui-feature-card icon="engineering" title="Instalación profesional" text="Red de instaladores certificados en las principales ciudades." /></li>
-        <li><ui-feature-card icon="hub" title="Un ecosistema" text="Rastreo, automatización, finanzas y movilidad hablan entre sí." /></li>
+        <li><ui-feature-card icon="verified" title="Equipos listos para conectar" text="Seleccionamos cada equipo, lo enviamos a todo el país y llega con su manual paso a paso para que lo instales tú mismo." /></li>
+        <li><ui-feature-card icon="support_agent" title="Soporte que responde" text="Si algo no funciona, te ayudamos por WhatsApp o correo hasta que quede andando." /></li>
+        <li><ui-feature-card icon="hub" title="Un solo aliado" text="Seguridad, automatización, finanzas y movilidad con la misma calidad y el mismo equipo detrás." /></li>
       </ul>
-      <ui-cta-band eyebrow="Inversionistas y aliados" eyebrowIcon="handshake" title="Construyamos juntos" text="Si quieres invertir, distribuir o instalar con nosotros, hablemos.">
-        <a actions uiButton routerLink="/contacto">Contactar</a>
+      <ui-cta-band eyebrow="Aliados y distribuidores" eyebrowIcon="handshake" title="Crezcamos juntos" text="Si quieres distribuir nuestros equipos o integrar nuestras soluciones en tu empresa, hablemos.">
+        <a actions uiButton routerLink="/contacto">Escríbenos</a>
       </ui-cta-band>
     </div>
   `,
