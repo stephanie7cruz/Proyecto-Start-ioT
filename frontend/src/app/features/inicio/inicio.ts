@@ -18,7 +18,7 @@ const u = (id: string, w = 1800) => `https://images.unsplash.com/photo-${id}?w=$
 const MARCAS = [
   { id: 'seguridad', logo: 'startiot', linea: 'Seguridad electrónica', frase: 'Ve, controla y protege lo tuyo desde el celular.', dato: 'Tienda y configurador 3D', clase: 'l-iot', foto: u('1558002038-1055907df827', 1200) },
   { id: 'automatizacion', logo: 'startai', linea: 'Automatización con IA', frase: 'Tu negocio vende y atiende 24/7, sin sumar nómina.', dato: 'Software para empresas', clase: 'l-ai', foto: u('1686223678656-6e7e9ae98416', 1200) },
-  { id: 'edifica', logo: 'edifica', linea: 'Finanzas personales con IA', frase: 'Tu dinero con un plan y una IA que te rinde cuentas.', dato: 'App móvil', clase: 'l-ed', foto: u('1551650975-87deedd944c3', 1200) },
+  { id: 'edifica', logo: 'edifica', linea: 'Finanzas personales con IA', frase: 'Tu dinero con un plan y una IA que te rinde cuentas.', dato: 'App móvil', clase: 'l-ed', foto: '/marcas/edifica/alivio-cierre.webp' },
   { id: 'driveflow', logo: 'driveflow', linea: 'Movilidad conectada', frase: 'Tu moto ubicada, al día y protegida en una app.', dato: 'Lista de espera abierta', clase: 'l-df', foto: u('1774177897765-2f209360a38d', 1200) },
 ] as const;
 
@@ -38,20 +38,19 @@ const ACTIVOS_KIT = [
   { id: 'finca', nombre: 'Finca', icono: 'cottage' },
 ];
 
-/** Start AI: personas y operaciones que ya funcionan solas. */
-const FOTOS_AI = [
-  { foto: u('1655393001768-d946c97d6fd1', 1400), alt: 'Brazo robótico blanco en una línea automatizada', t: 'Operación automatizada', d: 'Procesos que se ejecutan solos, 24/7.' },
-  { foto: u('1668511238530-ab0d1bc3037c', 1400), alt: 'Operaria revisando datos en una tableta', t: 'Decisiones con datos', d: 'Tu equipo ve en tiempo real lo que pasa en la operación.' },
-  { foto: u('1716191300006-ea66bf47e2b9', 1400), alt: 'Robot autónomo moviendo carga en una bodega', t: 'Escala sin fricción', d: 'Crece en volumen sin crecer en tareas manuales.' },
+/** Start AI: lo que hoy se hace a mano y cómo queda automatizado. */
+const CAMBIOS_AI = [
+  { hoy: 'Digitas facturas y soportes uno por uno.', luego: 'La IA los lee, los valida y los registra en tu sistema.' },
+  { hoy: 'Buscas un contrato entre carpetas y correos.', luego: 'Lo encuentras en segundos, con su historial y sus firmas.' },
+  { hoy: 'Cotizas en Excel y respondes cuando puedes.', luego: 'Un agente cotiza y responde por WhatsApp, día y noche.' },
+  { hoy: 'Armas el informe del mes copiando y pegando.', luego: 'El tablero se actualiza solo, con datos de hoy.' },
 ];
 
 const TECNICO = [
   { t: 'Agentes de IA', d: 'Atienden, califican y hacen seguimiento por WhatsApp.' },
-  { t: 'MCP', d: 'Conectamos tus sistemas para que la IA actúe con tus datos.' },
-  { t: 'RAG', d: 'Respuestas con tus documentos y tu catálogo, no inventadas.' },
-  { t: 'Flujos n8n', d: 'Procesos que se ejecutan solos y escalan contigo.' },
-  { t: 'Harness y evaluación', d: 'Cada agente se mide antes de tocar a un cliente.' },
-  { t: 'Analítica', d: 'Tableros con lo que pasa en tu negocio, hoy.' },
+  { t: 'Lectura de documentos', d: 'Facturas, contratos y soportes pasan de papel a datos.' },
+  { t: 'Respuestas con tus archivos', d: 'La IA consulta tus documentos (RAG), no inventa.' },
+  { t: 'Flujos con n8n y MCP', d: 'Tus sistemas conectados y procesos que corren solos.' },
 ];
 
 const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 'SOAT', 'Tecnomecánica', 'Multas', 'Impuestos', 'Navegación', 'GPS'];
@@ -76,13 +75,19 @@ const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 
       <div class="velo-hero" aria-hidden="true"></div>
       <div class="contenedor relative flex min-h-[calc(100svh-3.25rem)] items-center py-16">
         <div class="texto-hero">
-          <h1 id="titulo-hero" class="display titulo-hero">Protege lo que más quieres. Multiplícalo con la última tecnología.</h1>
-          <p class="mt-6 max-w-[50ch] text-[1.0625rem] leading-relaxed text-[var(--x-tinta)] opacity-85 md:text-lg">
-            Seguridad electrónica, automatización con IA, finanzas personales y movilidad conectada. Un mismo equipo de ingeniería detrás.
-          </p>
+          <div class="momentos">
+            <div class="momento-inseguro">
+              <h1 id="titulo-hero" class="display titulo-hero">Basta un descuido para perder lo que te costó años.</h1>
+              <p class="bajada-hero">Tu carro en la calle, tu casa sola, tu negocio de noche. Quien quiere llevárselo ya sabe a qué hora no estás mirando.</p>
+            </div>
+            <div class="momento-seguro" aria-hidden="true">
+              <p class="display titulo-hero">Protege lo que más quieres. Y vuelve a dormir tranquilo.</p>
+              <p class="bajada-hero">Ubicas tu carro, ves tu casa y recibes la alerta antes de que pase algo. Desde tu celular, a cualquier hora, con equipos que respaldamos nosotros.</p>
+            </div>
+          </div>
           <div class="mt-8 flex flex-wrap items-center gap-4">
-            <a routerLink="/personaliza" class="boton-claro">Protege lo tuyo</a>
-            <a href="#lineas" class="boton-vidrio">Conoce las líneas</a>
+            <a routerLink="/personaliza" class="boton-claro"><ui-icon name="shield" [size]="18" />Protege tus activos</a>
+            <a href="#lineas" class="boton-vidrio">Mira las 4 soluciones</a>
           </div>
         </div>
       </div>
@@ -122,9 +127,9 @@ const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 
       <div class="contenedor grid items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)]">
         <div>
           <sio-logo marca="startiot" [claro]="false" class="h-24!" />
-          <h2 id="titulo-seguridad" class="display mt-5 text-[clamp(1.9rem,3.6vw,3rem)] leading-[1.08] text-[var(--x-grafito)]">Configura la seguridad de cada activo.</h2>
+          <h2 id="titulo-seguridad" class="display mt-5 text-[clamp(1.9rem,3.6vw,3rem)] leading-[1.08] text-[var(--x-grafito)]">Mira en 3D dónde va cada equipo, antes de comprar.</h2>
           <p class="mt-4 max-w-[44ch] text-[1.0625rem] leading-relaxed text-[var(--x-grafito-suave)]">
-            Eliges el activo, ves en 3D dónde se instala cada equipo y qué necesita para funcionar. Todo llega con su manual.
+            Eliges qué proteger, ves el punto exacto de instalación y lo que necesita para funcionar. Pagas solo lo que tu activo necesita y cada equipo llega con su manual paso a paso.
           </p>
           <ul class="activos mt-7" aria-label="Elige qué proteger">
             @for (c of activosKit; track c.id) {
@@ -171,63 +176,79 @@ const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 
       </div>
     </section>
 
-    <!-- 4 · Start AI: personas y operaciones automatizadas -->
-    <section id="automatizacion" class="espacio relative isolate scroll-mt-14 overflow-hidden py-24 md:py-32" aria-labelledby="titulo-ai">
-      <div class="contenedor grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div>
-          <sio-logo marca="startai" class="h-24!" />
-          <h2 id="titulo-ai" class="display mt-5 text-[clamp(1.9rem,3.8vw,3.25rem)] leading-[1.08] text-[var(--x-tinta)]">Automatizamos tu operación con software e IA.</h2>
-          <p class="mt-5 max-w-[46ch] text-lg leading-relaxed text-[var(--x-tinta-suave)]">Plataformas, harnesses, MCPs y flujos de n8n. <strong class="font-semibold text-[var(--x-ai)]">Crece 10x en 2027.</strong></p>
-
-          <article class="tarjeta-oscura mt-9">
-            <div class="flex items-baseline justify-between gap-4">
-              <h3 class="display text-xl text-[var(--x-tinta)]">NEXUS</h3>
-              <span class="text-sm text-[var(--x-tinta-suave)]">Producto estrella</span>
+    <!-- 4 · Start AI: el papeleo manual de fondo y la salida automatizada -->
+    <section id="automatizacion" class="espacio relative isolate scroll-mt-14 overflow-hidden" aria-labelledby="titulo-ai">
+      <figure class="fondo-ai" aria-hidden="true"><img [src]="fotoPapeleo" alt="" loading="lazy" /></figure>
+      <div class="velo-ai" aria-hidden="true"></div>
+      <div class="contenedor relative py-24 md:py-32">
+        <div class="grid items-start gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+          <div>
+            <sio-logo marca="startai" class="h-20!" />
+            <h2 id="titulo-ai" class="display mt-6 text-[clamp(2rem,4.2vw,3.5rem)] leading-[1.05] text-[var(--x-tinta)]">Tu equipo no se contrató para pasar papeles.</h2>
+            <p class="mt-5 max-w-[50ch] text-lg leading-relaxed text-[var(--x-tinta-suave)]">
+              Facturas digitadas a mano, contratos perdidos en el correo, cotizaciones en un Excel que nadie actualiza. Cada hora de papeleo es una hora que no vendes.
+              Automatizamos tu gestión documental y tus procesos repetitivos con software e IA, a la medida de tu operación.
+            </p>
+            <div class="mt-8 flex flex-wrap items-center gap-4">
+              <a routerLink="/servicios" fragment="diagnostico" class="boton-oro"><ui-icon name="event_available" [size]="18" />Pide tu diagnóstico</a>
+              <a routerLink="/products" class="enlace-claro oro">Ver módulos y precios<ui-icon name="chevron_right" [size]="18" /></a>
             </div>
-            <p class="mt-2 text-[var(--x-tinta-suave)]">El núcleo de tu operación: CRM con IA, agentes que atienden por WhatsApp y asignación automática de leads, en una sola plataforma.</p>
-            <p class="tnum mt-4 text-[var(--x-tinta)]"><span class="font-semibold">{{ 1500000 | cop }}</span> de implementación · <span class="font-semibold">{{ 300000 | cop }}</span> al mes</p>
+          </div>
+
+          <ol class="cambios" aria-label="Del papeleo manual a la operación automatizada">
+            @for (c of cambiosAi; track c.hoy) {
+              <li class="cambio">
+                <p class="cambio-hoy"><ui-icon name="description" [size]="18" />{{ c.hoy }}</p>
+                <p class="cambio-luego"><ui-icon name="bolt" [size]="18" />{{ c.luego }}</p>
+              </li>
+            }
+          </ol>
+        </div>
+
+        <div class="mt-16 grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+          <article class="tarjeta-oscura">
+            <div class="flex items-baseline justify-between gap-4">
+              <h3 class="display text-2xl text-[var(--x-tinta)]">NEXUS</h3>
+              <span class="text-sm text-[var(--x-ai-claro)]">El más pedido</span>
+            </div>
+            <p class="mt-2 max-w-[52ch] text-[var(--x-tinta-suave)]">El centro de tu operación: CRM con IA, agentes que atienden por WhatsApp, documentos que se leen y se archivan solos y leads asignados sin que nadie los reparta.</p>
+            <p class="tnum mt-4 text-[var(--x-tinta)]"><span class="font-semibold">{{ 1500000 | cop }}</span> de implementación y <span class="font-semibold">{{ 300000 | cop }}</span> al mes</p>
             <div class="mt-5 flex flex-wrap items-center gap-4">
               <button type="button" class="boton-oro" (click)="agregarNexus()">
                 <ui-icon [name]="enPropuesta() ? 'check' : 'add'" [size]="18" />{{ enPropuesta() ? 'En tu propuesta' : 'Agregar a mi propuesta' }}
               </button>
-              <a routerLink="/products" class="enlace-claro oro">Ver componentes y servicios<ui-icon name="chevron_right" [size]="18" /></a>
+              @if (enPropuesta()) {
+                <a routerLink="/billing" class="enlace-claro oro">Ver mi propuesta<ui-icon name="chevron_right" [size]="18" /></a>
+              }
             </div>
           </article>
+          <dl class="tecnico grid gap-x-8 gap-y-5 sm:grid-cols-2">
+            @for (t of tecnico; track t.t) {
+              <div class="item-tecnico">
+                <dt class="font-semibold text-[var(--x-tinta)]">{{ t.t }}</dt>
+                <dd class="mt-1 text-sm leading-relaxed text-[var(--x-tinta-suave)]">{{ t.d }}</dd>
+              </div>
+            }
+          </dl>
         </div>
-        <div class="fotos-ai relative aspect-[4/3.4] overflow-hidden rounded-2xl">
-          @for (f of fotosAi; track f.t; let i = $index) {
-            <figure class="foto-ai" [class.primera]="i === 0">
-              <img [src]="f.foto" [alt]="f.alt" decoding="async" class="size-full object-cover" />
-              <figcaption><strong>{{ f.t }}</strong><span>{{ f.d }}</span></figcaption>
-            </figure>
-          }
-        </div>
-      </div>
-      <div class="contenedor mt-20">
-        <h3 class="text-sm font-semibold text-[var(--x-tinta-suave)]">Lo que construimos para tu negocio</h3>
-        <dl class="tecnico mt-5 grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
-          @for (t of tecnico; track t.t) {
-            <div class="item-tecnico">
-              <dt class="display text-lg text-[var(--x-tinta)]">{{ t.t }}</dt>
-              <dd class="mt-1 text-[var(--x-tinta-suave)]">{{ t.d }}</dd>
-            </div>
-          }
-        </dl>
       </div>
     </section>
 
-    <!-- 5 · Edifica -->
+    <!-- 5 · Edifica: del fin de mes angustiado a las metas con fecha -->
     <section id="edifica" class="edifica relative scroll-mt-14 overflow-hidden" aria-labelledby="titulo-edifica">
-      <div class="contenedor grid items-center gap-12 py-24 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:py-32">
+      <div class="contenedor grid items-center gap-12 pt-24 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:pt-32">
         <div>
           <sio-logo marca="edifica" [claro]="false" class="h-12!" />
-          <h2 id="titulo-edifica" class="display mt-6 text-[clamp(1.9rem,3.6vw,3rem)] leading-[1.1] text-[var(--x-ed)]">Tu libertad financiera, con una IA que rinde cuentas.</h2>
-          <p class="mt-5 max-w-[46ch] text-lg leading-relaxed text-[var(--x-grafito-suave)]">
-            App con inteligencia artificial y gobernanza sobre la IA: sigue tus finanzas personales, cumple tus metas y aprende a manejar tu dinero. Te aconseja y te guía; tú decides.
+          <h2 id="titulo-edifica" class="display mt-6 text-[clamp(2rem,4vw,3.25rem)] leading-[1.06] text-[var(--x-ed)]">Que el fin de mes deje de darte miedo.</h2>
+          <p class="mt-5 max-w-[48ch] text-lg leading-relaxed text-[var(--x-grafito-suave)]">
+            Edifica junta tus cuentas, te dice en qué se va tu plata y arma contigo un plan para tus metas. Su asistente con IA te explica cada número y te aconseja; tú decides, siempre.
           </p>
+          <ul class="beneficios-ed mt-6">
+            @for (b of beneficiosEd; track b) { <li><ui-icon name="check_circle" [size]="20" />{{ b }}</li> }
+          </ul>
           <div class="mt-8 flex flex-wrap items-center gap-4">
             <a [href]="urlEdifica" class="boton-edifica">Descarga la app<ui-icon name="download" [size]="18" /></a>
-            <span class="text-sm text-[var(--x-grafito-suave)]">Llegas con el código <strong class="text-[var(--x-ed)]">{{ referido }}</strong></span>
+            <span class="text-sm text-[var(--x-grafito-suave)]">Entras con el código <strong class="text-[var(--x-ed)]">{{ referido }}</strong> y su beneficio</span>
           </div>
         </div>
         <div class="relative mx-auto">
@@ -240,6 +261,18 @@ const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 
           <figure class="telefono-solo"><img src="/marcas/edifica/inicio.webp" alt="Edifica: tu patrimonio y tu balance en la pantalla de inicio" loading="lazy" class="size-full object-cover object-top" /></figure>
         </div>
       </div>
+
+      <ol class="contenedor relato-ed py-20 md:py-24" aria-label="Cómo cambia tu mes con Edifica">
+        @for (r of relatoEd; track r.foto) {
+          <li class="paso-ed">
+            <img [src]="r.foto" [alt]="r.alt" loading="lazy" class="foto-ed" />
+            <div class="texto-ed">
+              <span class="etapa-ed">{{ r.etapa }}</span>
+              <p class="frase-ed">{{ r.frase }}</p>
+            </div>
+          </li>
+        }
+      </ol>
     </section>
 
     <!-- 6 · DriveFlow: campaña de expectativa -->
@@ -282,19 +315,23 @@ const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 
     .fondo img { width: 100%; height: 100%; object-fit: cover; }
     .seguro { clip-path: inset(0 0 0 var(--corte, 100%)); }
     .velo-hero { position: absolute; inset: 0; z-index: -1; background: var(--x-noche); opacity: .5; }
-    .titulo-hero { font-size: clamp(2.3rem, 5vw, 4.5rem); line-height: 1.04; max-width: 16ch; }
-    .boton-claro { display: inline-flex; align-items: center; height: 2.875rem; padding: 0 1.3rem; border-radius: .625rem; background: var(--x-tinta); color: var(--x-noche); font-weight: 600; box-shadow: var(--x-sombra-2); transition: transform .2s; }
+    .titulo-hero { font-size: clamp(2.3rem, 5vw, 4.5rem); line-height: 1.04; max-width: 15ch; }
+    .momentos { display: grid; }
+    .momentos > div { grid-area: 1 / 1; }
+    .momento-seguro { opacity: 0; visibility: hidden; }
+    .bajada-hero { margin-top: 1.5rem; max-width: 48ch; font-size: clamp(1.0625rem, 1.4vw, 1.25rem); line-height: 1.6; color: var(--x-tinta); opacity: .88; }
+    .boton-claro { display: inline-flex; align-items: center; gap: .5rem; height: 2.875rem; padding: 0 1.3rem; border-radius: .625rem; background: var(--x-tinta); color: var(--x-noche); font-weight: 600; box-shadow: var(--x-sombra-2); transition: transform .2s; }
     .boton-claro:hover { transform: translateY(-1px); }
     .boton-vidrio { display: inline-flex; align-items: center; height: 2.875rem; padding: 0 1.2rem; border-radius: .625rem; background: var(--x-noche); color: var(--x-tinta); font-weight: 600; box-shadow: 0 0 0 1px var(--x-vidrio-borde); }
     .enlace-claro { display: inline-flex; align-items: center; gap: .15rem; color: var(--x-reactor); font-weight: 500; }
-    .enlace-claro.oro { color: var(--x-ai); }
+    .enlace-claro.oro { color: var(--x-ai-claro); }
     .enlace-claro:hover { text-decoration: underline; text-underline-offset: 4px; }
 
     /* Banner de marcas */
     .franjas { display: flex; gap: 6px; height: min(70vh, 560px); padding: 0; }
     .franja { flex: 1; min-width: 0; overflow: hidden; border-radius: .875rem; background: var(--fondo); box-shadow: var(--x-sombra-2); transition: flex .7s cubic-bezier(.2,.8,.2,1); }
     .franja.activa { flex: 1.7; }
-    .l-iot { --fondo: var(--x-iot-fondo); --c: var(--x-iot-2); } .l-ai { --fondo: var(--x-ai-fondo); --c: var(--x-ai); }
+    .l-iot { --fondo: var(--x-iot-fondo); --c: var(--x-iot-2); } .l-ai { --fondo: var(--x-ai-fondo); --c: var(--x-ai-claro); }
     .l-ed { --fondo: var(--x-ed); --c: var(--x-ed-sol); } .l-df { --fondo: var(--x-df-fondo); --c: var(--x-df); }
     .franja-enlace { position: relative; display: flex; flex-direction: column; height: 100%; color: var(--x-tinta); }
     .franja-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.04); transition: transform 1.2s cubic-bezier(.2,.8,.2,1); }
@@ -351,13 +388,19 @@ const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 
 
     /* Start AI */
     .espacio { background: var(--x-ai-fondo); }
-    .tarjeta-oscura { padding: 1.5rem; border-radius: 1rem; background: var(--x-noche-2); box-shadow: 0 0 0 1px var(--x-vidrio-borde), var(--x-sombra-3); }
-    .boton-oro { display: inline-flex; align-items: center; gap: .4rem; height: 2.75rem; padding: 0 1.1rem; border-radius: .625rem; background: var(--x-ai); color: var(--x-ai-fondo); font-weight: 700; cursor: pointer; box-shadow: var(--x-sombra-2); }
-    .fotos-ai { box-shadow: 0 0 0 1px var(--x-vidrio-borde), var(--x-sombra-3); }
-    .foto-ai { position: absolute; inset: 0; margin: 0; }
-    .foto-ai:not(.primera) { opacity: 0; }
-    .foto-ai figcaption { position: absolute; left: 1rem; bottom: 1rem; display: flex; flex-direction: column; gap: .15rem; padding: .75rem 1rem; border-radius: .625rem; background: var(--x-noche); color: var(--x-tinta-suave); font-size: .875rem; box-shadow: var(--x-sombra-2); }
-    .foto-ai figcaption strong { color: var(--x-tinta); font-size: 1rem; }
+    .fondo-ai { position: absolute; inset: 0; margin: 0; z-index: -2; overflow: hidden; }
+    .fondo-ai img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(.35); }
+    .velo-ai { position: absolute; inset: 0; z-index: -1; background: var(--x-ai-fondo); opacity: .8; }
+    .tarjeta-oscura { padding: 1.75rem; border-radius: 1rem; background: var(--x-ai-fondo); box-shadow: 0 0 0 1px color-mix(in srgb, var(--x-ai-claro) 35%, transparent), var(--x-sombra-3); }
+    .boton-oro { display: inline-flex; align-items: center; gap: .45rem; height: 2.875rem; padding: 0 1.2rem; border-radius: .625rem; background: var(--x-ai); color: var(--x-tinta); font-weight: 600; cursor: pointer; box-shadow: var(--x-sombra-2); transition: background .2s, color .2s; }
+    .boton-oro:hover { background: var(--x-ai-claro); color: var(--x-ai-fondo); }
+    .cambios { display: grid; gap: .75rem; }
+    .cambio { display: grid; grid-template-columns: 1fr 1fr; border-radius: .875rem; overflow: hidden; box-shadow: 0 0 0 1px var(--x-vidrio-borde); }
+    .cambio p { display: flex; gap: .6rem; align-items: flex-start; padding: 1rem 1.1rem; font-size: .9375rem; line-height: 1.45; }
+    .cambio ui-icon { flex: none; margin-top: .1rem; }
+    .cambio-hoy { background: var(--x-noche); color: var(--x-tinta-suave); }
+    .cambio-luego { background: var(--x-ai); color: var(--x-tinta); font-weight: 500; }
+    @media (max-width: 639px) { .cambio { grid-template-columns: 1fr; } }
     .item-tecnico { padding-top: 1rem; border-top: 1px solid var(--x-vidrio-borde); }
 
     /* Edifica */
@@ -365,6 +408,19 @@ const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 
     .boton-edifica { display: inline-flex; align-items: center; gap: .45rem; height: 2.875rem; padding: 0 1.25rem; border-radius: .625rem; background: var(--x-ed); color: var(--x-tinta); font-weight: 600; box-shadow: var(--x-sombra-2); transition: background .2s; }
     .boton-edifica:hover { background: var(--x-ed-2); }
     .grafica-ed { position: absolute; left: -45%; top: 18%; width: 150%; height: auto; z-index: 0; }
+    .beneficios-ed { display: grid; gap: .6rem; }
+    .beneficios-ed li { display: flex; gap: .6rem; align-items: flex-start; color: var(--x-grafito); font-size: 1rem; }
+    .beneficios-ed ui-icon { color: var(--x-ed-2); flex: none; }
+    .relato-ed { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+    .paso-ed { position: relative; overflow: hidden; border-radius: 1rem; aspect-ratio: 4 / 5; background: var(--x-ed); box-shadow: var(--x-sombra-2); }
+    .foto-ed { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .paso-ed:first-child .foto-ed { filter: grayscale(.6); }
+    .texto-ed { position: absolute; left: .75rem; right: .75rem; bottom: .75rem; padding: 1rem 1.1rem; border-radius: .75rem; background: var(--x-ed); color: var(--x-tinta); }
+    .paso-ed:first-child .texto-ed { background: var(--x-grafito); }
+    .etapa-ed { font-size: .8125rem; font-weight: 600; color: var(--x-ed-sol); }
+    .paso-ed:first-child .etapa-ed { color: var(--x-tinta-suave); }
+    .frase-ed { margin-top: .25rem; font-size: 1.0625rem; font-weight: 600; line-height: 1.35; }
+    @media (max-width: 767px) { .relato-ed { grid-template-columns: 1fr; } .paso-ed { aspect-ratio: 4 / 3.4; } }
     .rejilla-ed { stroke: var(--x-ed); stroke-opacity: .08; }
     .area-ed { fill: var(--x-ed-2); opacity: .12; }
     .linea-ed { fill: none; stroke: var(--x-ed-sol); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
@@ -396,7 +452,20 @@ export class Inicio {
   protected readonly marcas = MARCAS;
   protected readonly puntosKit = PUNTOS_KIT;
   protected readonly activosKit = ACTIVOS_KIT;
-  protected readonly fotosAi = FOTOS_AI;
+  protected readonly cambiosAi = CAMBIOS_AI;
+  protected readonly beneficiosEd = [
+    'Todas tus cuentas y tarjetas en un solo lugar.',
+    'Presupuesto que se ajusta a cómo gastas de verdad.',
+    'Metas con fecha y cuánto ahorrar cada mes.',
+  ];
+  /** Fotos de la landing de Edifica (Unsplash; créditos en AgentWallet/landing-web/public/fotos/*.json). */
+  protected readonly relatoEd = [
+    { foto: '/marcas/edifica/dolor-facturas.webp', alt: 'Hombre preocupado revisando facturas en la cocina', etapa: 'Antes', frase: 'Las facturas llegan juntas y no sabes cuál pagar primero.' },
+    { foto: '/marcas/edifica/consulta-asistente.webp', alt: 'Mujer sonriendo mientras consulta su celular', etapa: 'Con Edifica', frase: 'Preguntas «¿me alcanza?» y la IA te responde con tus números.' },
+    { foto: '/marcas/edifica/calma-celular.webp', alt: 'Mujer tranquila revisando su celular en unas escaleras', etapa: 'Después', frase: 'Cierras el mes con plata ahorrada y una meta más cerca.' },
+  ];
+  /** Pilas de expedientes en papel (Unsplash, licencia libre). */
+  protected readonly fotoPapeleo = u('1583521214690-73421a1829a9', 2000);
   protected readonly tecnico = TECNICO;
   protected readonly dfDatos = DF_DATOS;
   protected readonly referido = REFERIDO;
@@ -437,23 +506,21 @@ export class Inicio {
       // De lo inseguro a lo protegido: el hero queda fijo y la escena segura barre de derecha a izquierda.
       const portada = q('.portada');
       if (portada) {
-        gsap.fromTo(portada, { '--corte': '100%' }, {
-          '--corte': '0%', ease: 'none',
-          scrollTrigger: { trigger: portada, start: 'top 52px', end: '+=80%', pin: true, scrub: 0.6 },
-        });
+        const tl = gsap.timeline({ scrollTrigger: { trigger: portada, start: 'top 52px', end: '+=90%', pin: true, scrub: 0.6 } });
+        tl.fromTo(portada, { '--corte': '100%' }, { '--corte': '0%', ease: 'none', duration: 1 }, 0)
+          // El mensaje cambia con la escena: primero el riesgo, luego la calma.
+          .to(q('.momento-inseguro'), { autoAlpha: 0, y: -16, duration: 0.3, ease: 'power1.in' }, 0.3)
+          .fromTo(q('.momento-seguro'), { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.35, ease: 'power1.out' }, 0.55)
+          .set(q('.momento-seguro'), { attr: { 'aria-hidden': 'false' } }, 0.6)
+          .set(q('.momento-inseguro'), { attr: { 'aria-hidden': 'true' } }, 0.6);
         gsap.fromTo(q('.inseguro img'), { scale: 1.12 }, { scale: 1, duration: 2.4, ease: 'expo.out' });
       }
 
       const mm = gsap.matchMedia();
       mm.add(ESCRITORIO, () => {
-        // Start AI: las fotos se suceden mientras bajas por la sección.
-        const fotos = Array.from(qa('.foto-ai')) as HTMLElement[];
-        const tlAi = gsap.timeline({ scrollTrigger: { trigger: q('.espacio'), start: 'top 40%', end: 'bottom 60%', scrub: 0.6 } });
-        // Cada foto entra mientras la anterior se va: nunca se ven dos leyendas a la vez.
-        fotos.slice(1).forEach((f, i) => {
-          tlAi.to(fotos[i], { opacity: 0, duration: 0.5, ease: 'power1.in' }, i * 1.2)
-            .fromTo(f, { opacity: 0, scale: 1.06 }, { opacity: 1, scale: 1, duration: 0.7, ease: 'power1.out' }, i * 1.2 + 0.3);
-        });
+        // Start AI: el papeleo de fondo se aleja lento mientras bajas.
+        gsap.fromTo(q('.fondo-ai img'), { scale: 1.15 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: q('.espacio'), start: 'top bottom', end: 'bottom top', scrub: true } });
+        gsap.from(qa('.cambio'), { x: 24, opacity: 0, stagger: 0.12, duration: 0.8, ease: 'expo.out', scrollTrigger: { trigger: q('.cambios'), start: 'top 80%' } });
         // Banner de marcas: entran una tras otra.
         gsap.from(qa('.franja'), { yPercent: 10, opacity: 0, stagger: 0.08, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: q('.franjas'), start: 'top 85%' } });
       });

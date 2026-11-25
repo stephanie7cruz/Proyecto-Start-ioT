@@ -1,81 +1,132 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ThemeService } from '../../../core/services/theme.service';
-import { BRANDS } from '../brand/brands';
-import { UiButton, UiIcon, UiStatusPill } from '../../shared/ui';
+import { environment } from '../../../environments/environment';
+import { LogoMarca, MarcaLogo, UiIcon } from '../../shared/ui';
 
-/**
- * Footer de 5 columnas (referencia › page_01): marca (2 col.) + 3 columnas de enlaces,
- * y barra inferior con © e indicadores. Igual en todo el portal (no cambia con la línea de negocio).
- */
+interface Enlace { label: string; link?: string; href?: string }
+
+const EDIFICA = `${environment.edificaUrl}/login?redirect=${encodeURIComponent('/checkout?ref=STARTIOT')}&ref=STARTIOT`;
+
+/** Footer oscuro del paraguas: cierre comercial, las 4 marcas con sus enlaces, ayuda y garantías. Continúa el navbar. */
 @Component({
   selector: 'app-site-footer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, UiButton, UiIcon, UiStatusPill],
+  imports: [RouterLink, LogoMarca, UiIcon],
   template: `
-    @let cfg = marca;
-    <div class="page-container py-space-2xl">
-      <div class="grid grid-cols-1 gap-space-xl md:grid-cols-2 lg:grid-cols-5">
-        <div class="flex flex-col gap-space-md lg:col-span-2">
-          <a routerLink="/" class="w-fit" aria-label="Start IoT, inicio">
-            <img [src]="logo" alt="Start IoT" width="100" height="48" class="h-12 w-auto dark:brightness-0 dark:invert" />
-          </a>
-          <p class="max-w-sm text-body-md text-fg-muted">{{ cfg.footer.descripcion }}</p>
-          <div class="flex flex-wrap items-center gap-space-sm pt-space-xs">
-            @for (pill of cfg.footer.pills; track pill.label) {
-              <ui-status-pill boxed [tone]="pill.tone ?? 'neutral'" [icon]="pill.icon ?? ''">{{ pill.label }}</ui-status-pill>
-            }
-          </div>
+    <div class="page-container">
+      <section class="cierre">
+        <div>
+          <h2 class="cierre-titulo">Empieza por lo que más te importa.</h2>
+          <p class="cierre-texto">Tu casa, tu flota o tu operación. Te asesoramos sin costo y avanzas a tu ritmo, con equipos y software que respaldamos nosotros mismos.</p>
         </div>
+        <div class="flex flex-wrap gap-3">
+          <a routerLink="/personaliza" class="boton boton-claro"><ui-icon name="shield" [size]="18" />Arma tu kit de seguridad</a>
+          <a routerLink="/contacto" class="boton boton-borde"><ui-icon name="chat" [size]="18" />Habla con un asesor</a>
+        </div>
+      </section>
 
-        @for (col of cfg.footer.columnas; track col.titulo) {
-          <nav [attr.aria-label]="col.titulo" class="flex flex-col gap-space-sm">
-            <h2 class="text-title-md text-fg">{{ col.titulo }}</h2>
-            <ul class="flex flex-col gap-space-xs">
-              @for (link of col.links; track link.label) {
+      <div class="marcas">
+        @for (m of marcas; track m.logo) {
+          <nav [attr.aria-label]="m.nombre" class="flex flex-col gap-4">
+            <sio-logo [marca]="m.logo" [compacto]="true" class="h-7!" />
+            <p class="lema">{{ m.lema }}</p>
+            <ul class="flex flex-col gap-1">
+              @for (e of m.enlaces; track e.label) {
                 <li>
-                  <a
-                    [routerLink]="link.link"
-                    [fragment]="link.fragment"
-                    class="inline-flex min-h-7 items-center text-body-md text-fg-muted transition-colors hover:text-fg"
-                    >{{ link.label }}</a
-                  >
+                  @if (e.href) {
+                    <a [href]="e.href" class="enlace">{{ e.label }}</a>
+                  } @else {
+                    <a [routerLink]="e.link" class="enlace">{{ e.label }}</a>
+                  }
                 </li>
               }
             </ul>
           </nav>
         }
+        <nav aria-label="Ayuda" class="flex flex-col gap-4">
+          <p class="ayuda-titulo">Ayuda</p>
+          <ul class="flex flex-col gap-1">
+            @for (e of ayuda; track e.label) {
+              <li><a [routerLink]="e.link" class="enlace">{{ e.label }}</a></li>
+            }
+          </ul>
+        </nav>
       </div>
 
-      <div
-        class="mt-space-xl flex flex-col items-center justify-between gap-space-md border-t border-line pt-space-lg text-center sm:flex-row sm:text-left"
-      >
-        <p class="text-body-sm text-fg-subtle">
-          © {{ year }} {{ cfg.nombre }} · Ecosistema Start IoT. Todos los derechos reservados.
-        </p>
-        <ul class="flex flex-wrap items-center justify-center gap-space-lg">
-          @for (item of cfg.footer.confianza; track item.label) {
-            <li>
-              <ui-status-pill [tone]="item.tone ?? 'highlight'" [icon]="item.icon ?? ''">
-                <span class="text-fg-subtle">{{ item.label }}</span>
-              </ui-status-pill>
-            </li>
-          }
-          <li>
-            <button uiButton variant="ghost" size="sm" type="button" (click)="theme.toggleTheme()">
-              <ui-icon [name]="theme.dark() ? 'light_mode' : 'dark_mode'" [size]="16" />
-              {{ theme.dark() ? 'Modo claro' : 'Modo oscuro' }}
-            </button>
-          </li>
+      <div class="base">
+        <p>© {{ year }} Start. Todos los derechos reservados.</p>
+        <ul class="flex flex-wrap gap-x-6 gap-y-2">
+          <li class="garantia"><ui-icon name="lock" [size]="16" />Pago seguro con Wompi</li>
+          <li class="garantia"><ui-icon name="local_shipping" [size]="16" />Envíos a toda Colombia</li>
+          <li class="garantia"><ui-icon name="verified_user" [size]="16" />Garantía de fábrica</li>
         </ul>
       </div>
     </div>
   `,
-  host: { class: 'block border-t border-line bg-sunken', 'data-brand': 'startiot' },
+  styles: `
+    :host { display: block; background: var(--x-noche); color: var(--x-tinta); }
+    .cierre { display: grid; gap: 2rem; align-items: end; padding: 4.5rem 0 3.5rem; border-bottom: 1px solid var(--x-vidrio-borde); }
+    @media (min-width: 1024px) { .cierre { grid-template-columns: 1.3fr 1fr; } .cierre > :last-child { justify-content: flex-end; } }
+    .cierre-titulo { font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.05; font-weight: 700; letter-spacing: -0.03em; max-width: 16ch; }
+    .cierre-texto { margin-top: 1rem; max-width: 52ch; font-size: 1.0625rem; line-height: 1.6; color: var(--x-tinta-suave); }
+    .boton { display: inline-flex; align-items: center; gap: .5rem; height: 3rem; padding: 0 1.25rem; border-radius: .625rem; font-weight: 600; transition: background-color .2s, border-color .2s; }
+    .boton-claro { background: var(--x-tinta); color: var(--x-grafito); }
+    .boton-claro:hover { background: var(--x-papel); }
+    .boton-borde { border: 1px solid var(--x-vidrio-borde); color: var(--x-tinta); }
+    .boton-borde:hover { border-color: var(--x-tinta-suave); }
+    .marcas { display: grid; gap: 2.5rem 2rem; padding: 3.5rem 0; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+    .lema { font-size: .875rem; line-height: 1.5; color: var(--x-tinta-suave); max-width: 26ch; }
+    .ayuda-titulo { height: 1.75rem; display: flex; align-items: center; font-weight: 600; }
+    .enlace { display: inline-flex; min-height: 2rem; align-items: center; font-size: .9375rem; color: var(--x-tinta-suave); transition: color .2s; }
+    .enlace:hover { color: var(--x-tinta); }
+    a:focus-visible { outline: 2px solid var(--x-reactor); outline-offset: 3px; border-radius: .25rem; }
+    .base { display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: space-between; padding: 1.5rem 0 2rem; border-top: 1px solid var(--x-vidrio-borde); font-size: .875rem; color: var(--x-tinta-suave); }
+    .garantia { display: inline-flex; align-items: center; gap: .4rem; }
+  `,
 })
 export class SiteFooter {
-  protected readonly marca = BRANDS.startiot;
-  protected readonly logo = 'https://res.cloudinary.com/dzlnnpdeu/image/upload/h_100,f_auto,q_auto/v1740524934/logoListo_k2hmwr.png';
-  protected readonly theme = inject(ThemeService);
   protected readonly year = new Date().getFullYear();
+  protected readonly marcas: { logo: MarcaLogo; nombre: string; lema: string; enlaces: Enlace[] }[] = [
+    {
+      logo: 'startiot', nombre: 'Start IoT', lema: 'Seguridad electrónica para tu casa, tu negocio y tus vehículos.',
+      enlaces: [
+        { label: 'Tienda', link: '/tienda' },
+        { label: 'Rastreo GPS', link: '/tienda/gps' },
+        { label: 'Cámaras', link: '/tienda/camara' },
+        { label: 'Cerraduras inteligentes', link: '/tienda/cerradura' },
+        { label: 'Arma tu kit', link: '/personaliza' },
+      ],
+    },
+    {
+      logo: 'startai', nombre: 'Start AI', lema: 'Software e IA que le quitan el trabajo manual a tu operación.',
+      enlaces: [
+        { label: 'Pide un diagnóstico', link: '/servicios' },
+        { label: 'Módulos', link: '/products' },
+        { label: 'Cotiza tu software', link: '/billing' },
+      ],
+    },
+    {
+      logo: 'edifica', nombre: 'Edifica', lema: 'Tus finanzas en orden y tus metas con fecha.',
+      enlaces: [
+        { label: 'Conoce Edifica', link: '/soluciones/edifica' },
+        { label: 'Descarga la app', href: EDIFICA },
+      ],
+    },
+    {
+      logo: 'driveflow', nombre: 'DriveFlow', lema: 'Tu moto, monitoreada y al día.',
+      enlaces: [
+        { label: 'Conoce DriveFlow', link: '/soluciones/driveflow' },
+        { label: 'Únete a la lista de espera', link: '/soluciones/driveflow' },
+      ],
+    },
+  ];
+  protected readonly ayuda: Enlace[] = [
+    { label: 'Contacto y soporte', link: '/contacto' },
+    { label: 'Sigue tu pedido', link: '/pedido' },
+    { label: 'Manuales de uso', link: '/manuales' },
+    { label: 'Mi cuenta', link: '/cuenta' },
+    { label: 'Devoluciones y garantía', link: '/legal/devoluciones' },
+    { label: 'Términos y condiciones', link: '/legal/terminos' },
+    { label: 'Privacidad y datos', link: '/legal/privacidad' },
+  ];
 }

@@ -115,7 +115,7 @@ const SECCIONES: Seccion[] = [
     <header class="barra" (mouseleave)="cerrarPronto()" [class.abierta]="abierto() || buscando()">
       <nav class="fila" aria-label="Principal">
         <a routerLink="/" class="logo" aria-label="Start, inicio" (mouseenter)="cerrarPronto()">
-          <sio-logo marca="start" class="h-7!" />
+          <sio-logo marca="start" [compacto]="true" class="h-8!" />
         </a>
         <ul class="entradas">
           <!-- Tienda directa, como «Store» en el menú de Apple: siempre a un clic -->
@@ -169,7 +169,7 @@ const SECCIONES: Seccion[] = [
               </div>
             }
             <div class="marca-panel">
-              <sio-logo [marca]="s.marca.logo" class="logo-panel" />
+              <sio-logo [marca]="s.marca.logo" [compacto]="true" class="logo-panel" />
               <p>{{ s.marca.lema }}</p>
               @if (s.marca.cta.href) { <a [href]="s.marca.cta.href" class="cta-panel">{{ s.marca.cta.label }}<ui-icon name="arrow_forward" [size]="16" /></a> }
               @else { <a [routerLink]="s.marca.cta.link" [fragment]="s.marca.cta.fragment" class="cta-panel" (click)="cerrar()">{{ s.marca.cta.label }}<ui-icon name="arrow_forward" [size]="16" /></a> }
@@ -228,7 +228,7 @@ const SECCIONES: Seccion[] = [
     .logo { display: flex; align-items: center; padding-right: .75rem; }
     .logo-img { filter: brightness(0) invert(1); opacity: .92; }
     .marca-panel { display: flex; flex-direction: column; gap: .9rem; margin-left: auto; max-width: 17rem; padding-left: 2rem; border-left: 1px solid var(--x-vidrio-borde); color: var(--x-tinta-suave); font-size: .9375rem; line-height: 1.5; }
-    .logo-panel { height: 2.75rem; }
+    .logo-panel { height: 2.25rem; }
     .cta-panel { display: inline-flex; align-items: center; gap: .3rem; color: var(--x-tinta); font-weight: 600; font-size: .875rem; }
     .cta-panel:hover { color: var(--x-reactor); }
     .col-grande { flex: none; } .col-grande .grande { white-space: nowrap; }

@@ -29,13 +29,26 @@ public class CrmController {
     // Catálogo de servicios de automatización publicado en el CRM
     @GetMapping(value = "/catalogo/servicios", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> servicios() {
+        // El CRM (Apps Script) tarda ~4 s por llamada: se guarda la última respuesta buena 10 minutos.
+        // ponytail: caché por instancia; si hay varias réplicas cada una consulta el CRM una vez cada 10 min.
+        long ahora = System.currentTimeMillis();
+        String guardado = catalogo;
+        if (guardado != null && ahora - catalogoEn < 600_000) return ResponseEntity.ok(guardado);
         try {
-            return ResponseEntity.ok(crm.get("listarProductosPublicados"));
+            String fresco = crm.get("listarProductosPublicados");
+            if (fresco != null && fresco.replace(" ", "").contains("\"success\":true")) {
+                catalogo = fresco;
+                catalogoEn = ahora;
+            }
+            return ResponseEntity.ok(fresco);
         } catch (Exception e) {
             log.error("Error consultando catálogo en el CRM", e);
-            return ResponseEntity.status(502).body(ERROR_CRM);
+            return guardado != null ? ResponseEntity.ok(guardado) : ResponseEntity.status(502).body(ERROR_CRM);
         }
     }
+
+    private volatile String catalogo;
+    private volatile long catalogoEn;
 
     // Lead (cotización de /billing, contacto, diagnóstico): va por crm_outbox, así no se pierde si el CRM está caído.
     @PostMapping(value = "/leads", produces = MediaType.APPLICATION_JSON_VALUE)

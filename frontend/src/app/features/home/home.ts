@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LeadForm } from '../ecosistema/ecosistema';
 import { ESCRITORIO, momento, porPalabras } from '../../core/motion/gsap';
-import { UiButton, UiFeatureCard, UiIcon, UiSectionHeader } from '../../shared/ui';
+import { LogoMarca, UiButton, UiFeatureCard, UiIcon, UiSectionHeader } from '../../shared/ui';
 
 /** Las piezas sueltas de una operación y dónde quedan en el diagrama (%, sobre un lienzo 100×100). */
 const NODOS = [
@@ -15,27 +15,25 @@ const NODOS = [
 ] as const;
 
 /**
- * /servicios — Start AI, la agencia (docs/IDENTIDAD_LINEAS.md): azul marino, dorado, Plus Jakarta Sans,
+ * /servicios — Start AI, la agencia: paleta legacy cobalto y cian sobre azul noche, IBM Plex Sans,
  * voz de gerente a gerente. Momento propio: «la operación se conecta» — las piezas sueltas de la
- * operación se unen al sistema con líneas doradas a medida que bajas.
+ * operación se unen al sistema con líneas cobalto a medida que bajas.
  * La solicitud de diagnóstico crea el lead en el CRM con origen landing_saas (pipeline de software).
  */
 @Component({
   selector: 'app-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, LeadForm, UiButton, UiFeatureCard, UiIcon, UiSectionHeader],
+  imports: [RouterLink, LeadForm, LogoMarca, UiButton, UiFeatureCard, UiIcon, UiSectionHeader],
   template: `
     <section class="relative overflow-hidden border-b border-line">
       <div class="page-container grid items-center gap-space-xl py-space-2xl lg:grid-cols-2 lg:py-28">
         <div class="flex flex-col gap-space-lg">
-          <p class="flex items-center gap-space-xs text-label-md font-semibold text-brand-text">
-            <svg viewBox="0 0 24 24" class="size-5 fill-current" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z" /></svg>Start AI
-          </p>
+          <sio-logo marca="startai" [compacto]="true" class="h-9!" />
           <h1 class="titular max-w-[14ch] text-[2.6rem] leading-[1.02] font-extrabold tracking-[-0.03em] text-balance text-fg md:text-[4.25rem]">
             Automatizamos tu operación con software e IA.
           </h1>
           <p class="max-w-xl text-body-lg text-fg-muted">
-            Ventas, cotizaciones, facturas y WhatsApp en un solo sistema. Te decimos qué automatizar primero y lo dejamos funcionando.
+            Ventas, cotizaciones, facturas, documentos y WhatsApp en un solo sistema. Te decimos qué automatizar primero, lo construimos y lo dejamos funcionando con tu equipo.
           </p>
           <div class="flex flex-wrap gap-space-sm">
             <a uiButton size="lg" href="#diagnostico"><ui-icon name="event_available" />Pide un diagnóstico</a>
@@ -43,7 +41,7 @@ const NODOS = [
           </div>
         </div>
 
-        <!-- Momento de la agencia: la operación se conecta (líneas doradas hacia el centro) -->
+        <!-- Momento de la agencia: la operación se conecta (líneas cobalto hacia el centro) -->
         <div class="conexion relative mx-auto aspect-square w-full max-w-[34rem]" aria-label="Tus áreas, conectadas a un solo sistema" role="img">
           <svg class="absolute inset-0 size-full" viewBox="0 0 100 100" aria-hidden="true">
             @for (n of nodos; track n.id) {
@@ -52,7 +50,7 @@ const NODOS = [
           </svg>
           <div class="nucleo absolute top-1/2 left-1/2 grid size-[30%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full">
             <span class="text-center">
-              <svg viewBox="0 0 24 24" class="mx-auto size-9 fill-current text-brand-text" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z" /></svg>
+              <ui-icon name="hub" [size]="34" class="text-brand-text" />
               <span class="mt-1 block text-label-md font-bold text-fg">Tu sistema</span>
             </span>
           </div>
@@ -70,7 +68,7 @@ const NODOS = [
     </section>
 
     <section id="modulos" class="page-container py-space-2xl">
-      <ui-section-header title="Módulos" subtitle="Se implementan por separado o juntos, conectados entre sí." />
+      <ui-section-header title="Módulos" subtitle="Empieza por el que más te duele hoy. Se implementan por separado o juntos, y se conectan entre sí." />
       <ul class="mt-space-lg grid gap-space-md md:grid-cols-3">
         @for (m of modulos; track m.t) {
           <li><ui-feature-card [icon]="m.i" [title]="m.t" [text]="m.d" link="/products" linkLabel="Ver detalles" /></li>
@@ -160,7 +158,7 @@ export class HomeComponent {
         0.3,
       );
       tl.from(raiz.querySelector('.nucleo'), { scale: 0.4, opacity: 0, duration: 0.8, ease: 'back.out(1.8)' }, 0.5);
-      // Los hilos dorados se trazan uno a uno desde cada área hacia el centro.
+      // Los hilos se trazan uno a uno desde cada área hacia el centro.
       tl.fromTo(hilos, { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.55, stagger: 0.12, ease: 'power2.inOut' }, 1.0);
       tl.to(raiz.querySelector('.nucleo'), { scale: 1.08, duration: 0.3, yoyo: true, repeat: 1, ease: 'power2.out' });
       // En escritorio, al bajar, los hilos laten en secuencia: la información fluye.

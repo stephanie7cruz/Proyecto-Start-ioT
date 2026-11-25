@@ -22,13 +22,15 @@
   /* Start IoT · Seguridad: fuego morado */
   --x-iot: #8b5cf6;
   --x-iot-2: #c084fc;
+  --x-iot-claro: #a78bfa;
   --x-iot-3: #f0abfc;
   --x-iot-fondo: #0d0620;
 
-  /* Start AI · Automatización: oro y galaxia */
-  --x-ai: #f4c430;
-  --x-ai-2: #8760be;
-  --x-ai-fondo: #050a1a;
+  /* Start AI · Automatización: cobalto y cian (paleta legacy de Start AI) */
+  --x-ai: #2563eb;
+  --x-ai-claro: #60a5fa;
+  --x-ai-2: #06b6d4;
+  --x-ai-fondo: #0f172a;
   --x-ai-oro: #e9b43a;
   --x-ai-oro-2: #8c5a12;
 

@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
-import { CATALOGO_LOCAL, Producto, TiendaService } from '../../core/services/tienda.service';
-import { UiBreadcrumb, UiButton, UiChip, UiEmptyState, UiField, UiIcon, UiInput, UiProduct, UiProductCard, UiSegmented } from '../../shared/ui';
-import { ACTIVOS, CATEGORIAS, cld, nombreCategoria } from '../personaliza/configurador.data';
+import { CATALOGO_LOCAL, Producto, TiendaService, imagenDe } from '../../core/services/tienda.service';
+import { UiBreadcrumb, UiButton, UiChip, UiEmptyState, UiField, UiIcon, UiInput, UiProduct, UiProductCard } from '../../shared/ui';
+import { ACTIVOS, CATEGORIAS, cld, nombreCategoria, nombreVisible } from '../personaliza/configurador.data';
 
 /** Ruta /tienda/:categoria → valor de producto.categoria ("accesorios" queda por compatibilidad con enlaces viejos). */
 const deRuta = (c: string) => (c === 'accesorios' ? 'ACCESORIO' : c.toUpperCase());
@@ -13,7 +13,7 @@ export function aTarjeta(p: Producto): UiProduct {
   const activo = ACTIVOS.find((a) => p.activos.includes(a.id));
   return {
     slug: p.slug,
-    nombre: p.nombre,
+    nombre: nombreVisible(p.nombre),
     imagen: cld(p.imagen, 640),
     categoria: nombreCategoria(p.categoria),
     precio: p.precio,
@@ -30,22 +30,47 @@ const nombreActivo = (id: string) => ACTIVOS.find((a) => a.id === id)?.nombre ??
 @Component({
   selector: 'app-tienda',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, UiBreadcrumb, UiButton, UiChip, UiEmptyState, UiField, UiIcon, UiInput, UiProductCard, UiSegmented],
+  imports: [RouterLink, UiBreadcrumb, UiButton, UiChip, UiEmptyState, UiField, UiIcon, UiInput, UiProductCard],
+  styles: `
+    .titulo-tienda { max-width: 30ch; font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.08; font-weight: 600; letter-spacing: -0.025em; text-wrap: balance; }
+    .ayuda-kit { display: flex; gap: .75rem; align-items: flex-start; max-width: 22rem; padding: 1rem 1.1rem; border-radius: .875rem; background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line); color: var(--color-fg); font-size: .9375rem; line-height: 1.4; transition: box-shadow .2s; }
+    .ayuda-kit:hover { box-shadow: 0 0 0 1px var(--x-iot); }
+    .ayuda-kit ui-icon { color: var(--x-iot); flex: none; }
+    .ayuda-kit strong { display: block; }
+    .ayuda-kit span { color: var(--color-fg-muted); }
+    .ayuda-kit strong { color: var(--color-fg); }
+    .tira { display: flex; gap: 1.25rem; overflow-x: auto; padding: .25rem .25rem 1rem; scrollbar-width: thin; }
+    .tira-item { flex: none; display: flex; flex-direction: column; align-items: center; gap: .5rem; width: 6.5rem; font-size: .875rem; font-weight: 500; color: var(--color-fg); text-align: center; }
+    .tira-img { width: 5.5rem; height: 5.5rem; border-radius: 1rem; object-fit: cover; box-shadow: 0 0 0 1px var(--color-line); transition: box-shadow .2s, transform .2s; }
+    .tira-item:hover .tira-img { transform: translateY(-2px); }
+    .tira-item.activa .tira-img { box-shadow: 0 0 0 2px var(--x-iot); }
+    .tira-item.activa { color: var(--x-iot); }
+  `,
   template: `
     <div class="page-container flex flex-col gap-space-lg py-space-xl lg:py-space-2xl">
       <ui-breadcrumb [items]="migas()" />
       <div class="flex flex-col justify-between gap-space-md lg:flex-row lg:items-end">
-        <div>
-          <h1 class="mt-space-xs text-headline-xl-mobile text-fg md:text-headline-xl">{{ encabezado().titulo }}</h1>
-          <p class="mt-space-xs max-w-2xl text-body-lg text-fg-muted">{{ encabezado().texto }}</p>
-        </div>
-        <a uiButton variant="outline" routerLink="/personaliza"><ui-icon name="shield" [size]="18" />Crea tu escudo</a>
+        <h1 class="titulo-tienda text-fg">
+          {{ encabezado().titulo }}<span class="text-fg-muted"> {{ encabezado().texto }}</span>
+        </h1>
+        <a routerLink="/personaliza" class="ayuda-kit">
+          <ui-icon name="view_in_ar" [size]="22" />
+          <span><strong>¿No sabes qué necesitas?</strong>Arma tu kit en 3D y te decimos qué va en cada punto.</span>
+        </a>
       </div>
+
+      <nav aria-label="Categorías" class="tira">
+        @for (c of categorias(); track c.value) {
+          <a [routerLink]="c.value ? ['/tienda', c.value] : ['/tienda']" class="tira-item" [class.activa]="c.value === catActiva()" [attr.aria-current]="c.value === catActiva() ? 'page' : null">
+            <img [src]="c.img" alt="" width="88" height="88" class="tira-img" />
+            <span>{{ c.label }}</span>
+          </a>
+        }
+      </nav>
 
       <div class="flex flex-col gap-space-md rounded-lg border border-line bg-surface p-space-md">
         <div class="flex flex-col gap-space-md md:flex-row md:items-center">
-          <ui-segmented label="Categoría" [items]="categorias()" [value]="(categoria() ?? '') === 'accesorios' ? 'accesorio' : (categoria() ?? '')" (valueChange)="irA($event)" />
-          <ui-field for="buscar" icon="search" class="md:ml-auto md:w-72">
+          <ui-field for="buscar" icon="search" class="md:w-80">
             <input uiInput withIcon id="buscar" type="search" placeholder="Buscar por nombre o función" aria-label="Buscar productos"
               [value]="q()" (input)="q.set($any($event.target).value)" />
           </ui-field>
@@ -107,18 +132,22 @@ export class Tienda {
       CORTE: 'Relés para apagar el motor a distancia.',
     };
     return c
-      ? { titulo: c.label, texto: textos[c.value] ?? 'Equipos probados en Colombia. Envío a todo el país.' }
-      : { titulo: 'Tienda de seguridad electrónica', texto: 'Rastreo GPS, control de acceso, accesorios y sensores probados en Colombia. Envío a todo el país.' };
+      ? { titulo: c.label + '.', texto: textos[c.value] ?? 'Equipos probados en Colombia. Envío a todo el país.' }
+      : { titulo: 'Tienda.', texto: 'Todo para proteger tu casa, tu negocio y tus vehículos, listo para conectar y con envío a toda Colombia.' };
   });
   protected readonly migas = computed(() =>
     this.categoria()
-      ? [{ label: 'Inicio', link: '/' }, { label: 'Tienda', link: '/tienda' }, { label: this.encabezado().titulo }]
+      ? [{ label: 'Inicio', link: '/' }, { label: 'Tienda', link: '/tienda' }, { label: this.encabezado().titulo.replace(/\.$/, '') }]
       : [{ label: 'Inicio', link: '/' }, { label: 'Tienda' }],
   );
   protected readonly categorias = computed(() => [
-    { value: '', label: 'Todo' },
-    ...CATEGORIAS.filter((c) => c.value !== 'COMPLEMENTO' && this.productos().some((p) => p.categoria === c.value)).map((c) => ({ value: c.value.toLowerCase(), label: c.label })),
+    { value: '', label: 'Todo', img: '/categorias/mas.svg' },
+    ...CATEGORIAS.filter((c) => c.value !== 'COMPLEMENTO' && this.productos().some((p) => p.categoria === c.value)).map((c) => ({ value: c.value.toLowerCase(), label: c.label, img: imagenDe(c.value) })),
   ]);
+  protected readonly catActiva = computed(() => {
+    const c = this.categoria() ?? '';
+    return c === 'accesorios' ? 'accesorio' : c;
+  });
   /** Fijo por slug: si dependiera del índice cambiaría al llegar la API y NgOptimizedImage lanza NG02953 (corta el render). */
   protected readonly prioritarios = new Set(CATALOGO_LOCAL.slice(0, 4).map((p) => p.slug));
   protected readonly activos = ACTIVOS;
@@ -129,13 +158,15 @@ export class Tienda {
   protected readonly lista = computed(() => {
     const cat = this.categoria();
     const q = sinTildes(this.q().trim());
+    // Primero lo que tiene foto real: la tienda no abre con ilustraciones de categoría.
+    const conFoto = (p: Producto) => (p.imagen.startsWith('/categorias/') ? 1 : 0);
     return this.productos().filter(
       (p) =>
         (!cat || p.categoria === deRuta(cat)) &&
         (!this.activo() || p.activos.includes(this.activo())) &&
         // Sin tildes ("camara" = "cámara") y también por categoría y dónde se usa ("moto", "control de acceso").
         (!q || sinTildes([p.nombre, p.descripcion, p.specs.join(' '), nombreCategoria(p.categoria), ...p.activos.map(nombreActivo)].join(' ')).includes(q)),
-    );
+    ).sort((a, b) => conFoto(a) - conFoto(b));
   });
 
   protected tarjeta = aTarjeta;

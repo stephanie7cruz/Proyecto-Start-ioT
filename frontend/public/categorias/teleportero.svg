@@ -1,18 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Timbre y teleportero">
-  <defs>
-    <radialGradient id="halo" cx="50%" cy="46%" r="60%"><stop offset="0" stop-color="#1fc4cf" stop-opacity=".55"/><stop offset=".55" stop-color="#6b3fa0" stop-opacity=".25"/><stop offset="1" stop-color="#0b1026" stop-opacity="0"/></radialGradient>
-    <linearGradient id="fondo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121a3a"/><stop offset="1" stop-color="#060914"/></linearGradient>
-    <filter id="luz" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-    <pattern id="reja" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0v20" fill="none" stroke="#1fc4cf" stroke-opacity=".07"/></pattern>
-  </defs>
-  <rect width="200" height="200" rx="28" fill="url(#fondo)"/>
-  <rect width="200" height="200" rx="28" fill="url(#reja)"/>
-  <circle cx="100" cy="96" r="92" fill="url(#halo)"/>
-  <ellipse cx="100" cy="170" rx="58" ry="7" fill="#1fc4cf" opacity=".18"/>
-  <g fill="none" stroke="#bff6fa" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#luz)">
-    <style>.t{stroke:#1fc4cf}.r{stroke:#b79be0}.f{fill:#1fc4cf;stroke:none}</style>
+  <rect width="200" height="200" fill="#f1f2f7"/>
+  <ellipse cx="100" cy="170" rx="56" ry="6" fill="#0c1020" opacity=".07"/>
+  <g fill="none" stroke="#0c1020" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <style>.t{stroke:#7c3aed}.r{stroke:#9aa1b8}.f{fill:#7c3aed;stroke:none}</style>
     <rect x="66" y="40" width="68" height="120" rx="16"/><rect x="78" y="54" width="44" height="34" rx="6"/>
       <circle cx="100" cy="71" r="7" class="t"/><circle cx="100" cy="122" r="14"/><path d="M92 146h16" class="t"/>
   </g>
-  <rect x="1" y="1" width="198" height="198" rx="27" fill="none" stroke="#ffffff" stroke-opacity=".08"/>
 </svg>

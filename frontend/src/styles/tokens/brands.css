@@ -36,8 +36,8 @@
   /* Cian de la estrella del logo: anclas y puntos de instalación del configurador. */
   --brand-accent: #1fc4cf;
   --gradient-brand: linear-gradient(135deg, #1fc4cf 0%, #3a8fc0 45%, #6b3fa0 100%);
-  /* Acción: el mismo degradado del logo, profundo para texto blanco (5.1:1 en el tramo más claro). */
-  --gradient-action: linear-gradient(135deg, #0a7a86 0%, #2a6a9c 45%, #5b3592 100%);
+  /* Acción: violeta sólido de Start IoT (texto blanco 7:1). */
+  --gradient-action: linear-gradient(#6d28d9, #6d28d9);
   --sys-text-primary: #111827;
   --sys-text-muted: #5b6475;
   --brand-font: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', Arial, sans-serif;
@@ -54,38 +54,38 @@
 }
 /* La tienda es Start IoT: sin bloque propio, hereda el manual de :root. */
 
-/* ── Start AI · agencia (manual: el del CRM — azul marino, estrella dorada, violeta, Plus Jakarta Sans) ──
-   Siempre oscuro (BrandService lo fuerza), así que claro y oscuro llevan los mismos valores. La acción es
-   dorada con texto azul marino (--action-fg), no blanca como en las otras líneas. */
+/* ── Start AI · agencia: paleta legacy (cobalto #2563eb, cian #06b6d4, azul noche #0f172a), IBM Plex Sans ──
+   Siempre oscuro (BrandService lo fuerza), así que claro y oscuro llevan los mismos valores.
+   La acción es cobalto con texto blanco. */
 [data-brand='start-ai'] {
-  /* En contexto claro (menú del header, tarjetas de /soluciones) solo cambia el color de marca, legible sobre blanco. */
-  --brand-primary: #d5b317;
-  --brand-on-primary: #0a1628;
-  --brand-text: #7a6200;
-  --brand-secondary: #0a1628;
-  --brand-highlight: #6f48a8;
-  --brand-accent: #8760be;
-  --gradient-brand: linear-gradient(135deg, #f4c430 0%, #d5b317 55%, #8760be 100%);
-  --gradient-action: linear-gradient(135deg, #f4c430, #d5b317);
-  --action-fg: #0a1628;
-  --brand-font: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  /* Paleta legacy de Start AI: cobalto, cian y azul noche. */
+  --brand-primary: #2563eb;
+  --brand-on-primary: #ffffff;
+  --brand-text: #1d4ed8;
+  --brand-secondary: #0f172a;
+  --brand-highlight: #0ea5e9;
+  --brand-accent: #06b6d4;
+  --gradient-brand: linear-gradient(135deg, #2563eb, #1d4ed8);
+  --gradient-action: linear-gradient(#2563eb, #2563eb);
+  --action-fg: #ffffff;
+  --brand-font: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
 }
 .dark[data-brand='start-ai'],
 .dark [data-brand='start-ai'] {
-  --sys-bg-canvas: #0a1628;
-  --brand-primary: #d5b317;
-  --brand-on-primary: #0a1628;
-  --brand-text: #f4c430;
-  --brand-secondary: #4fe8ff;
-  --brand-highlight: #b39ddb; /* violeta #8760BE aclarado para leerse sobre el marino */
-  --brand-accent: #4fe8ff;
-  --gradient-brand: linear-gradient(135deg, #f4c430 0%, #d5b317 55%, #8760be 100%);
-  --gradient-action: linear-gradient(135deg, #f4c430, #d5b317);
-  --action-fg: #0a1628;
-  --sys-text-primary: #e8eefb;
-  --sys-text-muted: #a9b6cf;
-  --sys-text-subtle: #8f9cb8; /* 6.4:1 sobre #0a1628 */
-  --brand-font: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  --sys-bg-canvas: #0f172a;
+  --brand-primary: #2563eb;
+  --brand-on-primary: #ffffff;
+  --brand-text: #60a5fa;
+  --brand-secondary: #22d3ee;
+  --brand-highlight: #38bdf8;
+  --brand-accent: #22d3ee;
+  --gradient-brand: linear-gradient(135deg, #2563eb, #1d4ed8);
+  --gradient-action: linear-gradient(#2563eb, #2563eb);
+  --action-fg: #ffffff;
+  --sys-text-primary: #e2e8f0;
+  --sys-text-muted: #94a3b8;
+  --sys-text-subtle: #8b9bb4;
+  --brand-font: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
 }
 
 /* ── Edifica (antes AgentWallet) · finanzas personales ──────────────
@@ -100,7 +100,7 @@
   --brand-highlight: #b98200; /* amarillo legible como texto */
   --brand-accent: #ffb703;
   --gradient-brand: linear-gradient(135deg, #023047, #219ebc);
-  --gradient-action: linear-gradient(135deg, #023047, #1a6f87);
+  --gradient-action: linear-gradient(#023047, #023047);
   --sys-text-primary: #023047;
   --sys-text-muted: #4a6878;
   --brand-font: 'Roboto', 'Segoe UI', Arial, sans-serif;
@@ -123,7 +123,7 @@
 /* ── DriveFlow · telemetría ────────────────────────────────────────── */
 [data-brand='driveflow'] {
   --gradient-brand: linear-gradient(135deg, #2563eb, #10b981);
-  --gradient-action: linear-gradient(135deg, #1d4ed8, #047857);
+  --gradient-action: linear-gradient(#1d4ed8, #1d4ed8);
   --brand-font: 'Roboto', 'Segoe UI', Arial, sans-serif;
   --sys-bg-canvas: var(--p-df-canvas-light);
   --brand-primary: var(--p-df-blue-700);

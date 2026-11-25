@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 export type MarcaLogo = 'start' | 'startiot' | 'startai' | 'edifica' | 'driveflow';
 
 /**
- * Logos de las marcas de Start. `claro` = para fondo oscuro. Start IoT y Start AI usan el logo original de Start
- * (public/marcas/start, extraído del logo oficial; en Start AI solo cambia la palabra). Edifica usa su logo oficial.
+ * Logos de las marcas. `claro` = para fondo oscuro.
+ * La estrella de Start está redibujada en vector a partir del logo oficial (punta, barrido largo y dos patas abiertas),
+ * en color sólido: Start (paraguas) en tinta/blanco, Start IoT en violeta, Start AI en cobalto (paleta legacy).
  */
 @Component({
   selector: 'sio-logo',
@@ -21,18 +22,36 @@ export type MarcaLogo = 'start' | 'startiot' | 'startai' | 'edifica' | 'driveflo
         </svg>
       }
       @default {
-        <!-- Logo original de Start (estrella abierta cian→morado); en Start AI cambia solo la palabra -->
-        <img [src]="'/marcas/start/' + (marca() === 'startai' ? 'start-ai' : 'start-iot') + (claro() ? '-claro' : '') + '.png'" [alt]="nombre()" class="block h-full w-auto" />
+        <svg [attr.viewBox]="caja()" class="block h-full w-auto" role="img" [attr.aria-label]="nombre()" [class]="'start ' + marca()" [class.claro]="claro()">
+          <g class="estrella">
+            <path d="M180 3 L218 131 L194 131 L180 88 L166 131 L142 131 Z" />
+            @if (compacto()) {
+              <path d="M2 151 L440 151 L300 179 L78 180 L247 319 L230 259 L256 259 L289 384 Z" />
+            } @else {
+              <path d="M2 151 L672 151 L300 179 L78 180 L247 319 L230 259 L256 259 L289 384 Z" />
+            }
+            <path d="M104 261 L124 276 L112 318 L146 293 L164 307 L69 384 Z" />
+          </g>
+          @if (compacto()) {
+            <text x="480" y="270" class="palabra grande" [attr.textLength]="sufijo() ? 1060 : 640" lengthAdjust="spacing">START@if (sufijo(); as s) {<tspan class="sufijo">{{ " " + s }}</tspan>}</text>
+          } @else {
+            <text x="176" y="244" class="palabra" [attr.textLength]="sufijo() ? 604 : 390" lengthAdjust="spacing">START@if (sufijo(); as s) {<tspan class="sufijo">{{ " " + s }}</tspan>}</text>
+          }
+        </svg>
       }
     }
   `,
   styles: `
     :host { display: inline-block; height: 2.5rem; }
-    .palabra { font-family: 'IBM Plex Sans', var(--font-sans); font-size: 38px; font-weight: 700; letter-spacing: -1px; fill: var(--x-tinta); }
-    .palabra.oscuro { fill: var(--x-grafito); }
-    .estrella { fill: var(--x-reactor); }
-    .estrella.startiot { fill: var(--x-iot); } .estrella.startai { fill: var(--x-ai); }
-    .sufijo { font-weight: 500; } .sufijo.startiot { fill: var(--x-iot-2); } .sufijo.startai { fill: var(--x-ai); }
+    .palabra { font-family: 'IBM Plex Sans', var(--font-sans); font-size: 70px; font-weight: 700; fill: var(--x-grafito); }
+    .palabra.grande { font-size: 200px; }
+    .claro .palabra { fill: var(--x-tinta); }
+    .estrella { fill: var(--x-grafito); }
+    .claro .estrella { fill: var(--x-tinta); }
+    .startiot .estrella, .startiot .sufijo { fill: var(--x-iot); }
+    .startai .estrella, .startai .sufijo { fill: var(--x-ai); }
+    .claro.startiot .estrella, .claro.startiot .sufijo { fill: var(--x-iot-claro); }
+    .claro.startai .estrella, .claro.startai .sufijo { fill: var(--x-ai-claro); }
     .df-marca { font-family: 'IBM Plex Sans', var(--font-sans); font-size: 52px; font-weight: 700; font-style: italic; letter-spacing: -2px; fill: var(--x-tinta); }
     .df-marca.oscuro { fill: var(--x-grafito); }
     .df-acento { fill: var(--x-df); }
@@ -42,6 +61,12 @@ export type MarcaLogo = 'start' | 'startiot' | 'startai' | 'edifica' | 'driveflo
 export class LogoMarca {
   readonly marca = input<MarcaLogo>('start');
   readonly claro = input(true);
+  /** Estrella con barrido corto y palabra grande: para tamaños pequeños (navbar, footer). */
+  readonly compacto = input(false);
+  protected readonly sufijo = computed(() => ({ startiot: 'IOT', startai: 'AI' })[this.marca() as 'startiot' | 'startai'] ?? '');
+  protected readonly caja = computed(() =>
+    this.compacto() ? `0 0 ${this.sufijo() ? 1550 : 1130} 388` : this.sufijo() ? '0 0 784 388' : '0 0 676 388',
+  );
   protected nombre(): string {
     return { start: 'Start', startiot: 'Start IoT', startai: 'Start AI', edifica: 'Edifica', driveflow: 'DriveFlow' }[this.marca()];
   }

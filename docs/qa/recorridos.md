@@ -1,0 +1,47 @@
+# Recorridos de QA del portal Start (25 nov 2026)
+
+Método: cada recorrido solo **anota hallazgos** en todas las páginas (escritorio 1440 y móvil 390). Después se corrige todo junto y se vuelve a recorrer. Público: ingenieros, empresarios, coordinadores logísticos y personas que protegen su casa.
+
+## Recorrido 1 — hallazgos
+
+### Portada (/)
+- H1 Hero con un solo copy. Debe contar dos momentos: inseguro (impacto) y protegido (calma), y el CTA principal decir «Protege tus activos».
+- H2 CTA secundario «Conoce las líneas» es débil y habla de nosotros, no del cliente.
+- H3 Tarjeta de Edifica con foto genérica de app; Edifica tiene fotos propias (personas reales).
+- H4 Seguridad: «Configura la seguridad de cada activo.» es descriptivo, no vende.
+- H5 Start AI: fotos de máquinas no conectan con el dolor real del cliente (papeleo, gestión documental manual). Debe ser fondo completo con el estrés documental y un diseño más trabajado.
+- H6 Start AI usa amarillo, que no es su paleta. El legacy usa azul cobalto `#2563eb` y cian `#06b6d4` sobre azul noche.
+- H7 Edifica: una sola captura; faltan imágenes (dolor → alivio) y relato.
+- H8 Logos de Start IoT y Start AI: son la misma estrella en degradado. Deben ser SVG de color sólido y distintos entre sí.
+
+### Navbar
+- N1 Logo en PNG con letras finas: se pierde a 28 px. Usar el SVG sólido.
+- N2 Panel: el bloque de marca usa el logo en degradado; pasar al SVG sólido de cada marca.
+
+### Tienda (/tienda, /producto)
+- T1 Productos sin foto muestran una ficha de neón infantil. Reemplazar por ilustración sobria (fondo claro, ícono de línea sólido).
+- T2 Encabezado plano «Tienda de seguridad electrónica». Falta el formato de tienda tipo Apple: título con promesa y tira de categorías.
+
+### Start AI (/servicios, /products, /billing)
+- A1 Todo en amarillo (botones, insignias, precios). Pasar a la paleta legacy cobalto/cian.
+- A2 /servicios: el titular depende de la animación por palabras; si el JS tarda, queda invisible.
+
+### Edifica (/soluciones/edifica) y DriveFlow (/soluciones/driveflow)
+- L1 Titulares que dependen de la animación por palabras (mismo riesgo que A2).
+
+### Footer
+- F1 Usa el logo PNG viejo, fondo claro que no continúa el navbar oscuro, «Modo oscuro» suelto. Falta presentar las 4 marcas y un cierre comercial.
+
+### Flujo de compra
+- Pendiente E2E: agregar al carrito → checkout → pedido creado → URL de Wompi; lista de espera → CRM; cotización → CRM.
+
+## Correcciones del recorrido 1
+- H1/H2 Hero con dos momentos que cambian con la escena: «Basta un descuido para perder lo que te costó años.» → «Protege lo que más quieres. Y vuelve a dormir tranquilo.»; CTA «Protege tus activos» y «Mira las 4 soluciones».
+- H3/H7 Edifica con sus fotos reales (landing-web/public/fotos): relato Antes → Con Edifica → Después, beneficios y foto propia en la tarjeta.
+- H4 Seguridad: «Mira en 3D dónde va cada equipo, antes de comprar.»
+- H5/H6 Start AI: fondo completo de expedientes en papel, «Tu equipo no se contrató para pasar papeles.», tabla hoy → automatizado, paleta legacy cobalto/cian.
+- H8/N1/N2 Logos SVG sólidos redibujados del original: Start (tinta), Start IoT (violeta), Start AI (cobalto); versión compacta para navbar, panel y footer.
+- T1 Fichas de categoría sobrias (fondo claro, trazo grafito, acento violeta). T2 Encabezado tipo Apple Store con tira de categorías; primero productos con foto; nombres sin mayúsculas sostenidas; botones de acción en color sólido.
+- A1 Tokens de Start AI a cobalto/cian en todo el sitio. A2/L1 Verificado: `porPalabras` usa `gsap.from`, el titular es visible sin JS.
+- F1 Footer oscuro con cierre comercial, las 4 marcas y garantías; sin «Modo oscuro».
+- Extra: /api/catalogo/servicios tardaba 4,4 s por llamada al CRM; caché de 10 min en el backend.
