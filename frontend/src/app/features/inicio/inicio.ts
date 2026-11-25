@@ -121,7 +121,7 @@ const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 
     <section id="seguridad" class="papel seguridad scroll-mt-14 border-t border-[var(--x-linea)] pt-20 pb-24 md:pt-28" aria-labelledby="titulo-seguridad">
       <div class="contenedor grid items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)]">
         <div>
-          <sio-logo marca="startiot" [claro]="false" class="h-11!" />
+          <sio-logo marca="startiot" [claro]="false" class="h-24!" />
           <h2 id="titulo-seguridad" class="display mt-5 text-[clamp(1.9rem,3.6vw,3rem)] leading-[1.08] text-[var(--x-grafito)]">Configura la seguridad de cada activo.</h2>
           <p class="mt-4 max-w-[44ch] text-[1.0625rem] leading-relaxed text-[var(--x-grafito-suave)]">
             Eliges el activo, ves en 3D dónde se instala cada equipo y qué necesita para funcionar. Todo llega con su manual.
@@ -175,7 +175,7 @@ const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 
     <section id="automatizacion" class="espacio relative isolate scroll-mt-14 overflow-hidden py-24 md:py-32" aria-labelledby="titulo-ai">
       <div class="contenedor grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div>
-          <sio-logo marca="startai" class="h-11!" />
+          <sio-logo marca="startai" class="h-24!" />
           <h2 id="titulo-ai" class="display mt-5 text-[clamp(1.9rem,3.8vw,3.25rem)] leading-[1.08] text-[var(--x-tinta)]">Automatizamos tu operación con software e IA.</h2>
           <p class="mt-5 max-w-[46ch] text-lg leading-relaxed text-[var(--x-tinta-suave)]">Plataformas, harnesses, MCPs y flujos de n8n. <strong class="font-semibold text-[var(--x-ai)]">Crece 10x en 2027.</strong></p>
 
@@ -197,7 +197,7 @@ const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 
         <div class="fotos-ai relative aspect-[4/3.4] overflow-hidden rounded-2xl">
           @for (f of fotosAi; track f.t; let i = $index) {
             <figure class="foto-ai" [class.primera]="i === 0">
-              <img [src]="f.foto" [alt]="f.alt" loading="lazy" class="size-full object-cover" />
+              <img [src]="f.foto" [alt]="f.alt" decoding="async" class="size-full object-cover" />
               <figcaption><strong>{{ f.t }}</strong><span>{{ f.d }}</span></figcaption>
             </figure>
           }
