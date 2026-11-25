@@ -1,0 +1,54 @@
+/*
+ * Mundo 2030 del paraguas Start (PRODUCT.md › Positioning): noche profunda, luz de reactor, cada línea encendida en
+ * su color. Lo usan la portada, el navbar y el arte SVG (features/inicio/arte). Solo aquí viven los colores literales.
+ */
+:root {
+  --x-noche: #04050b;
+  --x-noche-2: #0a0d1c;
+  --x-vidrio: rgb(255 255 255 / 0.06);
+  --x-vidrio-borde: rgb(255 255 255 / 0.12);
+  --x-tinta: #f4f7ff;
+  --x-tinta-suave: #a9b4d0;
+  --x-papel: #f6f7fb;
+  --x-grafito: #0c1020;
+  --x-grafito-suave: #4a5372;
+
+  /* Reactor (hero) */
+  --x-reactor: #55e6ff;
+  --x-reactor-2: #1fa8ff;
+  --x-reactor-nucleo: #e8fdff;
+  --x-alerta: #ff3b5c;
+
+  /* Start IoT · Seguridad: fuego morado */
+  --x-iot: #8b5cf6;
+  --x-iot-2: #c084fc;
+  --x-iot-3: #f0abfc;
+  --x-iot-fondo: #0d0620;
+
+  /* Start AI · Automatización: oro y galaxia */
+  --x-ai: #f4c430;
+  --x-ai-2: #8760be;
+  --x-ai-fondo: #050a1a;
+  --x-ai-oro: #e9b43a;
+  --x-ai-oro-2: #8c5a12;
+
+  /* Edifica: marino, celeste y amarillo */
+  --x-ed: #023047;
+  --x-ed-2: #219ebc;
+  --x-ed-3: #8ecae6;
+  --x-ed-sol: #ffb703;
+
+  /* DriveFlow: azul y verde */
+  --x-df: #2563eb;
+  --x-df-2: #10b981;
+  --x-df-fondo: #020617;
+}
+
+/* Profundidad 3D: sombras en capas con desplazamiento (colores sólidos, sin degradados en superficies). */
+:root {
+  --x-sombra-1: 0 1px 1px rgb(4 5 11 / 0.08), 0 2px 4px rgb(4 5 11 / 0.08), 0 6px 12px rgb(4 5 11 / 0.08);
+  --x-sombra-2: 0 1px 1px rgb(4 5 11 / 0.1), 0 4px 8px rgb(4 5 11 / 0.1), 0 14px 28px rgb(4 5 11 / 0.14), 0 32px 64px rgb(4 5 11 / 0.18);
+  --x-sombra-3: 0 2px 2px rgb(4 5 11 / 0.12), 0 8px 16px rgb(4 5 11 / 0.16), 0 24px 48px rgb(4 5 11 / 0.22), 0 56px 112px rgb(4 5 11 / 0.28);
+  /* Canto superior iluminado y base oscura: la pieza "sale" de la pantalla. */
+  --x-relieve: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -3px 0 rgb(0 0 0 / 0.28);
+}

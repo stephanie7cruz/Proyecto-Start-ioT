@@ -17,6 +17,7 @@
 @import './tokens/primitives.css';
 @import './tokens/semantic.css';
 @import './tokens/brands.css';
+@import './tokens/mundo2030.css';
 
 /* Todo el portal usa el sistema de diseño (Start AI ya no usa su SCSS legacy). */
 @source '../app';

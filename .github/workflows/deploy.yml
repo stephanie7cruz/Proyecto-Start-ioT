@@ -1,7 +1,8 @@
 # Despliegue a Cloud Run con Workload Identity Federation (sin llaves JSON).
 # main → staging automático. Producción: "Run workflow" con entorno=prod (el entorno "prod" de GitHub exige aprobación).
 # Variables de cada ENTORNO de GitHub (staging / prod), como AgentWallet: GCP_PROJECT (startiot-staging | startiot-prod),
-# WIF_PROVIDER y DEPLOYER_SA (salidas de `tf.sh <ambiente> output`), API_URL (api_uri mientras no haya DNS).
+# WIF_PROVIDER y DEPLOYER_SA (salidas de `tf.sh <ambiente> output`), API_URL (api_uri mientras no haya DNS),
+# EDIFICA_URL (landing de AgentWallet del MISMO ambiente: staging → aw-landing-staging, prod → agentwallet.co).
 name: Deploy
 on:
   push:
@@ -45,6 +46,7 @@ jobs:
       - name: Web
         run: |
           sed -i "s#apiUrl: '.*'#apiUrl: '${{ vars.API_URL }}'#" frontend/src/environments/environment.prod.ts
+          sed -i "s#edificaUrl: '.*'#edificaUrl: '${{ vars.EDIFICA_URL }}'#" frontend/src/environments/environment.prod.ts
           docker build -t $REGISTRO/web:$GITHUB_SHA frontend
           docker push $REGISTRO/web:$GITHUB_SHA
           gcloud run deploy startiot-web$SUFIJO --image $REGISTRO/web:$GITHUB_SHA --region $REGION --quiet

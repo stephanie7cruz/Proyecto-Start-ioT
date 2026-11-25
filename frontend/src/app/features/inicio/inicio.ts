@@ -1,307 +1,463 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
-import { CartService } from '../../core/cart/cart.service';
-import { CATALOGO_LOCAL, Producto, TiendaService } from '../../core/services/tienda.service';
-import { aTarjeta } from '../tienda/tienda';
-import { CopPipe, UiButton, UiIcon, UiProductCard } from '../../shared/ui';
-import { ACTIVOS, ActivoId, cld } from '../personaliza/configurador.data';
-import { FOTOS } from '../personaliza/fotos';
-import { Personaliza } from '../personaliza/personaliza';
+import { RouterLink } from '@angular/router';
+import { CATALOGO_LOCAL, TiendaService } from '../../core/services/tienda.service';
+import { ProposalService } from '../../core/services/proposal.service';
+import { CopPipe, UiIcon } from '../../shared/ui';
 import { ESCRITORIO, momento } from '../../core/motion/gsap';
+import { RegistroForm } from '../ecosistema/ecosistema';
+import { environment } from '../../../environments/environment';
+import { Destello, Galaxia, Llamas, Plataforma, Reactor, Ruta, Sonda } from './arte';
 
-/** Las tres caras del mundo bajo control (con personas): hogar, logística y empresa con personal en ruta. */
-const TRIPTICO = [
-  {
-    id: 'hogar', titulo: 'En tu casa', imagen: FOTOS.u_hogar.src, pos: '50% 40%', alt: 'Una mamá abraza a su hija junto a su perro en el patio',
-    estados: [
-      { icono: 'school', texto: 'Sofía llegó a casa · 4:05 p. m.' },
-      { icono: 'lock', texto: 'Puerta principal cerrada' },
-      { icono: 'pets', texto: 'Tu perro, en el patio' },
-    ],
-  },
-  {
-    id: 'logistica', titulo: 'En tu operación', imagen: FOTOS.u_logistica.src, pos: '60% 88%', alt: 'Un operador revisa en sus pantallas el mapa de sus camiones',
-    estados: [
-      { icono: 'task_alt', texto: 'Entrega N.º 128 confirmada' },
-      { icono: 'local_shipping', texto: 'Camión 3 · en ruta · 62 km/h' },
-      { icono: 'power_settings_new', texto: 'Furgón 2 · motor apagado' },
-    ],
-  },
-  {
-    id: 'ruta', titulo: 'Con tu equipo en ruta', imagen: FOTOS.u_ruta.src, pos: '50% 50%', alt: 'Una vendedora registra la visita en su tableta frente a la estantería de una tienda',
-    estados: [
-      { icono: 'storefront', texto: 'Laura · visita 12 de 15' },
-      { icono: 'route', texto: 'Ruta norte al día' },
-      { icono: 'person_pin_circle', texto: 'Carlos llegó al cliente' },
-    ],
-  },
+/** Código de referido de Start IoT en AgentWallet (backend: agentwallet.codigo-referido). */
+const REFERIDO = 'STARTIOT';
+
+/** Las cuatro líneas: un banner de cuatro franjas verticales (el navbar dice lo mismo). */
+const LINEAS = [
+  { id: 'seguridad', nombre: 'Start IoT', titulo: 'Seguridad', frase: 'GPS, cámaras, control de acceso y alarmas para vehículos, hogares y operaciones.', dato: 'Hardware listo para conectar', clase: 'l-iot' },
+  { id: 'automatizacion', nombre: 'Start AI', titulo: 'Automatización', frase: 'Agentes de IA, MCP y flujos n8n que ejecutan procesos de punta a punta.', dato: 'Software e IA para empresas', clase: 'l-ai' },
+  { id: 'edifica', nombre: 'Edifica', titulo: 'Finanzas', frase: 'Finanzas personales con IA gobernada: metas, presupuesto y cuentas conectadas.', dato: 'App móvil', clase: 'l-ed' },
+  { id: 'driveflow', nombre: 'DriveFlow', titulo: 'Movilidad', frase: 'Seguridad y control para tu moto: GPS, documentos y mantenimiento.', dato: 'Lista de espera abierta', clase: 'l-df' },
+] as const;
+
+/** Puntos de instalación que se encienden sobre el carro al activar el sistema. */
+const PUNTOS_KIT = [
+  { t: 'Rastreador GPS', d: 'Ubicación cada 10 s', x: 52, y: 40 },
+  { t: 'Botón de pánico', d: 'Alerta al celular', x: 33, y: 30 },
+  { t: 'Corte de motor', d: 'Apagado remoto', x: 68, y: 56 },
+  { t: 'Cámara', d: 'Grabación en ruta', x: 60, y: 22 },
 ];
 
-/** Para qué protege cada quien: el servicio, no el objeto. */
-const SEGMENTOS: { activo: ActivoId; titulo: string; para: string; imagen: string }[] = [
-  { activo: 'carro', titulo: 'Tu camioneta familiar', para: 'Si alguien la mueve, tu celular se entera primero.', imagen: FOTOS.u_familia.src },
-  { activo: 'moto', titulo: 'El domiciliario y su moto', para: 'Moto rastreada, jornada asegurada.', imagen: FOTOS.u_domiciliario.src },
-  { activo: 'camion', titulo: 'Tus camiones de reparto', para: 'Ruta vista, entrega lista.', imagen: FOTOS.u_reparto.src },
-  { activo: 'personas', titulo: 'Tus vendedores TAT y mercaderistas', para: 'Cada visita marcada, cada ruta cumplida.', imagen: FOTOS.u_vendedoras.src },
-  { activo: 'carga', titulo: 'Tu mercancía en carretera', para: 'Del cargue al descargue, siempre a la vista.', imagen: FOTOS.u_tractos.src },
-  { activo: 'mascotas', titulo: 'Tu perro suelto en la finca', para: 'Si se va muy lejos, tú te enteras.', imagen: FOTOS.u_perro.src },
-  { activo: 'finca', titulo: 'Tu finca, vigilada', para: 'Potrero con sensor, ganado sin temor.', imagen: FOTOS.u_finca.src },
-  { activo: 'casa', titulo: 'Tu casa, a la vista', para: 'Casa con cámara, familia tranquila.', imagen: FOTOS.u_casa.src },
-  { activo: 'flotas', titulo: 'Toda tu flota', para: 'Flota en pantalla, operación que no falla.', imagen: FOTOS.u_flota.src },
-  { activo: 'negocio', titulo: 'Tu local', para: 'Local vigilado, negocio cuidado.', imagen: ACTIVOS.find((a) => a.id === 'negocio')!.imagen },
+const ACTIVOS_KIT = [
+  { id: 'carro', nombre: 'Carro y camioneta', icono: 'directions_car' },
+  { id: 'moto', nombre: 'Moto', icono: 'two_wheeler' },
+  { id: 'flotas', nombre: 'Flotas y logística', icono: 'local_shipping' },
+  { id: 'casa', nombre: 'Casa y apartamento', icono: 'home' },
+  { id: 'negocio', nombre: 'Oficina o local', icono: 'storefront' },
+  { id: 'finca', nombre: 'Finca', icono: 'cottage' },
 ];
 
-const PASOS = [
-  { icono: 'touch_app', titulo: 'Elige qué proteger', texto: 'Tu camioneta, tu moto, tus camiones, tu equipo en ruta, tu casa o tu finca.' },
-  { icono: '3d_rotation', titulo: 'Mira dónde va cada equipo', texto: 'Gira tu vehículo en 3D: cada equipo aparece en su lugar, con lo que necesita para funcionar.' },
-  { icono: 'shield', titulo: 'Guarda tu escudo y paga', texto: 'Te llega listo para conectar, con sus manuales de uso.' },
+const TECNICO = [
+  { t: 'Agentes de IA', d: 'Atienden, califican y hacen seguimiento por WhatsApp.' },
+  { t: 'MCP', d: 'Conectamos tus sistemas para que la IA actúe con tus datos.' },
+  { t: 'RAG', d: 'Respuestas con tus documentos y tu catálogo, no inventadas.' },
+  { t: 'Flujos n8n', d: 'Procesos que se ejecutan solos y escalan contigo.' },
+  { t: 'Harness y evaluación', d: 'Cada agente se mide antes de tocar a un cliente.' },
+  { t: 'Analítica', d: 'Tableros con lo que pasa en tu negocio, hoy.' },
 ];
+
+const DF_DATOS = ['Gasolina', 'Mantenimiento', 'Odómetro', 'Rutas recorridas', 'SOAT', 'Tecnomecánica', 'Multas', 'Impuestos', 'Navegación', 'GPS'];
 
 /**
- * Inicio de Start IoT (plan del 22 nov 2026): vende seguridad y lleva a «Crea tu escudo de seguridad».
- * 1 · Dos mundos con personas: de noche y sin saber; luego el tríptico bajo control (hogar, logística, equipo en
- *     ruta), con GSAP y fijo mientras bajas en escritorio.
- * 2 · Una sola sección: los 3 pasos se explican mientras pasan los segmentos orientados al servicio.
- * 3 · La herramienta completa. 4 · Lo más pedido y manuales.
- * Sin GSAP o con reduced-motion se ve el mundo bajo control y todo es legible.
+ * Portada paraguas de Start (plan 3, 25 nov 2026). Público: ingenieros, empresarios y coordinadores logísticos.
+ * Tono sobrio: IBM Plex Sans, colores sólidos, radios pequeños, profundidad con sombras en capas.
+ * 1 · Hero: la frase a la izquierda y el reactor completo a la derecha.
+ * 2 · Las cuatro líneas en un banner de franjas verticales (la del cursor se expande).
+ * 3 · Seguridad (vitrina del kit), 4 · Automatización (galaxia y sonda), 5 · Edifica, 6 · DriveFlow.
  */
 @Component({
   selector: 'app-inicio',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, CopPipe, Personaliza, UiButton, UiIcon, UiProductCard],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  imports: [RouterLink, CopPipe, UiIcon, RegistroForm, Reactor, Llamas, Galaxia, Sonda, Destello, Ruta, Plataforma],
   template: `
-    <!-- 1 · Dos mundos -->
-    <section class="banner relative isolate overflow-hidden bg-[var(--p-slate-950)] text-white">
-      <div class="relative h-[min(94svh,860px)] min-h-[620px]">
-        <div class="mundo-b absolute inset-0 grid grid-rows-3 gap-1 lg:grid-cols-3 lg:grid-rows-1">
-          @for (t of triptico; track t.id) {
-            <figure class="panel relative m-0 overflow-hidden">
-              <img [src]="t.imagen" [alt]="t.alt" [style.object-position]="t.pos" class="absolute inset-0 size-full object-cover" />
-              <div class="velo-panel absolute inset-0" aria-hidden="true"></div>
-              <figcaption class="absolute top-space-sm left-space-sm flex flex-col items-start gap-space-xs lg:top-24 lg:left-space-md">
-                <span class="rounded-full bg-[var(--sys-scrim)] px-space-sm py-0.5 text-label-md font-semibold">{{ t.titulo }}</span>
-                <ul class="estados flex flex-col gap-1 max-lg:hidden">
-                  @for (e of t.estados; track e.texto) {
-                    <li class="placa-clara flex items-center gap-space-xs rounded-full bg-surface px-space-sm py-1 text-label-md text-fg shadow-elev-2">
-                      <ui-icon [name]="e.icono" [size]="16" class="text-success" />{{ e.texto }}
-                    </li>
-                  }
-                </ul>
-              </figcaption>
-            </figure>
-          }
-        </div>
-
-        <!-- Mundo inseguro (encima; se va al bajar) -->
-        <div class="mundo-a absolute inset-0">
-          <!-- A plena luz y sin velo: la escena del robo se tiene que ver -->
-          <img [src]="inseguro" alt="Asiento de un carro cubierto de vidrios: le rompieron la ventana para robarlo" class="foto-robo absolute inset-0 size-full object-cover object-[50%_60%]" fetchpriority="high" />
-          <ul class="alerta pointer-events-none absolute top-[14%] right-[5%] flex flex-col items-end gap-space-xs" aria-hidden="true">
-            <li class="flex items-center gap-1 rounded-full bg-danger px-space-sm py-1 text-label-md font-semibold text-white shadow-elev-3"><span class="sirena size-2 rounded-full bg-[var(--p-white)]"></span>Vidrio roto · 2:14 p. m.</li>
-            <li class="flex items-center gap-1 rounded-full bg-danger px-space-sm py-1 text-label-md font-semibold text-white shadow-elev-3"><span class="sirena size-2 rounded-full bg-[var(--p-white)]"></span>Puerta forzada en la entrada</li>
-            <li class="flex items-center gap-1 rounded-full bg-danger px-space-sm py-1 text-label-md font-semibold text-white shadow-elev-3"><span class="sirena size-2 rounded-full bg-[var(--p-white)]"></span>La camioneta salió sin ti</li>
-          </ul>
-        </div>
-
-        <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[var(--p-slate-950)] to-transparent pt-32 pb-space-xl">
-          <div class="page-container pointer-events-auto flex flex-col gap-space-md">
-            <div class="grid [grid-template-areas:'t']">
-              <p class="titular-a max-w-[20ch] text-[2.25rem] leading-[1.06] font-bold tracking-tight [grid-area:t] md:text-[3.5rem]" aria-hidden="true">
-                <span class="nota mb-space-xs block text-body-md font-semibold tracking-normal">Bogotá, martes 2:14 p. m.</span>
-                Le rompieron el vidrio a plena luz del día. Y nadie vio nada.
-              </p>
-              <h1 class="titular-b max-w-[20ch] text-[2.25rem] leading-[1.06] font-bold tracking-tight [grid-area:t] md:text-[3.5rem]">
-                Casa vigilada, camioneta ubicada, empresa controlada.
-              </h1>
-            </div>
-            <p class="max-w-2xl text-body-lg text-white/90">
-              Para quien cuida su casa y para quien cuida las de otros: GPS, cámaras, cerraduras y sensores listos para conectar, con su manual. Lo que se vigila no se pierde.
-            </p>
-            <div class="flex flex-wrap gap-space-sm">
-              <a uiButton size="lg" href="#crea-tu-escudo"><ui-icon name="shield" />Crea tu escudo de seguridad</a>
-              <a uiButton size="lg" variant="outline" routerLink="/tienda" class="border-white/70 bg-transparent text-white hover:bg-white/10">Ver la tienda</a>
-            </div>
-            <ul class="flex flex-wrap gap-x-space-md gap-y-space-xs text-body-md" aria-label="¿Quién eres?">
-              <li><a [routerLink]="[]" [queryParams]="{ activo: 'casa' }" fragment="crea-tu-escudo" class="inline-flex items-center gap-1 underline-offset-4 hover:underline"><ui-icon name="home" [size]="18" />Quiero proteger mi casa</a></li>
-              <li><a routerLink="/tienda" class="inline-flex items-center gap-1 underline-offset-4 hover:underline"><ui-icon name="construction" [size]="18" />Soy instalador</a></li>
-              <li><a routerLink="/contacto" class="inline-flex items-center gap-1 underline-offset-4 hover:underline"><ui-icon name="security" [size]="18" />Tengo una empresa de seguridad</a></li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2 · Una sola sección: 3 pasos mientras pasan los segmentos -->
-    <section class="pasos-seg overflow-hidden border-b border-line bg-[var(--sys-bg-canvas)] py-space-xl lg:py-0" aria-labelledby="titulo-pasos">
-      <div class="lg:flex lg:h-[calc(100svh-4rem)] lg:items-center">
-        <div class="page-container w-full lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-center lg:gap-space-xl">
-          <div>
-            <h2 id="titulo-pasos" class="text-headline-xl-mobile text-fg md:text-headline-xl">Crea tu escudo en 3 pasos</h2>
-            <ol class="mt-space-lg flex flex-col gap-space-md">
-              @for (p of pasos; track p.titulo; let i = $index) {
-                <li class="paso flex gap-space-sm transition-opacity duration-300" [class.activo]="pasoActivo() === i">
-                  <span class="num tnum grid size-11 shrink-0 place-items-center rounded-full text-title-md font-bold">{{ i + 1 }}</span>
-                  <span>
-                    <span class="flex items-center gap-space-xs text-title-lg text-fg"><ui-icon [name]="p.icono" [size]="22" class="text-highlight" />{{ p.titulo }}</span>
-                    <span class="mt-1 block text-body-md text-fg-muted">{{ p.texto }}</span>
-                  </span>
-                </li>
-              }
-            </ol>
-          </div>
-          <!-- La franja se recorta en su columna: al avanzar no tapa los pasos -->
-          <div class="min-w-0 lg:overflow-hidden">
-          <ul class="pista mt-space-lg flex snap-x gap-space-md overflow-x-auto pb-space-sm lg:mt-0" aria-label="¿Qué quieres proteger?">
-            @for (s of segmentos; track s.titulo) {
-              <li class="w-[16rem] shrink-0 snap-start md:w-[19rem]">
-                <a [routerLink]="[]" [queryParams]="{ activo: s.activo }" fragment="crea-tu-escudo" class="group block overflow-hidden rounded-[18px] bg-surface shadow-elev-2 transition-shadow hover:shadow-elev-3">
-                  <span class="relative block aspect-[4/5] overflow-hidden">
-                    <img [src]="cld(s.imagen, 960)" [alt]="s.titulo" loading="lazy" class="size-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                    <span class="velo-tarjeta absolute inset-0" aria-hidden="true"></span>
-                    <span class="absolute inset-x-0 bottom-0 p-space-md text-white">
-                      <span class="block text-title-lg leading-tight font-bold">{{ s.titulo }}</span>
-                      <span class="mt-1 block text-body-sm text-white/90">{{ s.para }}</span>
-                      <span class="mt-space-sm inline-flex items-center gap-1 text-label-md font-semibold">Crear su escudo<ui-icon name="arrow_forward" [size]="18" class="transition-transform group-hover:translate-x-1" /></span>
-                    </span>
-                  </span>
-                </a>
-              </li>
-            }
-          </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3 · La herramienta completa -->
-    <section id="crea-tu-escudo" class="scroll-mt-16 border-b border-line bg-surface">
-      <div class="page-container py-space-lg">
-        <div class="mb-space-sm flex flex-wrap items-end justify-between gap-space-sm">
-          <h2 class="text-headline-lg text-fg">Crea tu escudo de seguridad</h2>
-          <p class="text-body-md text-fg-muted">Toca cada equipo: ves dónde va, qué necesita para funcionar y cuánto suma.</p>
-        </div>
-        <app-personaliza [embebido]="true" [activo]="activo()" />
-      </div>
-    </section>
-
-    <!-- 4 · Lo más pedido -->
-    <section class="page-container py-space-2xl">
-      <div class="flex flex-wrap items-end justify-between gap-space-md">
+    <!-- 1 · Hero: frase a la izquierda, reactor completo a la derecha -->
+    <section class="portada relative isolate overflow-hidden" aria-labelledby="titulo-hero">
+      <div class="contenedor grid min-h-[calc(100svh-3.25rem)] items-center gap-10 py-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
         <div>
-          <h2 class="text-headline-xl-mobile text-fg md:text-headline-xl">Lo más pedido</h2>
-          <p class="mt-space-xs text-body-lg text-fg-muted">Rastreo desde {{ desde() | cop }}. Precios con IVA y envío incluido.</p>
+          <h1 id="titulo-hero" class="display titulo-hero">
+            Tecnología que protege, automatiza y rinde cuentas.
+          </h1>
+          <p class="sub-hero mt-6 max-w-[50ch] text-[1.0625rem] leading-relaxed md:text-lg">
+            Seguridad electrónica, automatización con IA, finanzas personales y movilidad conectada. Un mismo equipo de ingeniería detrás.
+          </p>
+          <div class="cta-hero mt-8 flex flex-wrap items-center gap-4">
+            <a href="#lineas" class="boton-claro">Conoce las líneas</a>
+            <a routerLink="/tienda" class="enlace-claro">Ver tienda<ui-icon name="chevron_right" [size]="18" /></a>
+          </div>
         </div>
-        <a uiButton variant="outline" routerLink="/tienda">Ver toda la tienda<ui-icon name="arrow_forward" [size]="18" /></a>
+        <div class="escena mx-auto w-full max-w-[540px]">
+          <sio-reactor class="reactor block aspect-square w-full" />
+        </div>
       </div>
-      <ul class="mt-space-lg grid gap-space-md sm:grid-cols-2 lg:grid-cols-4">
-        @for (p of destacados(); track p.slug) {
-          <li><ui-product-card [product]="tarjeta(p)" (add)="agregar(p)" (info)="router.navigate(['/producto', p.slug])" /></li>
+    </section>
+
+    <!-- 2 · Las cuatro líneas: un banner de franjas verticales -->
+    <section id="lineas" class="papel scroll-mt-14 pt-20 pb-24 md:pt-28" aria-labelledby="titulo-lineas">
+      <div class="contenedor">
+        <h2 id="titulo-lineas" class="display text-[clamp(1.75rem,3.4vw,2.75rem)] leading-[1.1] text-[var(--x-grafito)]">Líneas de negocio</h2>
+        <p class="mt-3 max-w-[60ch] text-[1.0625rem] text-[var(--x-grafito-suave)]">Cuatro soluciones operadas por Start, cada una con su propio producto, soporte y canal de venta.</p>
+      </div>
+      <ul class="franjas contenedor mt-10" aria-label="Líneas de negocio">
+        @for (l of lineas; track l.id; let i = $index) {
+          <li class="franja" [class]="l.clase" [class.activa]="franja() === i" (mouseenter)="franja.set(i)" (focusin)="franja.set(i)">
+            <a [href]="'#' + l.id" class="franja-enlace">
+              <span class="franja-arte" aria-hidden="true">
+                @switch (l.id) {
+                  @case ('seguridad') { <sio-llamas class="block h-full w-full" /> }
+                  @case ('automatizacion') { <sio-galaxia class="absolute inset-0" /> }
+                  @case ('edifica') { <sio-destello class="block h-full w-full" /> }
+                  @case ('driveflow') { <sio-ruta class="block h-full w-full" /> }
+                }
+              </span>
+              <span class="franja-texto">
+                <span class="franja-marca">{{ l.nombre }}</span>
+                <span class="display franja-titulo">{{ l.titulo }}</span>
+                <span class="franja-frase">{{ l.frase }}</span>
+                <span class="franja-pie"><span>{{ l.dato }}</span><ui-icon name="arrow_forward" [size]="18" /></span>
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+      <ul class="confianza contenedor mt-10" aria-label="Por qué comprar en Start">
+        @for (c of confianza; track c.t) {
+          <li><ui-icon [name]="c.i" [size]="22" class="text-[var(--x-grafito)]" /><span><strong>{{ c.t }}</strong>{{ c.d }}</span></li>
         }
       </ul>
     </section>
 
-    <!-- 5 · Manuales -->
-    <section class="page-container pb-space-2xl">
-      <div class="flex flex-col items-start justify-between gap-space-lg rounded-[16px] bg-action p-space-xl text-white md:flex-row md:items-center">
+    <!-- 3 · Seguridad: la vitrina del kit -->
+    <section id="seguridad" class="papel seguridad scroll-mt-14 border-t border-[var(--x-linea)] pt-20 pb-24 md:pt-28" aria-labelledby="titulo-seguridad">
+      <div class="contenedor grid items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)]">
         <div>
-          <h2 class="text-headline-xl-mobile md:text-headline-xl">Tu compra incluye los manuales de uso</h2>
-          <p class="mt-space-xs max-w-2xl text-body-lg">Cada equipo llega listo para conectar, con su guía paso a paso.</p>
+          <p class="marca-seccion"><span class="punto p-iot"></span>Start IoT · Seguridad</p>
+          <h2 id="titulo-seguridad" class="display mt-3 text-[clamp(1.9rem,3.6vw,3rem)] leading-[1.08] text-[var(--x-grafito)]">Configura la seguridad de cada activo.</h2>
+          <p class="mt-4 max-w-[44ch] text-[1.0625rem] leading-relaxed text-[var(--x-grafito-suave)]">
+            Eliges el activo, ves en 3D dónde se instala cada equipo y qué necesita para funcionar. Todo llega con su manual.
+          </p>
+          <ul class="activos mt-7" aria-label="Elige qué proteger">
+            @for (c of activosKit; track c.id) {
+              <li>
+                <a routerLink="/personaliza" [queryParams]="{ activo: c.id }" class="activo">
+                  <ui-icon [name]="c.icono" [size]="20" class="text-[var(--x-iot)]" /><span>{{ c.nombre }}</span><ui-icon name="chevron_right" [size]="18" class="ml-auto opacity-40" />
+                </a>
+              </li>
+            }
+          </ul>
+          <div class="mt-7 flex flex-wrap gap-3">
+            <a routerLink="/personaliza" class="boton-oscuro">Personaliza tu kit</a>
+            <a routerLink="/tienda" class="boton-borde">Ver tienda</a>
+          </div>
         </div>
-        <a routerLink="/manuales" class="inline-flex h-12 shrink-0 items-center gap-space-sm rounded-md bg-surface px-space-lg text-title-md font-semibold text-brand-text transition-opacity hover:opacity-90">
-          <ui-icon name="menu_book" />Buscar un manual
-        </a>
+
+        <div class="vitrina relative" [class.activa]="sistema()" (pointermove)="luz($event)">
+          <div class="vitrina-3d relative aspect-[16/11]">
+            @if (browser) {
+              <model-viewer src="/3d/carro.glb" alt="Camioneta en 3D sobre la plataforma" auto-rotate rotation-per-second="14deg"
+                camera-orbit="35deg 78deg 92%" camera-target="auto 0.55m auto" interaction-prompt="none" disable-zoom
+                shadow-intensity="1.2" shadow-softness="0.6" exposure="1.05" environment-image="neutral" class="absolute inset-0 size-full"></model-viewer>
+            }
+            @if (sistema()) {
+              @for (p of puntosKit; track p.t; let i = $index) {
+                <span class="punto-hud" [style.left.%]="p.x" [style.top.%]="p.y" [style.--i]="i">
+                  <span class="anillo-hud"></span><span class="texto-hud"><strong>{{ p.t }}</strong><span>{{ p.d }}</span></span>
+                </span>
+              }
+              <span class="barrido" aria-hidden="true"></span>
+            }
+            <sio-plataforma class="plataforma pointer-events-none absolute inset-x-[4%] bottom-[-2%] -z-10 block" />
+          </div>
+          <div class="barra-vitrina">
+            <button type="button" class="boton-sistema" [class.encendido]="sistema()" (click)="sistema.set(!sistema())" [attr.aria-pressed]="sistema()">
+              <ui-icon [name]="sistema() ? 'visibility_off' : 'my_location'" [size]="18" />{{ sistema() ? 'Ocultar puntos de instalación' : 'Ver puntos de instalación' }}
+            </button>
+            <a routerLink="/tienda/gps" class="oferta">
+              <span class="text-[var(--x-grafito-suave)]">Rastreador GPS desde</span>
+              <strong class="tnum">{{ desde() | cop }}</strong>
+              <ui-icon name="arrow_forward" [size]="18" />
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 · Automatización: galaxia y sonda -->
+    <section id="automatizacion" class="espacio relative isolate scroll-mt-14 overflow-hidden py-24 md:py-32" aria-labelledby="titulo-ai">
+      <sio-galaxia class="absolute inset-0 -z-10" />
+      <div class="contenedor grid items-center gap-12 lg:grid-cols-2">
+        <div>
+          <p class="marca-seccion m-ai"><span class="punto p-ai"></span>Start AI · Automatización</p>
+          <h2 id="titulo-ai" class="display mt-3 text-[clamp(1.9rem,3.8vw,3.25rem)] leading-[1.08] text-[var(--x-tinta)]">Automatiza tus procesos de forma escalable.</h2>
+          <p class="mt-5 max-w-[46ch] text-lg leading-relaxed text-[var(--x-tinta-suave)]">Plataformas, harnesses, MCPs y flujos de n8n. <strong class="font-semibold text-[var(--x-ai)]">Crece 10x en 2027.</strong></p>
+
+          <article class="nexus tarjeta-oscura mt-9" (pointermove)="luz($event)">
+            <div class="flex items-baseline justify-between gap-4">
+              <h3 class="display text-xl text-[var(--x-tinta)]">NEXUS</h3>
+              <span class="text-sm text-[var(--x-tinta-suave)]">Producto estrella</span>
+            </div>
+            <p class="mt-2 text-[var(--x-tinta-suave)]">El núcleo de tu operación: CRM con IA, agentes que atienden por WhatsApp y asignación automática de leads, en una sola plataforma.</p>
+            <p class="tnum mt-4 text-[var(--x-tinta)]"><span class="font-semibold">{{ 1500000 | cop }}</span> de implementación · <span class="font-semibold">{{ 300000 | cop }}</span> al mes</p>
+            <div class="mt-5 flex flex-wrap items-center gap-4">
+              <button type="button" class="boton-oro" (click)="agregarNexus()">
+                <ui-icon [name]="enPropuesta() ? 'check' : 'add'" [size]="18" />{{ enPropuesta() ? 'En tu propuesta' : 'Agregar a mi propuesta' }}
+              </button>
+              <a routerLink="/products" class="enlace-claro oro">Ver componentes y servicios<ui-icon name="chevron_right" [size]="18" /></a>
+            </div>
+          </article>
+        </div>
+        <sio-sonda class="sonda mx-auto block w-full max-w-[540px]" />
+      </div>
+      <div class="contenedor mt-20">
+        <h3 class="text-sm font-semibold text-[var(--x-tinta-suave)]">Lo que construimos para tu negocio</h3>
+        <dl class="tecnico mt-5 grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+          @for (t of tecnico; track t.t) {
+            <div class="item-tecnico">
+              <dt class="display text-lg text-[var(--x-tinta)]">{{ t.t }}</dt>
+              <dd class="mt-1 text-[var(--x-tinta-suave)]">{{ t.d }}</dd>
+            </div>
+          }
+        </dl>
+      </div>
+    </section>
+
+    <!-- 5 · Edifica -->
+    <section id="edifica" class="edifica relative scroll-mt-14 overflow-hidden" aria-labelledby="titulo-edifica">
+      <div class="contenedor grid items-center gap-12 py-24 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:py-32">
+        <div>
+          <img src="/marcas/edifica/edifica-logo.svg" alt="Edifica" class="h-9 w-auto" />
+          <h2 id="titulo-edifica" class="display mt-6 text-[clamp(1.9rem,3.6vw,3rem)] leading-[1.1] text-[var(--x-ed)]">Tu libertad financiera, con una IA que rinde cuentas.</h2>
+          <p class="mt-5 max-w-[46ch] text-lg leading-relaxed text-[var(--x-grafito-suave)]">
+            App con inteligencia artificial y gobernanza sobre la IA: sigue tus finanzas personales, cumple tus metas y aprende a manejar tu dinero. Te aconseja y te guía; tú decides.
+          </p>
+          <div class="mt-8 flex flex-wrap items-center gap-4">
+            <a [href]="urlEdifica" class="boton-edifica">Descarga la app<ui-icon name="download" [size]="18" /></a>
+            <span class="text-sm text-[var(--x-grafito-suave)]">Llegas con el código <strong class="text-[var(--x-ed)]">{{ referido }}</strong></span>
+          </div>
+        </div>
+        <div class="telefono-escena relative mx-auto">
+          <sio-destello class="pointer-events-none absolute -top-16 -left-40 -z-10 block h-64 w-96 opacity-90" />
+          @for (c of capturasEdifica; track c.src) {
+            <figure class="telefono"><img [src]="c.src" [alt]="c.alt" loading="lazy" class="size-full object-cover object-top" /></figure>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 · DriveFlow -->
+    <section id="driveflow" class="driveflow relative isolate scroll-mt-14 overflow-hidden py-24 md:py-32" aria-labelledby="titulo-df">
+      <sio-ruta class="pointer-events-none absolute right-0 bottom-0 -z-10 block h-[60%] w-[70%] opacity-50" />
+      <div class="contenedor grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div>
+          <img src="/marcas/driveflow/logo.png" alt="DriveFlow" class="logo-df -ml-3 h-20 w-auto" />
+          <h2 id="titulo-df" class="display mt-4 text-[clamp(1.9rem,3.6vw,3rem)] leading-[1.1] text-[var(--x-tinta)]">Tu moto, conectada y protegida.</h2>
+          <p class="mt-5 max-w-[46ch] text-lg leading-relaxed text-[var(--x-tinta-suave)]">Seguridad personalizada para tu moto y todo lo que la rodea, en una sola app.</p>
+          <ul class="mt-6 flex flex-wrap gap-2" aria-label="Lo que ves en DriveFlow">
+            @for (d of dfDatos; track d) { <li class="chip-df">{{ d }}</li> }
+          </ul>
+          <div class="formulario-df mt-8">
+            <h3 class="text-lg font-semibold">Únete a la lista de espera</h3>
+            <p class="mt-1 text-sm">Te avisamos primero cuando abramos.</p>
+            <div class="mt-4" data-brand="driveflow"><app-registro-form linea="driveflow" /></div>
+          </div>
+        </div>
+        <div class="relative min-h-[34rem]">
+          <div class="moto absolute inset-0">
+            @if (browser) {
+              <model-viewer src="/3d/moto.glb" alt="Moto en 3D" auto-rotate rotation-per-second="12deg" camera-orbit="300deg 78deg 95%"
+                interaction-prompt="none" disable-zoom shadow-intensity="1.2" exposure="0.9" environment-image="neutral" class="absolute inset-0 size-full"></model-viewer>
+            }
+          </div>
+          <div class="telefono-escena absolute right-[6%] bottom-0 w-[min(46%,250px)]!">
+            @for (c of capturasDf; track c.src) {
+              <figure class="telefono t-df"><img [src]="c.src" [alt]="c.alt" loading="lazy" class="size-full object-cover object-top" /></figure>
+            }
+          </div>
+        </div>
       </div>
     </section>
   `,
   styles: `
-    .velo-panel { background: linear-gradient(180deg, color-mix(in srgb, var(--p-slate-950) 45%, transparent), transparent 35%, transparent 60%, color-mix(in srgb, var(--p-slate-950) 55%, transparent)); }
-    .velo-tarjeta { background: linear-gradient(180deg, transparent 40%, color-mix(in srgb, var(--p-slate-950) 85%, transparent)); }
-    .titular-a, .alerta, .mundo-a { opacity: 0; }
-    /* Foto del robo clara y nítida; el texto se apoya solo en el degradado de abajo */
-    .foto-robo { filter: brightness(1.08) contrast(1.06) saturate(1.05); }
-    .titular-a { text-shadow: 0 2px 18px color-mix(in srgb, var(--p-slate-950) 70%, transparent); }
-    .nota { color: color-mix(in srgb, var(--p-white) 85%, transparent); }
-    .sirena { animation: sirena 1s steps(2, jump-none) infinite; }
-    @keyframes sirena { 50% { opacity: .2; } }
-    .paso { opacity: .55; }
-    .paso.activo { opacity: 1; }
-    .paso .num { background: var(--sys-bg-surface-2); color: var(--sys-text-primary); }
-    .paso.activo .num { background-image: var(--gradient-action); color: var(--p-white); }
-    @media (max-width: 1023px) { .paso { opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { .sirena { animation: none; } .paso { opacity: 1; } }
+    :host { display: block; background: var(--x-noche); --x-linea: color-mix(in srgb, var(--x-grafito) 10%, transparent); }
+    .display { font-family: 'IBM Plex Sans', var(--font-sans); font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+    .contenedor { width: min(100% - 2rem, 1240px); margin-inline: auto; }
+    .papel { background: var(--x-papel); }
+
+    /* Hero */
+    .portada { background: var(--x-noche); color: var(--x-tinta); }
+    .titulo-hero { font-size: clamp(2.1rem, 4.4vw, 3.75rem); line-height: 1.08; max-width: 18ch; }
+    .palabra { display: inline; }
+    .sub-hero { color: var(--x-tinta-suave); }
+    .boton-claro { display: inline-flex; align-items: center; height: 2.75rem; padding: 0 1.25rem; border-radius: .625rem; background: var(--x-tinta); color: var(--x-noche); font-weight: 600; box-shadow: var(--x-sombra-2); transition: transform .2s; }
+    .boton-claro:hover { transform: translateY(-1px); }
+    .enlace-claro { display: inline-flex; align-items: center; gap: .15rem; color: var(--x-reactor); font-weight: 500; }
+    .enlace-claro.oro { color: var(--x-ai); }
+    .enlace-claro:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+    /* Franjas: un solo banner, cuatro columnas de color sólido */
+    .franjas { display: flex; gap: 6px; height: min(78vh, 640px); padding: 0; }
+    .franja { flex: 1; min-width: 0; overflow: hidden; border-radius: .875rem; background: var(--fondo); box-shadow: var(--x-sombra-2); transition: flex .7s cubic-bezier(.2,.8,.2,1); }
+    .franja.activa { flex: 2.2; }
+    .l-iot { --fondo: var(--x-iot-fondo); --c: var(--x-iot-2); } .l-ai { --fondo: var(--x-ai-fondo); --c: var(--x-ai); }
+    .l-ed { --fondo: var(--x-ed); --c: var(--x-ed-sol); } .l-df { --fondo: var(--x-df-fondo); --c: var(--x-df); }
+    .franja-enlace { position: relative; display: flex; flex-direction: column; height: 100%; color: var(--x-tinta); }
+    .franja-arte { position: relative; flex: 1; min-height: 0; opacity: .55; transition: opacity .6s; }
+    .franja.activa .franja-arte { opacity: 1; }
+    .franja-arte > * { height: 100%; }
+    .franja-texto { display: flex; flex-direction: column; gap: .5rem; padding: 1.5rem 1.5rem 1.75rem; }
+    .franja-marca { font-size: .8125rem; font-weight: 600; color: var(--c); }
+    .franja-titulo { font-size: clamp(1.25rem, 2vw, 1.875rem); line-height: 1.1; }
+    .franja-frase { max-width: 36ch; color: var(--x-tinta-suave); font-size: .9375rem; line-height: 1.5; max-height: 0; opacity: 0; overflow: hidden; transition: max-height .6s, opacity .4s; }
+    .l-ed .franja-frase { color: var(--x-ed-3); }
+    .franja.activa .franja-frase { max-height: 6rem; opacity: 1; }
+    .franja-pie { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .5rem; padding-top: .75rem; border-top: 1px solid var(--x-vidrio-borde); font-size: .8125rem; color: var(--x-tinta-suave); }
+    .franja-pie ui-icon { color: var(--c); }
+    @media (max-width: 767px) {
+      .franjas { flex-direction: column; height: auto; }
+      .franja, .franja.activa { flex: none; }
+      .franja-arte { height: 9rem; flex: none; opacity: .9; }
+      .franja-frase { max-height: none; opacity: 1; }
+    }
+
+    .confianza { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; padding: 1.5rem 0 0; border-top: 1px solid var(--x-linea); }
+    .confianza li { display: flex; gap: .75rem; align-items: flex-start; font-size: .875rem; color: var(--x-grafito-suave); line-height: 1.45; }
+    .confianza strong { display: block; color: var(--x-grafito); font-weight: 600; }
+    @media (max-width: 767px) { .confianza { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    /* Seguridad */
+    .marca-seccion { display: inline-flex; align-items: center; gap: .5rem; font-size: .875rem; font-weight: 600; color: var(--x-iot); }
+    .m-ai { color: var(--x-ai); }
+    .punto { width: .5rem; height: .5rem; border-radius: 999px; }
+    .p-iot { background: var(--x-iot); } .p-ai { background: var(--x-ai); }
+    .activos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--x-linea); }
+    .activos li { border-bottom: 1px solid var(--x-linea); }
+    .activos li:nth-child(odd) { border-right: 1px solid var(--x-linea); }
+    .activo { display: flex; align-items: center; gap: .65rem; min-height: 3.25rem; padding: 0 .85rem; color: var(--x-grafito); font-size: .9375rem; font-weight: 500; transition: background .2s; }
+    .activo:hover { background: var(--x-tinta); }
+    .boton-oscuro { display: inline-flex; align-items: center; height: 2.875rem; padding: 0 1.25rem; border-radius: .625rem; background: var(--x-grafito); color: var(--x-tinta); font-weight: 600; box-shadow: var(--x-sombra-2); transition: transform .2s, background .2s; }
+    .boton-oscuro:hover { background: var(--x-iot-fondo); transform: translateY(-1px); }
+    .boton-borde { display: inline-flex; align-items: center; height: 2.875rem; padding: 0 1.2rem; border-radius: .625rem; background: var(--x-tinta); color: var(--x-grafito); font-weight: 600; box-shadow: 0 0 0 1px var(--x-linea), var(--x-sombra-1); }
+    .boton-borde:hover { box-shadow: 0 0 0 1px var(--x-iot), var(--x-sombra-1); }
+    .vitrina { border-radius: 1rem; background: var(--x-tinta); box-shadow: 0 0 0 1px var(--x-linea), var(--x-sombra-2); overflow: hidden; }
+    .vitrina-3d { isolation: isolate; }
+    .vitrina-3d model-viewer, .moto model-viewer { --poster-color: transparent; background: transparent; }
+    model-viewer::part(default-progress-bar) { display: none; }
+    .barra-vitrina { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: .9rem 1.1rem; border-top: 1px solid var(--x-linea); }
+    .boton-sistema { display: inline-flex; align-items: center; gap: .45rem; height: 2.5rem; padding: 0 .9rem; border-radius: .5rem; color: var(--x-grafito); font-size: .875rem; font-weight: 600; cursor: pointer; box-shadow: 0 0 0 1px var(--x-linea); }
+    .boton-sistema.encendido { background: var(--x-iot); color: var(--x-tinta); box-shadow: var(--x-sombra-1); }
+    .oferta { display: inline-flex; align-items: center; gap: .5rem; font-size: .9375rem; color: var(--x-grafito); }
+    .oferta strong { font-size: 1.125rem; }
+    .oferta:hover strong { color: var(--x-iot); }
+    .punto-hud { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: .5rem; animation: aparece .5s calc(var(--i) * 120ms + 250ms) both cubic-bezier(.2,.8,.2,1); }
+    .anillo-hud { width: .8rem; height: .8rem; border-radius: 999px; border: 2px solid var(--x-iot); background: var(--x-tinta); box-shadow: 0 0 0 5px color-mix(in srgb, var(--x-iot) 18%, transparent); }
+    .texto-hud { display: flex; flex-direction: column; padding: .3rem .6rem; border-radius: .4rem; background: var(--x-grafito); color: var(--x-tinta); font-size: .75rem; line-height: 1.3; white-space: nowrap; box-shadow: var(--x-sombra-1); }
+    .texto-hud span { color: var(--x-tinta-suave); }
+    .barrido { position: absolute; left: 0; right: 0; top: 0; height: 22%; background: var(--x-iot); opacity: .14; filter: blur(16px); animation: barrer 1.1s cubic-bezier(.6,0,.2,1) both; pointer-events: none; }
+    @keyframes barrer { from { transform: translateY(-100%); opacity: .3; } to { transform: translateY(450%); opacity: 0; } }
+    @keyframes aparece { from { opacity: 0; transform: translate(-50%, -30%) scale(.9); } }
+
+    /* Automatización */
+    .espacio { background: var(--x-ai-fondo); }
+    .tarjeta-oscura { position: relative; padding: 1.5rem; border-radius: 1rem; overflow: hidden; isolation: isolate; background: var(--x-noche-2); box-shadow: 0 0 0 1px var(--x-vidrio-borde), var(--x-sombra-3); }
+    .tarjeta-oscura::before { content: ''; position: absolute; z-index: -1; width: 300px; height: 300px; left: var(--mx, 50%); top: var(--my, 50%); transform: translate(-50%, -50%); border-radius: 50%; background: var(--x-ai); opacity: 0; filter: blur(70px); transition: opacity .3s; }
+    .tarjeta-oscura:hover::before { opacity: .16; }
+    .boton-oro { display: inline-flex; align-items: center; gap: .4rem; height: 2.75rem; padding: 0 1.1rem; border-radius: .625rem; background: var(--x-ai); color: var(--x-ai-fondo); font-weight: 700; cursor: pointer; box-shadow: var(--x-sombra-2); }
+    .item-tecnico { padding-top: 1rem; border-top: 1px solid var(--x-vidrio-borde); }
+
+    /* Edifica */
+    .edifica { background: var(--x-papel); }
+    .boton-edifica { display: inline-flex; align-items: center; gap: .45rem; height: 2.875rem; padding: 0 1.25rem; border-radius: .625rem; background: var(--x-ed); color: var(--x-tinta); font-weight: 600; box-shadow: var(--x-sombra-2); transition: background .2s; }
+    .boton-edifica:hover { background: var(--x-ed-2); }
+
+    /* Teléfonos con capturas reales: se abren en abanico con GSAP */
+    .telefono-escena { width: min(100%, 280px); aspect-ratio: 9 / 19.5; }
+    .telefono { position: absolute; inset: 0; margin: 0; overflow: hidden; border-radius: 2.2rem; border: 8px solid var(--x-grafito); background: var(--x-grafito); box-shadow: 0 0 0 1px color-mix(in srgb, var(--x-tinta) 14%, transparent), var(--x-sombra-3); }
+    .telefono:nth-child(2) { z-index: 3; } .telefono:nth-child(3) { z-index: 2; } .telefono:nth-child(4) { z-index: 1; }
+    .t-df { border-color: var(--x-noche-2); }
+    .t-df:nth-child(1) { z-index: 3; } .t-df:nth-child(2) { z-index: 2; } .t-df:nth-child(3) { z-index: 1; }
+
+    /* DriveFlow */
+    .driveflow { background: var(--x-df-fondo); }
+    .logo-df { mix-blend-mode: screen; }
+    .chip-df { padding: .35rem .7rem; border-radius: .4rem; background: var(--x-noche-2); border: 1px solid var(--x-vidrio-borde); color: var(--x-tinta); font-size: .8125rem; }
+    .formulario-df { max-width: 30rem; padding: 1.5rem; border-radius: 1rem; background: var(--x-papel); color: var(--x-grafito); box-shadow: var(--x-sombra-3); }
+    .formulario-df p { color: var(--x-grafito-suave); }
+
+    :focus-visible { outline: 2px solid var(--x-reactor); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .barrido, .punto-hud { animation: none; } .franja { transition: none; } }
   `,
 })
 export class Inicio {
-  /** ?activo=moto desde los segmentos: la herramienta llega con ese segmento elegido. */
-  readonly activo = input<string>();
-
-  protected readonly router = inject(Router);
-  private readonly cart = inject(CartService);
+  protected readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly propuesta = inject(ProposalService);
   private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: CATALOGO_LOCAL });
-  protected readonly cld = cld;
-  protected readonly inseguro = FOTOS.u_inseguro.src;
-  protected readonly triptico = TRIPTICO;
-  protected readonly segmentos = SEGMENTOS;
-  protected readonly pasos = PASOS;
-  /** Paso resaltado mientras pasan los segmentos (escritorio). */
-  protected readonly pasoActivo = signal(0);
+
+  protected readonly lineas = LINEAS;
+  protected readonly puntosKit = PUNTOS_KIT;
+  protected readonly activosKit = ACTIVOS_KIT;
+  protected readonly tecnico = TECNICO;
+  protected readonly dfDatos = DF_DATOS;
+  protected readonly referido = REFERIDO;
+  /** Edifica del mismo ambiente: login y, al entrar, el checkout con el código de referido prellenado. */
+  protected readonly urlEdifica = `${environment.edificaUrl}/login?redirect=${encodeURIComponent('/checkout?ref=' + REFERIDO)}&ref=${REFERIDO}`;
+  protected readonly capturasEdifica = [
+    { src: '/marcas/edifica/inicio.webp', alt: 'Edifica: tu patrimonio y tu balance en la pantalla de inicio' },
+    { src: '/marcas/edifica/home-dashboard_cuatro_cuentas.webp', alt: 'Edifica: tus cuentas y tarjetas conectadas' },
+    { src: '/marcas/edifica/metas.webp', alt: 'Edifica: tus metas de ahorro' },
+  ];
+  protected readonly capturasDf = [
+    { src: '/marcas/driveflow/vehiculo.webp', alt: 'DriveFlow: tu moto con SOAT, tecnomecánica y licencia al día' },
+    { src: '/marcas/driveflow/gps.webp', alt: 'DriveFlow: tu moto en el mapa con GPS en línea y encendido remoto' },
+    { src: '/marcas/driveflow/inicio.webp', alt: 'DriveFlow: tus vehículos y próximos servicios' },
+  ];
+
+  protected readonly confianza = [
+    { i: 'lock', t: 'Pago seguro', d: 'Tarjeta, PSE y Nequi con Wompi.' },
+    { i: 'local_shipping', t: 'Envío a toda Colombia', d: 'Sigue tu pedido con su código.' },
+    { i: 'menu_book', t: 'Manual incluido', d: 'Cada equipo trae su guía de uso.' },
+    { i: 'verified_user', t: 'Garantía', d: 'Cambios y devoluciones según la ley.' },
+  ];
+  /** Franja abierta del banner de líneas. */
+  protected readonly franja = signal(0);
+  /** Vitrina: muestra los puntos de instalación sobre el carro. */
+  protected readonly sistema = signal(false);
+  protected readonly desde = computed(() => {
+    const gps = this.productos().filter((p) => p.categoria === 'GPS' && p.activos.includes('carro')).map((p) => p.precio);
+    return gps.length ? Math.min(...gps) : 0;
+  });
+  protected readonly enPropuesta = computed(() => this.propuesta.proposalItems().some((i) => i.name === 'NEXUS'));
 
   constructor() {
+    if (this.browser) import('@google/model-viewer');
     momento(({ gsap, raiz }) => {
-      const q = (s: string) => raiz.querySelector(s);
+      const q = (s: string) => raiz.querySelector(s) as HTMLElement | null;
       const qa = (s: string) => raiz.querySelectorAll(s);
-      gsap.set([q('.mundo-a'), q('.titular-a'), q('.alerta')], { opacity: 1 });
-      gsap.set(q('.titular-b'), { opacity: 0, y: 24 });
-      gsap.set(qa('.estados li'), { opacity: 0, x: -16 });
-      const cambio = (tl: ReturnType<typeof gsap.timeline>) =>
-        tl
-          .to(q('.alerta'), { opacity: 0, duration: 0.3 }, 0.05)
-          .to(q('.mundo-a'), { clipPath: 'inset(0 0 100% 0)', duration: 1, ease: 'power3.inOut' }, 0.1)
-          .to(q('.titular-a'), { opacity: 0, y: -24, duration: 0.35 }, 0.35)
-          .to(q('.titular-b'), { opacity: 1, y: 0, duration: 0.45 }, 0.7)
-          .to(qa('.estados li'), { opacity: 1, x: 0, duration: 0.35, stagger: 0.08, ease: 'back.out(1.6)' }, 0.9);
+
+      // Entrada del hero: la frase sube desde la oscuridad, luego el reactor enciende.
+      gsap.timeline({ defaults: { ease: 'expo.out' } })
+        .from(q('.titulo-hero'), { y: 24, opacity: 0, filter: 'blur(8px)', duration: 1.2 })
+        .from([q('.sub-hero'), q('.cta-hero')], { y: 14, opacity: 0, stagger: 0.1, duration: 0.9 }, 0.5);
+
       const mm = gsap.matchMedia();
       mm.add(ESCRITORIO, () => {
-        cambio(gsap.timeline({ scrollTrigger: { trigger: q('.banner'), start: 'top 64px', end: '+=120%', pin: true, scrub: 0.6 } }));
-        const seccion = q('.pasos-seg') as HTMLElement | null;
-        const pista = q('.pista') as HTMLElement | null;
-        if (seccion && pista) {
-          pista.style.overflow = 'visible';
-          const distancia = () => Math.max(0, pista.scrollWidth - pista.clientWidth + 48);
-          gsap.to(pista, {
-            x: () => -distancia(),
-            ease: 'none',
-            scrollTrigger: {
-              trigger: seccion,
-              start: 'top 64px',
-              end: () => '+=' + distancia(),
-              pin: true,
-              scrub: 0.5,
-              invalidateOnRefresh: true,
-              onUpdate: (st) => this.pasoActivo.set(Math.min(2, Math.floor(st.progress * 3))),
-            },
+        // El reactor se aleja un poco al bajar (paralaje sutil).
+        gsap.to(q('.escena'), { yPercent: 12, scale: 0.94, ease: 'none', scrollTrigger: { trigger: q('.portada'), start: 'top top', end: 'bottom top', scrub: true } });
+        // Franjas: suben una tras otra al entrar.
+        gsap.from(qa('.franja'), { yPercent: 12, opacity: 0, stagger: 0.08, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: q('.franjas'), start: 'top 85%' } });
+        // Teléfonos: las capturas se abren en abanico al bajar.
+        qa('.telefono-escena').forEach((esc) => {
+          const tels = esc.querySelectorAll('.telefono');
+          gsap.fromTo(tels, { rotation: 0, xPercent: 0 }, {
+            rotation: (i: number) => i * 6, xPercent: (i: number) => i * 20, yPercent: (i: number) => i * 3, ease: 'power2.out',
+            scrollTrigger: { trigger: esc, start: 'top 80%', end: 'center 45%', scrub: 0.8 },
           });
-          return () => (pista.style.overflow = '');
-        }
-        return undefined;
+        });
       });
-      mm.add('(max-width: 1023px)', () => {
-        cambio(gsap.timeline({ delay: 1.4, defaults: { duration: 1.2 } }));
-      });
+      gsap.from(qa('.item-tecnico'), { y: 20, opacity: 0, stagger: 0.07, duration: 0.8, ease: 'expo.out', scrollTrigger: { trigger: q('.tecnico'), start: 'top 85%' } });
     });
   }
 
-  /** ponytail: selección fija; pasar a "más vendidos" reales cuando haya pedidos suficientes. */
-  private readonly slugsDestacados = ['strt3', 'strt6', 'strt8', 'strt66'];
-  protected readonly destacados = computed(() =>
-    this.slugsDestacados.map((s) => this.productos().find((p) => p.slug === s)).filter((p): p is Producto => !!p),
-  );
-  protected readonly desde = computed(() => Math.min(...this.productos().filter((p) => p.categoria === 'GPS').map((p) => p.precio)));
-  protected readonly tarjeta = aTarjeta;
+  /** Luz que sigue al cursor dentro del componente. */
+  protected luz(e: PointerEvent): void {
+    const el = e.currentTarget as HTMLElement;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    el.style.setProperty('--my', `${e.clientY - r.top}px`);
+  }
 
-  protected agregar(p: Producto): void {
-    this.cart.add({ slug: p.slug, nombre: p.nombre, precio: p.precio, imagen: p.imagen });
-    this.router.navigate(['/carrito']);
+  protected agregarNexus(): void {
+    if (this.enPropuesta()) return;
+    this.propuesta.addItem({ name: 'NEXUS', price: 1500000, image: '', category: 'Sistemas Integrales', idCatalogo: 'ANG-01' });
   }
 }
