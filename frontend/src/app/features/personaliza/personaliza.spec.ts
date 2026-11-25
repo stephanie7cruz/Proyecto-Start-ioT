@@ -42,7 +42,7 @@ describe('Personaliza (docs/DISENO_FRONT.md §4.5)', () => {
     cart.clear();
     boton(el, 'Elegir BOTÓN SOS').click();
     f.detectChanges();
-    expect(el.querySelector('aside[aria-label="Tu pedido"] h2')?.textContent).withContext('la ficha muestra el último equipo tocado').toContain('BOTÓN SOS');
+    expect(el.querySelector('aside[aria-label="Tu pedido"] h2')?.textContent).withContext('la ficha muestra el último equipo tocado (nombre en formato de oración)').toContain('Botón SOS');
     expect(el.textContent).withContext('el GPS trae su ramal').toContain('RAMAL CONEXIÓN');
     porTexto(el, 'Guardar escudo').click();
     f.detectChanges();
