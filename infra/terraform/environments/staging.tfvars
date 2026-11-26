@@ -2,4 +2,4 @@
 # Cuando exista staging.startiot.co se ponen aquí y se vuelve a aplicar (CORS y retorno de Wompi cambian solos).
 project_id  = "startiot-staging"
 entorno     = "staging"
-github_repo = "startiotesystem-cloud/startiot-ecommerce-web"
+github_repos = ["startiotesystem-cloud/startiot-ecommerce-web", "startiotesystem-cloud/startiot-ecommerce-backend"]

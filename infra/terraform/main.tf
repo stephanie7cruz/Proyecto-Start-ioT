@@ -21,9 +21,9 @@ variable "region" {
   type    = string
   default = "us-central1" # la de AgentWallet
 }
-variable "github_repo" {
-  type        = string
-  description = "owner/repo autorizado a desplegar por WIF"
+variable "github_repos" {
+  description = "Repos de GitHub (dueño/repo) que pueden desplegar en este proyecto: el web y el backend."
+  type        = list(string)
 }
 variable "image_tag" {
   type        = string
@@ -235,14 +235,15 @@ resource "google_iam_workload_identity_pool_provider" "github" {
     "attribute.repository" = "assertion.repository"
     "attribute.ref"        = "assertion.ref"
   }
-  attribute_condition = "assertion.repository == '${var.github_repo}'"
+  attribute_condition = join(" || ", [for r in var.github_repos : "assertion.repository == '${r}'"])
   oidc { issuer_uri = "https://token.actions.githubusercontent.com" }
 }
 
 resource "google_service_account_iam_member" "wif" {
+  for_each           = toset(var.github_repos)
   service_account_id = google_service_account.deployer.name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository/${var.github_repo}"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository/${each.value}"
 }
 
 resource "google_project_iam_member" "deployer" {
@@ -267,3 +268,9 @@ output "wompi_eventos_url" {
 }
 output "wif_provider" { value = google_iam_workload_identity_pool_provider.github.name }
 output "deployer_sa" { value = google_service_account.deployer.email }
+
+# El permiso de WIF pasó de un solo repo a uno por repo: se conserva el existente del repo web.
+moved {
+  from = google_service_account_iam_member.wif
+  to   = google_service_account_iam_member.wif["startiotesystem-cloud/startiot-ecommerce-web"]
+}
