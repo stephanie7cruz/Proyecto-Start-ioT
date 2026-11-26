@@ -130,7 +130,7 @@ const SECCIONES: Seccion[] = [
     <header class="barra" (mouseleave)="cerrarPronto()" [class.abierta]="abierto() || buscando()">
       <nav class="fila" aria-label="Principal">
         <a routerLink="/" class="logo" aria-label="Start, inicio" (mouseenter)="cerrarPronto()">
-          <sio-logo marca="start" [compacto]="true" class="h-8!" />
+          <sio-logo marca="start" [compacto]="true" class="h-10!" />
         </a>
         <ul class="entradas">
           <!-- Tienda directa, como «Store» en el menú de Apple: siempre a un clic -->

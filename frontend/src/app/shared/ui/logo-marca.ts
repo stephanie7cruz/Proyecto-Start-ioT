@@ -23,7 +23,7 @@ export type MarcaLogo = 'start' | 'startiot' | 'startai' | 'edifica' | 'driveflo
       }
       @default {
         <svg [attr.viewBox]="caja()" class="block h-full w-auto" role="img" [attr.aria-label]="nombre()" [class]="'start ' + marca()" [class.claro]="claro()">
-          <g class="estrella">
+          <g class="estrella" [class.gruesa]="compacto()">
             <path d="M180 3 L218 131 L194 131 L180 88 L166 131 L142 131 Z" />
             @if (compacto()) {
               <path d="M2 151 L440 151 L300 179 L78 180 L247 319 L230 259 L256 259 L289 384 Z" />
@@ -46,12 +46,15 @@ export type MarcaLogo = 'start' | 'startiot' | 'startai' | 'edifica' | 'driveflo
     .palabra { font-family: 'IBM Plex Sans', var(--font-sans); font-size: 70px; font-weight: 700; fill: var(--x-grafito); }
     .palabra.grande { font-size: 200px; }
     .claro .palabra { fill: var(--x-tinta); }
-    .estrella { fill: var(--x-grafito); }
-    .claro .estrella { fill: var(--x-tinta); }
-    .startiot .estrella, .startiot .sufijo { fill: var(--x-iot); }
-    .startai .estrella, .startai .sufijo { fill: var(--x-ai); }
-    .claro.startiot .estrella, .claro.startiot .sufijo { fill: var(--x-iot-claro); }
-    .claro.startai .estrella, .claro.startai .sufijo { fill: var(--x-ai-claro); }
+    /* El color de la estrella va en --c: así el contorno de la versión compacta es del mismo color que el relleno. */
+    .estrella { --c: var(--x-grafito); fill: var(--c); }
+    .claro .estrella { --c: var(--x-tinta); }
+    .startiot .estrella { --c: var(--x-iot); } .startiot .sufijo { fill: var(--x-iot); }
+    .startai .estrella { --c: var(--x-ai); } .startai .sufijo { fill: var(--x-ai); }
+    .claro.startiot .estrella { --c: var(--x-iot-claro); } .claro.startiot .sufijo { fill: var(--x-iot-claro); }
+    .claro.startai .estrella { --c: var(--x-ai-claro); } .claro.startai .sufijo { fill: var(--x-ai-claro); }
+    /* En tamaños pequeños (navbar, footer) las patas finas se pierden: un contorno del mismo color las engrosa sin cambiar la forma. */
+    .estrella.gruesa { stroke: var(--c); stroke-width: 16; stroke-linejoin: round; }
     .df-marca { font-family: 'IBM Plex Sans', var(--font-sans); font-size: 52px; font-weight: 700; font-style: italic; letter-spacing: -2px; fill: var(--x-tinta); }
     .df-marca.oscuro { fill: var(--x-grafito); }
     .df-acento { fill: var(--x-df); }
@@ -65,7 +68,7 @@ export class LogoMarca {
   readonly compacto = input(false);
   protected readonly sufijo = computed(() => ({ startiot: 'IOT', startai: 'AI' })[this.marca() as 'startiot' | 'startai'] ?? '');
   protected readonly caja = computed(() =>
-    this.compacto() ? `0 0 ${this.sufijo() ? 1550 : 1130} 388` : this.sufijo() ? '0 0 784 388' : '0 0 676 388',
+    this.compacto() ? `-12 -12 ${this.sufijo() ? 1574 : 1154} 412` : this.sufijo() ? '0 0 784 388' : '0 0 676 388',
   );
   protected nombre(): string {
     return { start: 'Start', startiot: 'Start IoT', startai: 'Start AI', edifica: 'Edifica', driveflow: 'DriveFlow' }[this.marca()];
