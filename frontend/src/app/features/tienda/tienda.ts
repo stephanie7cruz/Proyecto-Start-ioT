@@ -114,6 +114,8 @@ export class Tienda {
   readonly categoria = input<string>();
   /** ?para=personas: filtro inicial por lo que quieres proteger. */
   readonly para = input<string>();
+  /** ?q=camara: lo que se buscó en el navbar. */
+  readonly busqueda = input<string>(undefined, { alias: 'q' });
 
   protected readonly router = inject(Router);
   private readonly cart = inject(CartService);
@@ -175,6 +177,10 @@ export class Tienda {
     effect(() => {
       const p = this.para();
       if (p && ACTIVOS.some((a) => a.id === p)) this.activo.set(p);
+    });
+    effect(() => {
+      const b = this.busqueda();
+      if (b !== undefined) this.q.set(b);
     });
   }
 

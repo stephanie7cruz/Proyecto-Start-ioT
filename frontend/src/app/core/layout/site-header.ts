@@ -21,9 +21,10 @@ interface Seccion {
   grandes: { titulo: string; enlaces: Enlace[] };
   columnas: { titulo: string; enlaces: Enlace[] }[];
   /** Bloque de marca al final del panel: el logo grande, una línea y su acción principal. */
-  marca: { logo: MarcaLogo; lema: string; cta: Enlace };
+  marca: { logo: MarcaLogo; lema: string; cta: Enlace; foto: string };
 }
 
+const foto = (id: string) => `https://images.unsplash.com/photo-${id}?w=720&q=70&auto=format&fit=crop`;
 const EDIFICA = `${environment.edificaUrl}/login?redirect=${encodeURIComponent('/checkout?ref=STARTIOT')}&ref=STARTIOT`;
 
 /** El mapa del portal paraguas: una entrada por línea, como el menú de Apple (ley de Jakob). */
@@ -31,27 +32,27 @@ const SECCIONES: Seccion[] = [
   {
     id: 'seguridad', label: 'Seguridad', tono: 'iot',
     grandes: { titulo: 'Start IoT', enlaces: [
-      { label: 'Personaliza tu kit', link: '/personaliza' },
+      { label: 'Arma tu kit en 3D', link: '/personaliza' },
       { label: 'Toda la tienda', link: '/tienda' },
       { label: 'Rastreadores GPS', link: '/tienda/gps' },
       { label: 'Cámaras', link: '/tienda/camara' },
-      { label: 'Cerraduras y candados', link: '/tienda/cerradura' },
-      { label: 'Alarmas y sensores', link: '/tienda/alarma' },
+      { label: 'Cerraduras inteligentes', link: '/tienda/cerradura' },
+      { label: 'Alarmas', link: '/tienda/alarma' },
     ] },
     columnas: [
       { titulo: 'Protege', enlaces: [
         { label: 'Carro y camioneta', link: '/personaliza', query: { activo: 'carro' } },
         { label: 'Moto', link: '/personaliza', query: { activo: 'moto' } },
-        { label: 'Casa y apartamento', link: '/personaliza', query: { activo: 'casa' } },
+        { label: 'Casa', link: '/personaliza', query: { activo: 'casa' } },
+        { label: 'Apartamento', link: '/personaliza', query: { activo: 'apartamento' } },
         { label: 'Finca', link: '/personaliza', query: { activo: 'finca' } },
         { label: 'Mascotas', link: '/personaliza', query: { activo: 'mascotas' } },
-        { label: 'Hogar inteligente', link: '/tienda/ia' },
       ] },
       { titulo: 'Empresas', enlaces: [
         { label: 'Flotas y logística', link: '/personaliza', query: { activo: 'flotas' } },
         { label: 'Personal en ruta', link: '/personaliza', query: { activo: 'personas' } },
         { label: 'Oficina o local', link: '/personaliza', query: { activo: 'negocio' } },
-        { label: 'Instaladores y empresas de seguridad', link: '/contacto' },
+        { label: 'Distribuidores', link: '/contacto' },
       ] },
       { titulo: 'Soporte', enlaces: [
         { label: 'Manuales de uso', link: '/manuales' },
@@ -61,44 +62,58 @@ const SECCIONES: Seccion[] = [
         { label: 'Contacto', link: '/contacto' },
       ] },
     ],
-    marca: { logo: 'startiot', lema: 'Hardware de seguridad listo para conectar, con su manual.', cta: { label: 'Ir a la tienda', link: '/tienda' } },
+    marca: { logo: 'startiot', lema: 'Ve, controla y protege lo tuyo desde el celular.', cta: { label: 'Ir a la tienda', link: '/tienda' }, foto: foto('1558002038-1055907df827') },
   },
   {
     id: 'automatizacion', label: 'Automatización', tono: 'ai',
     grandes: { titulo: 'Start AI', enlaces: [
       { label: 'Servicios', link: '/servicios' },
-      { label: 'Componentes', link: '/products' },
-      { label: 'NEXUS', link: '/products' },
+      { label: 'Módulos y precios', link: '/products' },
       { label: 'Cotiza en línea', link: '/billing' },
+      { label: 'Pide tu diagnóstico', link: '/servicios', fragment: 'diagnostico' },
     ] },
     columnas: [
-      { titulo: 'Lo que construimos', enlaces: [
+      { titulo: 'Lo que automatizamos', enlaces: [
+        { label: 'Gestión documental con IA', link: '/servicios' },
         { label: 'Agentes de IA para WhatsApp', link: '/servicios' },
-        { label: 'MCP e integraciones', link: '/servicios' },
-        { label: 'Flujos n8n', link: '/servicios' },
-        { label: 'Analítica de negocio', link: '/servicios' },
+        { label: 'Cotizaciones y facturación', link: '/servicios' },
+        { label: 'Integraciones y flujos n8n', link: '/servicios' },
+        { label: 'Tableros de tu negocio', link: '/servicios' },
       ] },
-      { titulo: 'Hablemos', enlaces: [{ label: 'Agenda un diagnóstico', link: '/contacto' }] },
+      { titulo: 'Cómo trabajamos', enlaces: [
+        { label: 'Del requerimiento al despliegue', link: '/servicios', fragment: 'como-funciona' },
+      ] },
     ],
-    marca: { logo: 'startai', lema: 'Automatizamos tu operación con software e IA.', cta: { label: 'Ver componentes y servicios', link: '/products' } },
+    marca: { logo: 'startai', lema: 'Tu equipo no se contrató para pasar papeles.', cta: { label: 'Pide tu diagnóstico', link: '/servicios', fragment: 'diagnostico' }, foto: foto('1583521214690-73421a1829a9') },
   },
   {
     id: 'edifica', label: 'Edifica', tono: 'ed',
-    grandes: { titulo: 'Finanzas con IA', enlaces: [
-      { label: 'Conoce Edifica', link: '/', fragment: 'edifica' },
+    grandes: { titulo: 'Finanzas personales con IA', enlaces: [
+      { label: 'Conoce Edifica', link: '/soluciones/edifica' },
       { label: 'Descarga la app', href: EDIFICA },
+      { label: 'Tu código de descuento', link: '/soluciones/edifica', fragment: 'descuento' },
     ] },
-    columnas: [{ titulo: 'Tu beneficio', enlaces: [{ label: 'Llegas con el código STARTIOT', href: EDIFICA }] }],
-    marca: { logo: 'edifica', lema: 'Finanzas personales con IA que rinde cuentas.', cta: { label: 'Descarga la app', href: EDIFICA } },
+    columnas: [{ titulo: 'En la app', enlaces: [
+      { label: 'Todas tus cuentas en un lugar', link: '/soluciones/edifica' },
+      { label: 'Presupuesto que se ajusta', link: '/soluciones/edifica' },
+      { label: 'Metas con fecha', link: '/soluciones/edifica' },
+      { label: 'Asistente que te explica tus números', link: '/soluciones/edifica' },
+    ] }],
+    marca: { logo: 'edifica', lema: 'Que el fin de mes deje de darte miedo.', cta: { label: 'Descarga la app', href: EDIFICA }, foto: '/marcas/edifica/calma-celular.webp' },
   },
   {
     id: 'driveflow', label: 'DriveFlow', tono: 'df',
-    grandes: { titulo: 'Tu moto, conectada', enlaces: [
-      { label: 'Conoce DriveFlow', link: '/', fragment: 'driveflow' },
-      { label: 'Únete a la lista de espera', link: '/', fragment: 'driveflow' },
+    grandes: { titulo: 'Tu moto, al día', enlaces: [
+      { label: 'Conoce DriveFlow', link: '/soluciones/driveflow' },
+      { label: 'Únete a la lista de espera', link: '/soluciones/driveflow', fragment: 'lista' },
     ] },
-    columnas: [{ titulo: 'En la app', enlaces: [{ label: 'GPS y navegación', link: '/', fragment: 'driveflow' }, { label: 'SOAT y tecnomecánica', link: '/', fragment: 'driveflow' }] }],
-    marca: { logo: 'driveflow', lema: 'Tu moto, conectada y protegida. Muy pronto.', cta: { label: 'Únete a la lista de espera', link: '/', fragment: 'driveflow' } },
+    columnas: [{ titulo: 'En la app', enlaces: [
+      { label: 'GPS y rutas', link: '/soluciones/driveflow' },
+      { label: 'SOAT y tecnomecánica', link: '/soluciones/driveflow' },
+      { label: 'Multas e impuestos', link: '/soluciones/driveflow' },
+      { label: 'Mantenimiento', link: '/soluciones/driveflow' },
+    ] }],
+    marca: { logo: 'driveflow', lema: 'Tu moto ubicada, al día y protegida. Muy pronto.', cta: { label: 'Únete a la lista de espera', link: '/soluciones/driveflow', fragment: 'lista' }, foto: foto('1774177897765-2f209360a38d') },
   },
 ];
 
@@ -168,9 +183,11 @@ const SECCIONES: Seccion[] = [
                 </ul>
               </div>
             }
-            <div class="marca-panel">
+            <div class="marca-panel" [class]="'m-' + s.tono">
+              <img [src]="s.marca.foto" alt="" class="foto-panel" />
+              <span class="velo-panel" aria-hidden="true"></span>
               <sio-logo [marca]="s.marca.logo" [compacto]="true" class="logo-panel" />
-              <p>{{ s.marca.lema }}</p>
+              <p class="lema-panel">{{ s.marca.lema }}</p>
               @if (s.marca.cta.href) { <a [href]="s.marca.cta.href" class="cta-panel">{{ s.marca.cta.label }}<ui-icon name="arrow_forward" [size]="16" /></a> }
               @else { <a [routerLink]="s.marca.cta.link" [fragment]="s.marca.cta.fragment" class="cta-panel" (click)="cerrar()">{{ s.marca.cta.label }}<ui-icon name="arrow_forward" [size]="16" /></a> }
             </div>
@@ -186,6 +203,14 @@ const SECCIONES: Seccion[] = [
             <input #q type="search" name="q" placeholder="Buscar en Start: GPS, cámara, cerradura…" aria-label="Buscar en la tienda" class="campo" />
             <button type="button" class="icono" aria-label="Cerrar buscador" (click)="cerrar()"><ui-icon name="close" [size]="20" /></button>
           </form>
+          <div class="panel-in sugeridos">
+            <p class="titulo-col">Lo más buscado</p>
+            <ul>
+              @for (e of sugeridos; track e.label) {
+                <li><a [routerLink]="e.link" [queryParams]="e.query" class="chico" (click)="cerrar()">{{ e.label }}</a></li>
+              }
+            </ul>
+          </div>
         </div>
       }
 
@@ -226,13 +251,17 @@ const SECCIONES: Seccion[] = [
     .barra { position: sticky; top: 0; z-index: 60; background: var(--x-noche); color: var(--x-tinta-suave); box-shadow: 0 1px 0 var(--x-vidrio-borde); }
     .fila { display: flex; align-items: center; gap: .5rem; height: 3.25rem; width: min(100% - 2rem, 1080px); margin-inline: auto; }
     .logo { display: flex; align-items: center; padding-right: .75rem; }
-    .logo-img { filter: brightness(0) invert(1); opacity: .92; }
-    .marca-panel { display: flex; flex-direction: column; gap: .9rem; margin-left: auto; max-width: 17rem; padding-left: 2rem; border-left: 1px solid var(--x-vidrio-borde); color: var(--x-tinta-suave); font-size: .9375rem; line-height: 1.5; }
-    .logo-panel { height: 2.25rem; }
+    .marca-panel { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: .75rem; flex: none; margin-left: auto; width: 17rem; min-height: 15rem; padding: 1.5rem; border-radius: 1rem; color: var(--x-tinta); font-size: .9375rem; line-height: 1.45; box-shadow: 0 0 0 1px var(--x-vidrio-borde); }
+    .foto-panel { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform 1s cubic-bezier(.2,.8,.2,1); }
+    .marca-panel:hover .foto-panel { transform: scale(1.04); }
+    .velo-panel { position: absolute; inset: 0; z-index: -1; background: var(--fondo-panel); opacity: .78; }
+    .m-iot { --fondo-panel: var(--x-iot-fondo); } .m-ai { --fondo-panel: var(--x-ai-fondo); } .m-ed { --fondo-panel: var(--x-ed); } .m-df { --fondo-panel: var(--x-df-fondo); }
+    .logo-panel { height: 2.25rem; align-self: flex-start; }
+    .lema-panel { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
     .cta-panel { display: inline-flex; align-items: center; gap: .3rem; color: var(--x-tinta); font-weight: 600; font-size: .875rem; }
     .cta-panel:hover { color: var(--x-reactor); }
     .col-grande { flex: none; } .col-grande .grande { white-space: nowrap; }
-    .col-chica { flex: none; max-width: 12.5rem; }
+    .col-chica { flex: 0 1 11rem; min-width: 8rem; }
     .entradas { display: none; flex: 1; justify-content: center; gap: clamp(1rem, 3vw, 2.75rem); align-items: center; }
     @media (min-width: 1024px) { .entradas { display: flex; } }
     .entrada { display: inline-flex; align-items: center; height: 3.25rem; padding: 0 .55rem; font-size: .875rem; font-weight: 500; letter-spacing: .01em; color: var(--x-tinta-suave); cursor: pointer; transition: color .2s; }
@@ -247,7 +276,7 @@ const SECCIONES: Seccion[] = [
     :focus-visible { outline: 2px solid var(--x-reactor); outline-offset: 2px; border-radius: .5rem; }
 
     .panel { position: absolute; left: 0; right: 0; top: 100%; background: var(--x-noche); border-top: 1px solid var(--x-vidrio-borde); box-shadow: var(--x-sombra-3); animation: baja .32s cubic-bezier(.2,.8,.2,1) both; }
-    .panel-in { display: flex; gap: clamp(1.75rem, 3.2vw, 3.25rem); width: min(100% - 2rem, 1240px); margin-inline: auto; padding: 2.5rem 0 3.5rem; }
+    .panel-in { display: flex; gap: clamp(1.5rem, 2.6vw, 2.75rem); width: min(100% - 2rem, 1240px); margin-inline: auto; padding: 2.5rem 0 3.5rem; }
     .titulo-col { display: flex; align-items: center; gap: .5rem; margin-bottom: .9rem; font-size: .75rem; color: var(--x-tinta-suave); }
     .col-grande ul { display: flex; flex-direction: column; gap: .35rem; }
     .col-chica ul { display: flex; flex-direction: column; gap: .55rem; }
@@ -257,10 +286,13 @@ const SECCIONES: Seccion[] = [
     .panel li { animation: entra .4s calc(var(--i, 0) * 35ms + 60ms) both cubic-bezier(.2,.8,.2,1); }
     .punto { width: .5rem; height: .5rem; border-radius: 999px; }
     .t-iot { background: var(--x-iot); box-shadow: 0 0 8px var(--x-iot); } .t-ai { background: var(--x-ai); box-shadow: 0 0 8px var(--x-ai); }
-    .t-ed { background: var(--x-ed-sol); box-shadow: 0 0 8px var(--x-ed-sol); } .t-df { background: var(--x-df); box-shadow: 0 0 8px var(--x-df); }
+    .t-ed { background: var(--x-ed-sol); box-shadow: 0 0 8px var(--x-ed-sol); } .t-df { background: var(--x-df-2); box-shadow: 0 0 8px var(--x-df-2); }
     .buscador { align-items: center; gap: 1rem; padding: 2rem 0 2.5rem; }
     .campo { flex: 1; background: transparent; border: 0; outline: none; color: var(--x-tinta); font-family: 'IBM Plex Sans', var(--font-sans); font-size: clamp(1.25rem, 2.4vw, 1.75rem); font-weight: 500; }
     .campo::placeholder { color: var(--x-grafito-suave); }
+    .campo::-webkit-search-cancel-button { display: none; }
+    .sugeridos { flex-direction: column; gap: 0; padding-top: 0; }
+    .sugeridos ul { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; }
     .velo { position: fixed; inset: 0; z-index: 55; background: var(--x-noche); opacity: .55; animation: aparece .3s both; }
 
     .movil { position: absolute; left: 0; right: 0; top: 100%; height: calc(100dvh - 3.25rem); overflow-y: auto; background: var(--x-noche); padding: 1rem 1.25rem 3rem; animation: baja .3s both cubic-bezier(.2,.8,.2,1); }
@@ -282,7 +314,13 @@ export class SiteHeader {
   private readonly host = inject(ElementRef<HTMLElement>);
 
   protected readonly secciones = SECCIONES;
-  protected readonly logo = 'https://res.cloudinary.com/dzlnnpdeu/image/upload/h_100,f_auto,q_auto/v1740524934/logoListo_k2hmwr.png';
+  protected readonly sugeridos: Enlace[] = [
+    { label: 'Rastreador GPS para carro', link: '/tienda/gps' },
+    { label: 'Cámara de seguridad', link: '/tienda/camara' },
+    { label: 'Cerradura inteligente', link: '/tienda/cerradura' },
+    { label: 'GPS para mascotas', link: '/tienda', query: { para: 'mascotas' } },
+    { label: 'Arma tu kit en 3D', link: '/personaliza' },
+  ];
   protected readonly count = this.cart.count;
   protected readonly total = this.cart.total;
 

@@ -78,3 +78,10 @@ Método: cada recorrido solo **anota hallazgos** en todas las páginas (escritor
 - POST /api/catalogo/cotizar calcula implementación, IVA, total y mensualidad con precios de la base de datos; /api/leads recalcula la cotización en el servidor e ignora montos del navegador.
 - Front sin catálogo ni precios escritos a mano: se quitó FALLBACK_PRODUCTS, la tarjeta NEXUS de la portada lee el catálogo, la propuesta pide la cotización al backend. Corrige un cobro doble de NEXUS (antes $3.570.000, ahora $1.785.000 con IVA).
 - Pruebas: backend 6/6 (nuevas: catálogo y cotización), front 27/27.
+
+## Correcciones del recorrido 3 (navbar)
+- N3 La tienda lee `?q=` (camara → 38 productos); sin la «x» nativa duplicada; el buscador sugiere «Lo más buscado».
+- N4 Edifica y DriveFlow enlazan a sus páginas (/soluciones/edifica, #descuento; /soluciones/driveflow, #lista) con 4 enlaces cada uno.
+- N5 «Pide tu diagnóstico» → /servicios#diagnostico. N6 «Arma tu kit en 3D»; «Distribuidores» en vez de instaladores.
+- N7 Bloque de marca con la foto de la línea, velo sólido de su color, logo, frase y CTA.
+- N8 Punto de DriveFlow en su verde. N9 Lemas alineados con la portada.
