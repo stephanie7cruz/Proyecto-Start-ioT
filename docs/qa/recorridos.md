@@ -115,3 +115,8 @@ Persona asustada que protege su carro y empresaria que quiere automatizar.
 - M3 Bogotá D.C. llena sola la ciudad.
 - C7 El carrito y la propuesta mostraban nombre y precio copiados al agregar → se refrescan con la API; lo retirado sale del carrito.
 - Pendiente M2: ofrecer la dirección del pedido anterior en el checkout.
+
+## Recorrido 6 — barrido automático (22 rutas, 1280)
+- Sin imágenes rotas, sin «undefined/NaN/null», un H1 por página, sin enlaces internos a rutas inexistentes, sin botones ni enlaces sin nombre accesible.
+- Ficha de producto: «Funciona con» sale de compatibles y requisitos de la base de datos.
+- M2 resuelto: GET /api/cuenta/direccion; el checkout ofrece la dirección y el documento del último pedido (solo llena lo vacío).

@@ -150,6 +150,22 @@ public class PedidoService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado")));
     }
 
+    /** Dirección y documento del último pedido de la cuenta, para no escribirlos otra vez (vacío si no hay). */
+    @Transactional(readOnly = true)
+    public java.util.Map<String, String> ultimaDireccion(String correo) {
+        return pedidos.findTop50ByCuentaCorreoOrderByCreadoEnDesc(correo.trim().toLowerCase()).stream().findFirst().map(p -> {
+            java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
+            m.put("departamento", nz(p.getDireccion().getDepartamento()));
+            m.put("ciudad", nz(p.getDireccion().getCiudad()));
+            m.put("linea1", nz(p.getDireccion().getLinea1()));
+            m.put("linea2", nz(p.getDireccion().getLinea2()));
+            m.put("documento", nz(p.getCliente().getDocumento()));
+            return m;
+        }).orElse(java.util.Map.of());
+    }
+
+    private static String nz(String s) { return s == null ? "" : s; }
+
     /** Solo la cuenta que hizo el pedido (o un admin) puede verlo o pagarlo. Si no, 404 para no revelar que existe. */
     @Transactional(readOnly = true)
     public void verificarDueno(String codigo, String correo, boolean admin) {

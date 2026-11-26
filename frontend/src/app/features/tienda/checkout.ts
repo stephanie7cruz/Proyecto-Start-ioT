@@ -150,6 +150,14 @@ export class Checkout implements OnDestroy {
   constructor() {
     // Datos de la sesión: el pedido queda a nombre de esta cuenta.
     this.form.controls.cliente.patchValue({ nombre: this.auth.nombre(), email: this.auth.correo(), telefono: this.auth.telefono() });
+    // La dirección del último pedido: solo llena lo que está vacío.
+    this.tienda.ultimaDireccion().pipe(takeUntilDestroyed()).subscribe((d) => {
+      const dir = this.form.controls.direccion;
+      for (const k of ['departamento', 'ciudad', 'linea1', 'linea2'] as const) {
+        if (d[k] && !dir.controls[k].value) dir.controls[k].setValue(d[k]!);
+      }
+      if (d.documento && !this.form.controls.cliente.controls.documento.value) this.form.controls.cliente.controls.documento.setValue(d.documento);
+    });
     // Bogotá D.C. es a la vez departamento y ciudad: no hacerla escribir dos veces.
     this.form.controls.direccion.controls.departamento.valueChanges.pipe(takeUntilDestroyed()).subscribe((d) => {
       const ciudad = this.form.controls.direccion.controls.ciudad;

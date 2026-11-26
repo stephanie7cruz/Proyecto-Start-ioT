@@ -177,6 +177,9 @@ class StartIotApplicationTests {
         mvc.perform(get("/api/cuenta/pedidos")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/cuenta/pedidos").header("Authorization", bearer))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
+        // La dirección del último pedido se ofrece en el siguiente checkout.
+        mvc.perform(get("/api/cuenta/direccion").header("Authorization", bearer))
+                .andExpect(jsonPath("$.ciudad").value("Medellín")).andExpect(jsonPath("$.linea1").value("Cra 1 # 2-3"));
         // Otra cuenta no ve ni paga pedidos ajenos (404, no revela que existen).
         String otra = "Bearer " + token(mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nombre\":\"Beto\",\"correo\":\"beto@example.com\",\"contrasena\":\"otra-clave-larga\"}"))

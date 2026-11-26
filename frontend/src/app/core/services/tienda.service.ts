@@ -122,6 +122,11 @@ export class TiendaService {
     );
   }
 
+  /** Dirección y documento del último pedido de la cuenta ({} si no hay). */
+  ultimaDireccion(): Observable<Partial<CheckoutIn['direccion']> & { documento?: string }> {
+    return this.http.get<Partial<CheckoutIn['direccion']> & { documento?: string }>(`${this.api}/cuenta/direccion`).pipe(catchError(() => of({})));
+  }
+
   crearPedido(body: CheckoutIn): Observable<CheckoutOut> {
     return this.http.post<CheckoutOut>(`${this.api}/pedidos`, body);
   }

@@ -95,6 +95,12 @@ public class TiendaController {
         return pedidos.delCliente(usuario.getName());
     }
 
+    /** Dirección del último pedido de la cuenta, para prellenar el checkout. */
+    @GetMapping("/cuenta/direccion")
+    public java.util.Map<String, String> ultimaDireccion(java.security.Principal usuario) {
+        return pedidos.ultimaDireccion(usuario.getName());
+    }
+
     /** Guarda un kit del configurador para retomarlo o cotizarlo. */
     @PostMapping("/kits")
     public ResponseEntity<Map<String, Object>> guardarKit(@Valid @RequestBody Dto.KitIn in) throws Exception {
