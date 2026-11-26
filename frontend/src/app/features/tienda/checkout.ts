@@ -28,13 +28,10 @@ export const DEPARTAMENTOS = [
           <a uiButton routerLink="/tienda">Ir a la tienda</a>
         </ui-empty-state>
       } @else {
-        @if (!auth.activa()) {
-          <p class="mb-space-md flex flex-wrap items-center gap-space-sm rounded-lg border border-line bg-surface p-space-md text-body-md text-fg">
-            <ui-icon name="person" class="text-brand-text" />
-            <span class="flex-1">¿Tienes cuenta? Ingresa y verás este pedido y su envío en «Mi cuenta».</span>
-            <a uiButton variant="outline" size="sm" routerLink="/cuenta" [queryParams]="{ volver: '/checkout' }">Ingresar o crear cuenta</a>
-          </p>
-        }
+        <p class="mb-space-md flex flex-wrap items-center gap-space-sm rounded-lg border border-line bg-surface p-space-md text-body-md text-fg">
+          <ui-icon name="verified_user" class="text-brand-text" />
+          <span class="flex-1">Compras como <strong>{{ auth.correo() }}</strong>. Este pedido y su envío quedan en «Mi cuenta».</span>
+        </p>
         <h1 class="sr-only">Pago seguro</h1>
         <form [formGroup]="form" (ngSubmit)="pagar()" class="grid items-start gap-space-lg lg:grid-cols-12" novalidate>
           <div class="flex min-w-0 flex-col gap-space-lg lg:col-span-7">
@@ -151,6 +148,8 @@ export class Checkout implements OnDestroy {
   });
 
   constructor() {
+    // Datos de la sesión: el pedido queda a nombre de esta cuenta.
+    this.form.controls.cliente.patchValue({ nombre: this.auth.nombre(), email: this.auth.correo(), telefono: this.auth.telefono() });
     // El paso sale de lo que está completo (antes se marcaban con check al hacer clic, aunque estuvieran vacíos).
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       const f = this.form.controls;

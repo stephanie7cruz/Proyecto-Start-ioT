@@ -5,7 +5,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { CartService } from '../../core/cart/cart.service';
-import { CATALOGO_LOCAL, TiendaService } from '../../core/services/tienda.service';
+import { TiendaService } from '../../core/services/tienda.service';
+import { CATALOGO_LOCAL } from '../../../testing/catalogo-prueba';
 import { Personaliza } from './personaliza';
 
 describe('Personaliza (docs/DISENO_FRONT.md §4.5)', () => {

@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
+import { AuthService } from '../../core/auth/auth';
 import { CopPipe, UiButton, UiCard, UiEmptyState, UiIcon, UiIconButton } from '../../shared/ui';
 import { Producto, TiendaService } from '../../core/services/tienda.service';
 import { cld } from '../personaliza/configurador.data';
@@ -96,7 +97,10 @@ import { cld } from '../personaliza/configurador.data';
               <button uiButton size="lg" block class="mt-space-md" type="button" disabled><ui-icon name="lock" />Continuar al pago</button>
               <p class="mt-space-xs text-body-sm text-danger">Agrega lo que falta o quita el equipo que lo necesita.</p>
             } @else {
-              <a uiButton size="lg" block class="mt-space-md" routerLink="/checkout"><ui-icon name="lock" />Continuar al pago</a>
+              <a uiButton size="lg" block class="mt-space-md" routerLink="/checkout"><ui-icon name="lock" />{{ auth.activa() ? 'Continuar al pago' : 'Ingresa y paga' }}</a>
+              @if (!auth.activa()) {
+                <p class="mt-space-xs text-body-sm text-fg-muted">Ingresa o crea tu cuenta en un minuto: ahí sigues tu pedido y su envío.</p>
+              }
             }
             <a uiButton variant="link" size="sm" class="mt-space-sm" routerLink="/personaliza">
               <ui-icon name="tune" [size]="16" />Armar otro kit
@@ -110,6 +114,7 @@ import { cld } from '../personaliza/configurador.data';
 export class Carrito {
   protected readonly cart = inject(CartService);
   protected readonly cld = cld;
+  protected readonly auth = inject(AuthService);
   private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: [] as Producto[] });
 
   private readonly gps = computed(() =>

@@ -84,7 +84,7 @@ const SECCIONES: Seccion[] = [
         { label: 'Del requerimiento al despliegue', link: '/servicios', fragment: 'como-funciona' },
       ] },
     ],
-    marca: { logo: 'startai', lema: 'Tu equipo no se contrató para pasar papeles.', cta: { label: 'Pide tu diagnóstico', link: '/servicios', fragment: 'diagnostico' }, foto: foto('1583521214690-73421a1829a9') },
+    marca: { logo: 'startai', lema: 'Tu equipo no se contrató para pasar papeles.', cta: { label: 'Pide tu diagnóstico', link: '/servicios', fragment: 'diagnostico' }, foto: foto('1635859890085-ec8cb5466806') },
   },
   {
     id: 'edifica', label: 'Edifica', tono: 'ed',

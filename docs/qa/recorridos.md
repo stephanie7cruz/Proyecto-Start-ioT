@@ -87,3 +87,21 @@ Método: cada recorrido solo **anota hallazgos** en todas las páginas (escritor
 - N8 Punto de DriveFlow en su verde. N9 Lemas alineados con la portada.
 - Tienda: el catálogo local con precios ya no se muestra como valor inicial ni como respaldo; todo sale de la API. Queda en el front solo como dato de pruebas.
 - Pendiente para staging: mover al backend las reglas de compatibilidad y datos técnicos del configurador (configurador.data: CATALOGO, voltaje, instalación); hoy el backend ya guarda `requiere` y `compatibles` y valida el pedido.
+
+## Recorrido 4 — como cliente real (escritorio 1024)
+Persona asustada que protege su carro y empresaria que quiere automatizar.
+- Seguridad: portada → «Protege tus activos» → Personaliza (carro) → rastreador + cámara → «Guardar escudo» → «Revisar y pagar» → carrito → «Ingresa y paga» → crea cuenta → regresa a /checkout con nombre y correo → pedido `SIO-…` $140.000 → seguimiento → aparece en «Mi cuenta». OK.
+- Automatización: /products → NEXUS + Prism → /billing: implementación $2.000.000, IVA $380.000, total $2.380.000, mensualidad $300.000 (servidor) → solicitud enviada. OK.
+- C1 La referencia de la cotización (`SAI-…`) la inventa el front con la hora; debe ser el código que devuelve el backend (`LEAD-…`).
+- C2 /cuenta dice «¿Compraste sin cuenta? Sigue tu pedido con el código»: ya no se compra sin cuenta.
+- C3 /cuenta no explica que se llega ahí para pagar (cuando viene con ?volver=/checkout).
+- C4 El celular dado al crear la cuenta no se prellena en el checkout.
+- C5 /billing no prellena nombre, correo y celular con la sesión.
+- C6 /servicios devolvió 500 en SSR mientras el backend reiniciaba (verificar que sin API la página igual responde).
+
+## Correcciones del recorrido 4 y pedidos del usuario
+- Login para pagar y seguir pedidos: POST /api/pedidos, /pago y GET /api/pedidos/{codigo} exigen sesión; cada cuenta solo ve y paga sus pedidos (otra cuenta recibe 404). /checkout y /pedido redirigen a /cuenta y vuelven solos.
+- C1 La referencia de la cotización es el código del backend. C2/C3 /cuenta explica «Un paso antes de pagar». C4/C5 Checkout y /billing se prellenan con nombre, correo y celular de la sesión (el login devuelve el celular). C6 Verificado: sin backend las páginas responden 200.
+- Sin datos mock en el front: el catálogo legacy y los productos de espacios quedaron solo en src/testing (pruebas). La ficha de producto toma compatibles, requisitos, instalación y voltaje de la API. /servicios muestra los módulos de la base de datos. Prueba: cambiar nombre y precio en la base de datos cambia el portal y la cotización.
+- CRM (Apps Script): al guardar o publicar módulos de Start AI el portal se actualiza al instante; pestaña ProductosTienda para editar la tienda y publicarla (POST /internal/productos con token).
+- /servicios: hero a pantalla completa con la foto del papeleo, sin el diagrama de nodos.

@@ -5,9 +5,9 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { switchMap } from 'rxjs';
 import { CartService } from '../../core/cart/cart.service';
-import { TiendaService } from '../../core/services/tienda.service';
+import { Producto, TiendaService } from '../../core/services/tienda.service';
 import { CopPipe, SioDepthPhoto, UiBadge, UiBreadcrumb, UiButton, UiCard, UiEmptyState, UiIcon, UiIconButton, UiSkeleton } from '../../shared/ui';
-import { ACTIVOS, CATALOGO, cld, instalacion, nombreCategoria, voltaje } from '../personaliza/configurador.data';
+import { ACTIVOS, cld, nombreCategoria, nombreVisible } from '../personaliza/configurador.data';
 
 /** /producto/:slug — foto con profundidad, visor 3D/AR si hay modelo aprobado, compatibles y agregar al carrito. */
 @Component({
@@ -112,11 +112,11 @@ import { ACTIVOS, CATALOGO, cld, instalacion, nombreCategoria, voltaje } from '.
           <section>
             <h2 class="text-headline-md text-fg">Funciona con</h2>
             <ul class="mt-space-md grid grid-cols-2 gap-space-md sm:grid-cols-3 lg:grid-cols-6">
-              @for (c of compatibles(); track c.id) {
+              @for (c of compatibles(); track c.slug) {
                 <li>
-                  <a [routerLink]="['/producto', c.id.toLowerCase()]" class="flex h-full flex-col gap-space-xs rounded-md border border-line bg-surface p-space-sm hover:border-brand">
+                  <a [routerLink]="['/producto', c.slug]" class="flex h-full flex-col gap-space-xs rounded-md border border-line bg-surface p-space-sm hover:border-brand">
                     <img [src]="cld(c.imagen, 240)" [alt]="c.nombre" loading="lazy" class="aspect-square w-full object-contain" />
-                    <span class="text-title-sm text-fg">{{ c.nombre }}</span>
+                    <span class="text-title-sm text-fg">{{ nombreVisible(c.nombre) }}</span>
                     <span class="tnum text-body-sm text-fg-muted">{{ c.precio | cop }}</span>
                   </a>
                 </li>
@@ -136,6 +136,7 @@ export class ProductoPage {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   protected readonly Math = Math;
   protected readonly cld = cld;
+  protected readonly nombreVisible = nombreVisible;
   protected readonly nombreCategoria = nombreCategoria;
   protected readonly producto = toSignal(toObservable(this.slug).pipe(switchMap((s) => this.tienda.producto(s))), {
     initialValue: undefined,
@@ -144,18 +145,21 @@ export class ProductoPage {
   protected readonly agregado = signal(false);
   protected readonly vista = signal<'foto' | '3d'>('foto');
 
-  private readonly dispositivo = computed(() => {
-    const p = this.producto();
-    return p ? CATALOGO[p.slug.toUpperCase()] : undefined;
-  });
+  private readonly catalogo = toSignal(this.tienda.productos$, { initialValue: [] as Producto[] });
   protected readonly mapa = computed(() => this.producto()?.medios.find((m) => m.tipo === 'depth')?.url ?? null);
   protected readonly modelo = computed(() => this.producto()?.medios.find((m) => m.tipo === 'glb')?.url ?? null);
   protected readonly usos = computed(() => ACTIVOS.filter((a) => this.producto()?.activos.includes(a.id)));
   /** Primer espacio del configurador donde se usa este equipo. */
   protected readonly kitPara = computed(() => this.usos()[0]);
-  protected readonly compatibles = computed(() => (this.dispositivo()?.compatibles ?? []).map((id) => CATALOGO[id]).filter(Boolean));
-  protected readonly instalacion = computed(() => (this.dispositivo() ? instalacion(this.dispositivo()!) : 'Te llega listo para conectar, con su manual paso a paso.'));
-  protected readonly voltaje = computed(() => (this.dispositivo() ? voltaje(this.dispositivo()!) : null));
+  /** Compatibles y requisitos según la base de datos (campos compatibles y requiere del producto). */
+  protected readonly compatibles = computed(() => {
+    const p = this.producto();
+    if (!p) return [];
+    const slugs = new Set([...p.compatibles, ...p.requiere].map((s) => s.toLowerCase()));
+    return this.catalogo().filter((x) => slugs.has(x.slug.toLowerCase()));
+  });
+  protected readonly instalacion = computed(() => this.producto()?.instalacion ?? 'Te llega listo para conectar, con su manual paso a paso.');
+  protected readonly voltaje = computed(() => this.producto()?.voltaje ?? null);
 
   constructor() {
     const titulo = inject(Title);

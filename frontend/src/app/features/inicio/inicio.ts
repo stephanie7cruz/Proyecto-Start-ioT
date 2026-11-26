@@ -399,8 +399,8 @@ const DF_DATOS = [
     /* Start AI */
     .espacio { background: var(--x-ai-fondo); }
     .fondo-ai { position: absolute; inset: 0; margin: 0; z-index: -2; overflow: hidden; }
-    .fondo-ai img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(.35); }
-    .velo-ai { position: absolute; inset: 0; z-index: -1; background: var(--x-ai-fondo); opacity: .8; }
+    .fondo-ai img { width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; }
+    .velo-ai { position: absolute; inset: 0; z-index: -1; background: var(--x-ai-fondo); opacity: .74; }
     .tarjeta-oscura { padding: 1.75rem; border-radius: 1rem; background: var(--x-ai-fondo); box-shadow: 0 0 0 1px color-mix(in srgb, var(--x-ai-claro) 35%, transparent), var(--x-sombra-3); }
     .boton-oro { display: inline-flex; align-items: center; gap: .45rem; height: 2.875rem; padding: 0 1.2rem; border-radius: .625rem; background: var(--x-ai); color: var(--x-tinta); font-weight: 600; cursor: pointer; box-shadow: var(--x-sombra-2); transition: background .2s, color .2s; }
     .boton-oro:hover { background: var(--x-ai-claro); color: var(--x-ai-fondo); }
@@ -476,8 +476,8 @@ export class Inicio {
     { foto: '/marcas/edifica/consulta-asistente.webp', alt: 'Mujer sonriendo mientras consulta su celular', etapa: 'Con Edifica', frase: 'Preguntas «¿me alcanza?» y la IA te responde con tus números.' },
     { foto: '/marcas/edifica/calma-celular.webp', alt: 'Mujer tranquila revisando su celular en unas escaleras', etapa: 'Después', frase: 'Cierras el mes con plata ahorrada y una meta más cerca.' },
   ];
-  /** Pilas de expedientes en papel (Unsplash, licencia libre). */
-  protected readonly fotoPapeleo = u('1583521214690-73421a1829a9', 2000);
+  /** Manos revisando hojas y hojas sobre el escritorio (Unsplash, licencia libre). */
+  protected readonly fotoPapeleo = u('1635859890085-ec8cb5466806', 2000);
   protected readonly tecnico = TECNICO;
   protected readonly dfDatos = DF_DATOS;
   protected readonly referido = REFERIDO;

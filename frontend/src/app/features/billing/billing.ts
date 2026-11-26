@@ -1,4 +1,5 @@
-import { ChangeDetectorRef, Component } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { AuthService } from '../../core/auth/auth';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -38,7 +39,8 @@ export class Billing {
   industry = '';
   mainChallenge = '';
 
-  requestNumber = 'SAI-' + Date.now().toString().slice(-8);
+  /** Código del lead que devuelve el backend (LEAD-…), el mismo que ve el equipo en el CRM. */
+  requestNumber = '';
   requestDate = new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
 
   submitting = false;
@@ -52,7 +54,15 @@ export class Billing {
     public proposalService: ProposalService,
     private crmService: CrmService,
     private cdr: ChangeDetectorRef
-  ) {}
+  ) {
+    // Con sesión iniciada, los datos de contacto ya los tenemos.
+    const auth = inject(AuthService);
+    if (auth.activa()) {
+      this.fullName = auth.nombre();
+      this.email = auth.correo();
+      this.phoneLocal = auth.telefono();
+    }
+  }
 
   get orderItems() {
     return this.proposalService.proposalItems();
@@ -155,6 +165,7 @@ export class Billing {
         if (response.success) {
           this.toastType = 'success';
           this.toastMessage = 'Solicitud enviada exitosamente. Un arquitecto te contactará pronto.';
+          this.requestNumber = response.id ?? '';
           this.confirmedItems = this.orderItems;
           this.confirmedTotal = this.total;
           this.currentStep = 2;

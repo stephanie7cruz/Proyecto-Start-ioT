@@ -77,8 +77,9 @@ public class UsuarioController implements ApplicationRunner {
         if (u == null || !encoder.matches(in.contrasena(), u.getContrasena())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos");
         }
+        // Nombre y celular para prellenar el pago y la cotización.
         return Map.of("token", jwt.generar(u.getCorreo(), u.getRol()), "rol", u.getRol(),
-                "nombre", u.getNombre() == null ? "" : u.getNombre());
+                "nombre", u.getNombre() == null ? "" : u.getNombre(), "telefono", u.getTelefono() == null ? "" : u.getTelefono());
     }
 
     @Override

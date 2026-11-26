@@ -28,9 +28,12 @@ public class SecurityConfig {
                 .formLogin(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/usuarios/login", "/usuarios/crear").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/tienda/**", "/api/pedidos/*", "/api/catalogo/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/pedidos", "/api/pedidos/*/pago", "/api/kits", "/api/leads", "/api/catalogo/cotizar", "/api/registros",
-                                "/api/pagos/wompi/eventos", "/internal/tick").permitAll()
+                        // Pagar y seguir pedidos exige sesión: cada pedido queda a nombre de la cuenta que lo hizo.
+                        .requestMatchers(HttpMethod.GET, "/api/tienda/**", "/api/catalogo/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/kits", "/api/leads", "/api/catalogo/cotizar", "/api/registros",
+                                "/api/pagos/wompi/eventos").permitAll()
+                        // /internal/** valida X-Internal-Token en cada controlador (Cloud Scheduler y el CRM de Apps Script).
+                        .requestMatchers("/internal/**").permitAll()
                         .requestMatchers("/actuator/health/**", "/actuator/health", "/error").permitAll()
                         .requestMatchers("/api/admin/**", "/actuator/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

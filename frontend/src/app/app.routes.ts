@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminGuard } from './core/auth/auth';
+import { adminGuard, clienteGuard } from './core/auth/auth';
 
 const pendiente = () => import('./features/pendiente/pendiente').then((m) => m.Pendiente);
 const admin = () => import('./features/admin/admin');
@@ -14,7 +14,7 @@ const legal = () => import('./features/legal/legal').then((m) => m.Legal);
  */
 export const routes: Routes = [
   {
-    path: 'checkout', title: 'Pago seguro | Start IoT',
+    path: 'checkout', title: 'Pago seguro | Start IoT', canActivate: [clienteGuard],
     loadComponent: () => import('./core/layout/checkout-layout').then((m) => m.CheckoutLayout),
     data: { brand: 'tienda' },
     children: [{ path: '', loadComponent: () => import('./features/tienda/checkout').then((m) => m.Checkout) }],
@@ -101,8 +101,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/carrito/carrito').then((m) => m.Carrito),
         data: { brand: 'startiot' },
       },
-      { path: 'pedido', title: 'Sigue tu pedido | Start IoT', loadComponent: () => import('./features/tienda/pedido').then((m) => m.PedidoPage), data: { brand: 'tienda' } },
-      { path: 'pedido/:codigo', title: 'Seguimiento de pedido | Start IoT', loadComponent: () => import('./features/tienda/pedido').then((m) => m.PedidoPage), data: { brand: 'tienda' } },
+      { path: 'pedido', title: 'Sigue tu pedido | Start IoT', canActivate: [clienteGuard], loadComponent: () => import('./features/tienda/pedido').then((m) => m.PedidoPage), data: { brand: 'tienda' } },
+      { path: 'pedido/:codigo', title: 'Seguimiento de pedido | Start IoT', canActivate: [clienteGuard], loadComponent: () => import('./features/tienda/pedido').then((m) => m.PedidoPage), data: { brand: 'tienda' } },
 
       // Ecosistema digital
       { path: 'soluciones', title: 'Soluciones | Start IoT', loadComponent: () => eco().then((m) => m.Soluciones), data: { brand: 'startiot' } },

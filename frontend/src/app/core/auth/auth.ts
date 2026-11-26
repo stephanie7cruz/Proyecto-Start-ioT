@@ -11,6 +11,7 @@ interface Sesion {
   token: string;
   rol: string;
   nombre?: string;
+  telefono?: string;
 }
 
 /** Sesión JWT del backend. Se guarda en sessionStorage: se cierra con la pestaña. */
@@ -23,6 +24,7 @@ export class AuthService {
   readonly token = computed(() => this.sesion()?.token ?? null);
   readonly esAdmin = computed(() => this.sesion()?.rol === 'ADMIN' && !this.vencido(this.sesion()!.token));
   readonly nombre = computed(() => this.sesion()?.nombre ?? '');
+  readonly telefono = computed(() => this.sesion()?.telefono ?? '');
   /** Cualquier sesión vigente (cliente o admin). */
   readonly activa = computed(() => !!this.sesion() && !this.vencido(this.sesion()!.token));
   /** Correo de la sesión (subject del JWT). */
@@ -38,7 +40,7 @@ export class AuthService {
   registrar(nombre: string, correo: string, contrasena: string, telefono: string) {
     return this.http
       .post<Sesion>(`${environment.apiUrl}/usuarios/crear`, { nombre, correo, contrasena, telefono })
-      .pipe(tap((s) => this.guardar({ ...s, nombre })));
+      .pipe(tap((s) => this.guardar({ ...s, nombre, telefono })));
   }
 
   login(correo: string, contrasena: string) {
@@ -85,6 +87,13 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   return next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })).pipe(
     tap({ error: (e) => e?.status === 401 && auth.salir() }),
   );
+};
+
+/** Pagar y seguir pedidos exige sesión: sin ella va a /cuenta y regresa aquí al ingresar o crear la cuenta. */
+export const clienteGuard: CanActivateFn = (_route, state) => {
+  const auth = inject(AuthService);
+  if (auth.activa()) return true;
+  return inject(Router).createUrlTree(['/cuenta'], { queryParams: { volver: state.url } });
 };
 
 export const adminGuard: CanActivateFn = (_route, state) => {

@@ -1,6 +1,5 @@
-import {
-  ACTIVOS, CATALOGO, Equipo, accesoriosDe, equiposDeEspacio, esCompatible, funcionaCon, requisitosDe, CATALOGO_ESPACIOS, normalizarPrecio, rastreadoresDe,
-} from './configurador.data';
+import { ACTIVOS, Equipo, accesoriosDe, equiposDeEspacio, funcionaCon, requisitosDe, rastreadoresDe } from './configurador.data';
+import { CATALOGO, CATALOGO_ESPACIOS, esCompatible, normalizarPrecio } from '../../../testing/catalogo-prueba';
 
 /** El catálogo local con slugs en minúscula, como lo entrega la API. */
 const CATALOGO_EQ: Equipo[] = Object.values(CATALOGO).map((d) => ({

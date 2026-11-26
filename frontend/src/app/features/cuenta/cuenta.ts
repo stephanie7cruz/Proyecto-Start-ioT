@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth';
@@ -18,7 +18,7 @@ const ESTADOS: Record<Seguimiento['estado'], { label: string; tone: Tone }> = {
 
 /**
  * /cuenta — el cliente ingresa o crea su cuenta y ve sus pedidos con el estado de pago y envío.
- * Solo aparecen los pedidos hechos con la sesión iniciada; los de invitado se siguen con su código en /pedido.
+ * Pagar exige sesión, así que aquí están todos los pedidos de la cuenta.
  */
 @Component({
   selector: 'app-cuenta',
@@ -29,8 +29,13 @@ const ESTADOS: Record<Seguimiento['estado'], { label: string; tone: Tone }> = {
       @if (!auth.activa()) {
         <div class="mx-auto flex w-full max-w-md flex-col gap-space-lg">
           <div class="text-center">
-            <h1 class="text-headline-xl-mobile text-fg md:text-headline-xl">Mi cuenta</h1>
-            <p class="mt-space-xs text-body-md text-fg-muted">Ingresa para ver tus pedidos y en qué van.</p>
+            @if (vaAPagar()) {
+              <h1 class="text-headline-xl-mobile text-fg md:text-headline-xl">Un paso antes de pagar</h1>
+              <p class="mt-space-xs text-body-md text-fg-muted">Ingresa o crea tu cuenta en un minuto. Así tu pedido queda a tu nombre y sigues su envío desde aquí.</p>
+            } @else {
+              <h1 class="text-headline-xl-mobile text-fg md:text-headline-xl">Mi cuenta</h1>
+              <p class="mt-space-xs text-body-md text-fg-muted">Ingresa para ver tus pedidos y en qué van.</p>
+            }
           </div>
           <ui-segmented
             class="self-center"
@@ -70,8 +75,8 @@ const ESTADOS: Record<Seguimiento['estado'], { label: string; tone: Tone }> = {
               </button>
             </form>
           </ui-card>
-          <p class="text-center text-body-sm text-fg-muted">
-            ¿Compraste sin cuenta? <a routerLink="/pedido" class="text-brand-text underline underline-offset-4">Sigue tu pedido con el código</a>
+          <p class="flex items-center justify-center gap-space-xs text-center text-body-sm text-fg-muted">
+            <ui-icon name="lock" [size]="16" />Tus datos viajan cifrados y solo los usamos para tus pedidos.
           </p>
         </div>
       } @else {
@@ -131,6 +136,7 @@ const ESTADOS: Record<Seguimiento['estado'], { label: string; tone: Tone }> = {
 export class Cuenta {
   /** ?volver=/checkout: después de ingresar regresa ahí (solo rutas internas). */
   readonly volver = input<string>();
+  protected readonly vaAPagar = computed(() => (this.volver() ?? '').startsWith('/checkout'));
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
   private readonly tienda = inject(TiendaService);

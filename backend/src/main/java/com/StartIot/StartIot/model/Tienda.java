@@ -48,6 +48,31 @@ public final class Tienda {
         private String requiere = "";
         /** dropi | mock: los mock son de referencia hasta que se reemplazan por un producto de Dropi. */
         private String origen = "dropi";
+
+        /** Cómo se conecta, para el cliente (Start IoT no hace instalaciones). Sale de specs y activos. */
+        @Transient
+        public String getInstalacion() {
+            String s = specs == null ? "" : specs.toLowerCase();
+            String a = activos == null ? "" : activos.toLowerCase();
+            if (s.contains("plug and play")) return "Lo conectas tú en segundos al encendedor.";
+            if (s.contains("obd")) return "Lo conectas tú al puerto OBD, sin cables.";
+            if (s.contains("collar") || a.equals("mascotas")) return "Se ajusta al collar de tu mascota.";
+            if (a.equals("personas")) return "Lo llevas en el bolsillo, el bolso o la maleta.";
+            if ("GPS".equals(categoria) && (a.contains("carro") || a.contains("moto") || a.contains("camion"))) {
+                return "Va conectado a la energía del vehículo. Te llega con su manual paso a paso.";
+            }
+            return "Te llega listo para conectar, con su manual paso a paso.";
+        }
+
+        /** Voltaje de operación si viene en las especificaciones (p. ej. "9-90 V"); null si no. */
+        @Transient
+        public String getVoltaje() {
+            if (specs == null) return null;
+            for (String v : specs.split(",")) {
+                if (v.trim().matches("(?i).*\\d\\s*(-|a)\\s*\\d+\\s*v")) return v.trim();
+            }
+            return null;
+        }
     }
 
     @Entity(name = "Cliente")

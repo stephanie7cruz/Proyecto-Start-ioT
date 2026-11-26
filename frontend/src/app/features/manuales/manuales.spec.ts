@@ -4,7 +4,8 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { CATALOGO_LOCAL, TiendaService } from '../../core/services/tienda.service';
+import { TiendaService } from '../../core/services/tienda.service';
+import { CATALOGO_LOCAL } from '../../../testing/catalogo-prueba';
 import { Manual, Manuales } from './manuales';
 
 describe('Manuales ligados al producto', () => {

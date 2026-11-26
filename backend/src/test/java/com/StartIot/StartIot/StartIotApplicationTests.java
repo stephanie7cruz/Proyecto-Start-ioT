@@ -19,7 +19,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH",
         "wompi.public-key=pub_test_x", "wompi.integrity-secret=test_integrity_x", "wompi.events-secret=test_events_x",
-        "app.admin.email=admin@startiot.co", "app.admin.password=clave-admin-de-prueba", "app.tick-ms=3600000"})
+        "app.admin.email=admin@startiot.co", "app.admin.password=clave-admin-de-prueba", "app.tick-ms=3600000",
+        "app.internal-token=token-interno-de-prueba"})
 @AutoConfigureMockMvc
 class StartIotApplicationTests {
 
@@ -65,6 +66,43 @@ class StartIotApplicationTests {
                 .andExpect(jsonPath("$.mensualidad").value(300000));
     }
 
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test
+    void loQueCambiaEnLaBaseDeDatosSaleEnElPortal() throws Exception {
+        // Tienda: nombre y precio editados en la tabla producto.
+        jdbc.update("UPDATE producto SET nombre = 'GPS Renombrado QA', precio = 123456 WHERE slug = 'strt7'");
+        mvc.perform(get("/api/tienda/productos/strt7")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.producto.nombre").value("GPS Renombrado QA"))
+                .andExpect(jsonPath("$.producto.precio").value(123456))
+                .andExpect(jsonPath("$.producto.instalacion").value("Lo conectas tú en segundos al encendedor."));
+        // Start AI: el módulo editado en catalogo_ai cambia en el catálogo y en la cotización.
+        String datos = jdbc.queryForObject("SELECT datos FROM catalogo_ai WHERE tipo = 'servicio' AND id_catalogo = 'ANG-02'", String.class);
+        jdbc.update("UPDATE catalogo_ai SET datos = ? WHERE tipo = 'servicio' AND id_catalogo = 'ANG-02'",
+                datos.replace("\"name\":\"Nucleus\"", "\"name\":\"Nucleus Pro\"").replace("\"price\":900000", "\"price\":950000"));
+        mvc.perform(get("/api/catalogo/servicios")).andExpect(jsonPath("$.data[1].name").value("Nucleus Pro"));
+        mvc.perform(post("/api/catalogo/cotizar").contentType(MediaType.APPLICATION_JSON).content("{\"items\":[{\"idCatalogo\":\"ANG-02\"}]}"))
+                .andExpect(jsonPath("$.lineas[0].nombre").value("Nucleus Pro")).andExpect(jsonPath("$.implementacion").value(950000));
+        // Se deja como estaba para las demás pruebas.
+        jdbc.update("UPDATE catalogo_ai SET datos = ? WHERE tipo = 'servicio' AND id_catalogo = 'ANG-02'", datos);
+        jdbc.update("UPDATE producto SET nombre = 'GPS CIGARRETE', precio = 224000 WHERE slug = 'strt7'");
+    }
+
+    @Test
+    void elCrmCambiaProductosDeLaTiendaConSuToken() throws Exception {
+        String cambio = "{\"productos\":[{\"slug\":\"strt6\",\"nombre\":\"OBD Protrack desde el CRM\",\"precio\":210000},{\"slug\":\"no-existe\",\"precio\":1}]}";
+        mvc.perform(post("/internal/productos").contentType(MediaType.APPLICATION_JSON).content(cambio)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/internal/productos").header("X-Internal-Token", "otro").contentType(MediaType.APPLICATION_JSON).content(cambio))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/internal/productos").header("X-Internal-Token", "token-interno-de-prueba").contentType(MediaType.APPLICATION_JSON).content(cambio))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.actualizados").value(1)).andExpect(jsonPath("$.noEncontrados[0]").value("no-existe"));
+        mvc.perform(get("/api/tienda/productos/strt6")).andExpect(jsonPath("$.producto.nombre").value("OBD Protrack desde el CRM"))
+                .andExpect(jsonPath("$.producto.precio").value(210000));
+        mvc.perform(get("/internal/productos").header("X-Internal-Token", "token-interno-de-prueba")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.slug == 'strt6')].nombre").value(org.hamcrest.Matchers.contains("OBD Protrack desde el CRM")));
+        jdbc.update("UPDATE producto SET nombre = 'OBD 6F PROTRACK', precio = 217600 WHERE slug = 'strt6'");
+    }
+
     @Test
     void compraCompletaConWebhookFirmado() throws Exception {
         mvc.perform(get("/api/tienda/productos")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(177));
@@ -77,7 +115,13 @@ class StartIotApplicationTests {
                  "direccion":{"departamento":"Antioquia","ciudad":"Medellín","linea1":"Cra 1 # 2-3"},
                  "items":[{"slug":"STRT3","cantidad":2,"precio":1},{"slug":"STRT8","cantidad":1},{"slug":"strt10","cantidad":2}],
                  "aceptaTerminos":true}""";
-        String res = mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON).content(body))
+        // Pagar exige sesión: sin cuenta, 401.
+        mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isUnauthorized());
+        String cliente = token(mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nombre\":\"Ana\",\"correo\":\"ana@example.com\",\"contrasena\":\"una-clave-larga\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        String bearer = "Bearer " + cliente;
+        String res = mvc.perform(post("/api/pedidos").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.total").value(2 * 153051 + 7997 + 2 * 19200))
                 .andReturn().getResponse().getContentAsString();
@@ -87,28 +131,28 @@ class StartIotApplicationTests {
         assertThat(url).contains("public-key=pub_test_x").contains("amount-in-cents=35249900").contains("signature:integrity=");
         String referencia = url.replaceAll(".*reference=([^&]+).*", "$1");
 
-        mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON).content(body.replace("STRT3", "NOEXISTE")))
+        mvc.perform(post("/api/pedidos").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(body.replace("STRT3", "NOEXISTE")))
                 .andExpect(status().isUnprocessableEntity());
         // Accesorio sin GPS: se rechaza (antes se podía quitar el GPS del carrito y pagar lo demás).
-        mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/pedidos").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
                         .content(body.replace("\"slug\":\"STRT3\",\"cantidad\":2,\"precio\":1", "\"slug\":\"STRT8\",\"cantidad\":1")))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("GPS")));
         // Ya no se venden planes de rastreo (22 nov 2026).
-        mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/pedidos").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
                         .content(body.replace("\"slug\":\"STRT8\",\"cantidad\":1", "\"slug\":\"plan-start-carro-3\",\"cantidad\":2")))
                 .andExpect(status().isUnprocessableEntity());
         // Cada producto necesita lo que lo hace funcionar: el teleportero sin su fuente se rechaza.
-        mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/pedidos").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
                         .content(body.replace("{\"slug\":\"STRT3\",\"cantidad\":2,\"precio\":1},{\"slug\":\"STRT8\",\"cantidad\":1},{\"slug\":\"strt10\",\"cantidad\":2}", "{\"slug\":\"strt201\",\"cantidad\":1}")))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("STRT202")));
         // Un kit de casa (control de acceso) no necesita GPS.
-        mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/pedidos").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
                         .content(body.replace("{\"slug\":\"STRT3\",\"cantidad\":2,\"precio\":1},{\"slug\":\"STRT8\",\"cantidad\":1},{\"slug\":\"strt10\",\"cantidad\":2}", "{\"slug\":\"strt100\",\"cantidad\":1}")))
                 .andExpect(status().isCreated());
         // Reintentar el pago de un pedido pendiente no crea otro pedido.
-        mvc.perform(post("/api/pedidos/" + codigo + "/pago")).andExpect(status().isOk())
+        mvc.perform(post("/api/pedidos/" + codigo + "/pago").header("Authorization", bearer)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.codigo").value(codigo)).andExpect(jsonPath("$.checkoutUrl").exists());
-        mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON).content(body.replace("true}", "false}")))
+        mvc.perform(post("/api/pedidos").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(body.replace("true}", "false}")))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.aceptaTerminos").exists());
 
         String evento = eventoFirmado(referencia, 35249900, "APPROVED", "test_events_x");
@@ -117,7 +161,8 @@ class StartIotApplicationTests {
         mvc.perform(post("/api/pagos/wompi/eventos").contentType(MediaType.APPLICATION_JSON).content(evento)).andExpect(status().isOk());
         mvc.perform(post("/api/pagos/wompi/eventos").contentType(MediaType.APPLICATION_JSON).content(evento)).andExpect(status().isOk());
 
-        mvc.perform(get("/api/pedidos/" + codigo)).andExpect(status().isOk())
+        mvc.perform(get("/api/pedidos/" + codigo)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/pedidos/" + codigo).header("Authorization", bearer)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("PAGADO")).andExpect(jsonPath("$.envio").value("POR_DESPACHAR"))
                 .andExpect(jsonPath("$.nombre").value("Ana")).andExpect(jsonPath("$.email").doesNotExist());
         assertThat(envios.findByEstado("POR_DESPACHAR")).hasSize(1); // el evento repetido no duplica
@@ -127,19 +172,17 @@ class StartIotApplicationTests {
         // Admin
         mvc.perform(get("/api/admin/resumen")).andExpect(status().isUnauthorized());
         mvc.perform(get("/usuarios/traer")).andExpect(status().isUnauthorized());
-        String cliente = token(mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"nombre\":\"Ana\",\"correo\":\"ana@example.com\",\"contrasena\":\"una-clave-larga\"}"))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
-        mvc.perform(get("/api/admin/resumen").header("Authorization", "Bearer " + cliente)).andExpect(status().isForbidden());
-        // Mis pedidos: sin sesión 401; el pedido de invitado con el mismo correo NO aparece (no hay verificación de correo);
-        // el hecho con la sesión sí.
+        mvc.perform(get("/api/admin/resumen").header("Authorization", bearer)).andExpect(status().isForbidden());
+        // Mis pedidos: sin sesión 401; con sesión, los dos pedidos creados (el principal y el kit de casa).
         mvc.perform(get("/api/cuenta/pedidos")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/cuenta/pedidos").header("Authorization", "Bearer " + cliente))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
-        mvc.perform(post("/api/pedidos").header("Authorization", "Bearer " + cliente)
-                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isCreated());
-        mvc.perform(get("/api/cuenta/pedidos").header("Authorization", "Bearer " + cliente))
-                .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].estado").value("PENDIENTE"));
+        mvc.perform(get("/api/cuenta/pedidos").header("Authorization", bearer))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
+        // Otra cuenta no ve ni paga pedidos ajenos (404, no revela que existen).
+        String otra = "Bearer " + token(mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nombre\":\"Beto\",\"correo\":\"beto@example.com\",\"contrasena\":\"otra-clave-larga\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        mvc.perform(get("/api/pedidos/" + codigo).header("Authorization", otra)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/pedidos/" + codigo + "/pago").header("Authorization", otra)).andExpect(status().isNotFound());
         String admin = token(mvc.perform(post("/usuarios/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"correo\":\"admin@startiot.co\",\"contrasena\":\"clave-admin-de-prueba\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
@@ -152,11 +195,11 @@ class StartIotApplicationTests {
         mvc.perform(put("/api/admin/pedidos/" + codigo + "/envio").header("Authorization", "Bearer " + admin)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"DESPACHADO\",\"transportadora\":\"Servientrega\",\"guia\":\"123\"}"))
                 .andExpect(status().isOk());
-        mvc.perform(get("/api/pedidos/" + codigo)).andExpect(jsonPath("$.estado").value("DESPACHADO")).andExpect(jsonPath("$.guia").value("123"));
+        mvc.perform(get("/api/pedidos/" + codigo).header("Authorization", bearer)).andExpect(jsonPath("$.estado").value("DESPACHADO")).andExpect(jsonPath("$.guia").value("123"));
         // Alta de productos de seguridad electrónica desde el admin
         String nuevo = "{\"slug\":\"electroiman-280\",\"nombre\":\"Electroimán 280 kg\",\"categoria\":\"ACCESO\","
                 + "\"activos\":\"casa,negocio\",\"precio\":189000,\"imagen\":\"https://res.cloudinary.com/x/e.png\"}";
-        mvc.perform(post("/api/admin/productos").header("Authorization", "Bearer " + cliente)
+        mvc.perform(post("/api/admin/productos").header("Authorization", bearer)
                 .contentType(MediaType.APPLICATION_JSON).content(nuevo)).andExpect(status().isForbidden());
         mvc.perform(post("/api/admin/productos").header("Authorization", "Bearer " + admin)
                 .contentType(MediaType.APPLICATION_JSON).content(nuevo)).andExpect(status().isCreated());

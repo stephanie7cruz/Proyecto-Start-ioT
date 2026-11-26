@@ -1,77 +1,65 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { catchError, map, of } from 'rxjs';
+import { ProductsService } from '../../core/services/products.service';
 import { RouterLink } from '@angular/router';
 import { LeadForm } from '../ecosistema/ecosistema';
-import { ESCRITORIO, momento, porPalabras } from '../../core/motion/gsap';
-import { LogoMarca, UiButton, UiFeatureCard, UiIcon, UiSectionHeader } from '../../shared/ui';
+import { momento, porPalabras } from '../../core/motion/gsap';
+import { LogoMarca, UiFeatureCard, UiIcon, UiSectionHeader } from '../../shared/ui';
 
-/** Las piezas sueltas de una operación y dónde quedan en el diagrama (%, sobre un lienzo 100×100). */
-const NODOS = [
-  { id: 'whatsapp', icono: 'chat', nombre: 'WhatsApp', x: 19, y: 18 },
-  { id: 'ventas', icono: 'handshake', nombre: 'Ventas', x: 19, y: 50 },
-  { id: 'cotizacion', icono: 'request_quote', nombre: 'Cotizaciones', x: 19, y: 82 },
-  { id: 'facturas', icono: 'receipt_long', nombre: 'Facturación', x: 81, y: 18 },
-  { id: 'inventario', icono: 'inventory_2', nombre: 'Inventario', x: 81, y: 50 },
-  { id: 'reportes', icono: 'monitoring', nombre: 'Reportes', x: 81, y: 82 },
-] as const;
+/** Lo que hoy se hace a mano y cómo queda automatizado (texto de la landing, no datos de negocio). */
+const CAMBIOS = [
+  { hoy: 'Digitas facturas y soportes uno por uno.', luego: 'La IA los lee, los valida y los registra en tu sistema.' },
+  { hoy: 'Buscas un contrato entre carpetas y correos.', luego: 'Lo encuentras en segundos, con su historial y sus firmas.' },
+  { hoy: 'Cotizas en Excel y respondes cuando puedes.', luego: 'Un agente cotiza y responde por WhatsApp, día y noche.' },
+  { hoy: 'Armas el informe del mes copiando y pegando.', luego: 'El tablero se actualiza solo, con datos de hoy.' },
+];
 
 /**
- * /servicios — Start AI, la agencia: paleta legacy cobalto y cian sobre azul noche, IBM Plex Sans,
- * voz de gerente a gerente. Momento propio: «la operación se conecta» — las piezas sueltas de la
- * operación se unen al sistema con líneas cobalto a medida que bajas.
+ * /servicios — Start AI, la agencia: paleta legacy cobalto y cian sobre azul noche, IBM Plex Sans.
+ * Voz de gerente a gerente: el dolor del papeleo manual y cómo queda automatizado. Los módulos salen del catálogo (base de datos).
  * La solicitud de diagnóstico crea el lead en el CRM con origen landing_saas (pipeline de software).
  */
 @Component({
   selector: 'app-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, LeadForm, LogoMarca, UiButton, UiFeatureCard, UiIcon, UiSectionHeader],
+  imports: [RouterLink, LeadForm, LogoMarca, UiFeatureCard, UiIcon, UiSectionHeader],
   template: `
-    <section class="relative overflow-hidden border-b border-line">
-      <div class="page-container grid items-center gap-space-xl py-space-2xl lg:grid-cols-2 lg:py-28">
+    <section class="hero-ai relative isolate overflow-hidden">
+      <img [src]="foto" alt="" class="hero-foto" fetchpriority="high" />
+      <div class="hero-velo" aria-hidden="true"></div>
+      <div class="page-container grid items-center gap-space-xl py-space-2xl lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:py-28">
         <div class="flex flex-col gap-space-lg">
           <sio-logo marca="startai" [compacto]="true" class="h-9!" />
-          <h1 class="titular max-w-[14ch] text-[2.6rem] leading-[1.02] font-extrabold tracking-[-0.03em] text-balance text-fg md:text-[4.25rem]">
-            Automatizamos tu operación con software e IA.
+          <h1 class="titular max-w-[16ch] text-[2.6rem] leading-[1.03] font-semibold tracking-[-0.03em] text-balance text-[var(--x-tinta)] md:text-[4rem]">
+            Tu equipo no se contrató para pasar papeles.
           </h1>
-          <p class="max-w-xl text-body-lg text-fg-muted">
-            Ventas, cotizaciones, facturas, documentos y WhatsApp en un solo sistema. Te decimos qué automatizar primero, lo construimos y lo dejamos funcionando con tu equipo.
+          <p class="max-w-[52ch] text-body-lg text-[var(--x-tinta-suave)]">
+            Facturas digitadas a mano, contratos perdidos en el correo, cotizaciones en un Excel que nadie actualiza. Automatizamos tu gestión documental y tus procesos repetitivos con software e IA, a la medida de tu empresa.
           </p>
           <div class="flex flex-wrap gap-space-sm">
-            <a uiButton size="lg" href="#diagnostico"><ui-icon name="event_available" />Pide un diagnóstico</a>
-            <a uiButton size="lg" variant="outline" routerLink="/products"><ui-icon name="apps" />Ver módulos</a>
+            <a href="#diagnostico" class="boton-ai"><ui-icon name="event_available" [size]="18" />Pide tu diagnóstico</a>
+            <a routerLink="/products" class="boton-ai-borde"><ui-icon name="apps" [size]="18" />Ver módulos y precios</a>
           </div>
         </div>
-
-        <!-- Momento de la agencia: la operación se conecta (líneas cobalto hacia el centro) -->
-        <div class="conexion relative mx-auto aspect-square w-full max-w-[34rem]" aria-label="Tus áreas, conectadas a un solo sistema" role="img">
-          <svg class="absolute inset-0 size-full" viewBox="0 0 100 100" aria-hidden="true">
-            @for (n of nodos; track n.id) {
-              <line class="hilo" [attr.x1]="n.x" [attr.y1]="n.y" x2="50" y2="50" pathLength="1" />
-            }
-          </svg>
-          <div class="nucleo absolute top-1/2 left-1/2 grid size-[30%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full">
-            <span class="text-center">
-              <ui-icon name="hub" [size]="34" class="text-brand-text" />
-              <span class="mt-1 block text-label-md font-bold text-fg">Tu sistema</span>
-            </span>
-          </div>
-          @for (n of nodos; track n.id) {
-            <span
-              class="nodo absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-space-xs rounded-full px-space-sm py-space-xs text-label-md font-semibold whitespace-nowrap text-fg"
-              [style.left.%]="n.x"
-              [style.top.%]="n.y"
-            >
-              <ui-icon [name]="n.icono" [size]="18" class="text-brand-text" />{{ n.nombre }}
-            </span>
+        <ol class="cambios" aria-label="Del papeleo manual a la operación automatizada">
+          @for (c of cambios; track c.hoy) {
+            <li class="cambio">
+              <p class="cambio-hoy"><ui-icon name="description" [size]="18" />{{ c.hoy }}</p>
+              <p class="cambio-luego"><ui-icon name="bolt" [size]="18" />{{ c.luego }}</p>
+            </li>
           }
-        </div>
+        </ol>
       </div>
     </section>
 
     <section id="modulos" class="page-container py-space-2xl">
       <ui-section-header title="Módulos" subtitle="Empieza por el que más te duele hoy. Se implementan por separado o juntos, y se conectan entre sí." />
       <ul class="mt-space-lg grid gap-space-md md:grid-cols-3">
-        @for (m of modulos; track m.t) {
-          <li><ui-feature-card [icon]="m.i" [title]="m.t" [text]="m.d" link="/products" linkLabel="Ver detalles" /></li>
+        @for (m of modulos(); track m.idCatalogo) {
+          <li><ui-feature-card [icon]="icono(m.category)" [title]="m.name" [text]="m.description" link="/products" linkLabel="Ver detalles" /></li>
+        } @empty {
+          <li class="text-body-md text-fg-muted md:col-span-3">Cargando módulos…</li>
         }
       </ul>
     </section>
@@ -107,25 +95,33 @@ const NODOS = [
     </section>
   `,
   styles: `
-    .hilo { stroke: var(--brand-primary); stroke-width: 0.45; stroke-linecap: round; opacity: 0.85; }
-    .nucleo {
-      background: radial-gradient(circle, color-mix(in srgb, var(--brand-primary) 22%, transparent), transparent 70%);
-      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-primary) 55%, transparent);
-    }
-    .nodo {
-      background: color-mix(in srgb, var(--color-surface) 92%, transparent);
-      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-primary) 40%, transparent);
-    }
-    @media (max-width: 639px) { .nodo { font-size: 0.7rem; padding: 0.25rem 0.5rem; } }
+    .hero-ai { background: var(--x-ai-fondo); color: var(--x-tinta); }
+    .hero-foto { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; }
+    .hero-velo { position: absolute; inset: 0; z-index: -1; background: var(--x-ai-fondo); opacity: .76; }
+    .boton-ai { display: inline-flex; align-items: center; gap: .45rem; height: 3rem; padding: 0 1.25rem; border-radius: .625rem; background: var(--x-ai); color: var(--x-tinta); font-weight: 600; transition: background .2s, color .2s; }
+    .boton-ai:hover { background: var(--x-ai-claro); color: var(--x-ai-fondo); }
+    .boton-ai-borde { display: inline-flex; align-items: center; gap: .45rem; height: 3rem; padding: 0 1.2rem; border-radius: .625rem; color: var(--x-tinta); font-weight: 600; box-shadow: 0 0 0 1px var(--x-vidrio-borde); }
+    .boton-ai-borde:hover { box-shadow: 0 0 0 1px var(--x-tinta-suave); }
+    .cambios { display: grid; gap: .75rem; }
+    .cambio { display: grid; grid-template-columns: 1fr 1fr; border-radius: .875rem; overflow: hidden; box-shadow: 0 0 0 1px var(--x-vidrio-borde); }
+    .cambio p { display: flex; gap: .6rem; align-items: flex-start; padding: 1rem 1.1rem; font-size: .9375rem; line-height: 1.45; }
+    .cambio ui-icon { flex: none; margin-top: .1rem; }
+    .cambio-hoy { background: var(--x-noche); color: var(--x-tinta-suave); }
+    .cambio-luego { background: var(--x-ai); color: var(--x-tinta); font-weight: 500; }
+    @media (max-width: 639px) { .cambio { grid-template-columns: 1fr; } }
   `,
 })
 export class HomeComponent {
-  protected readonly nodos = NODOS;
-  protected readonly modulos = [
-    { i: 'smart_toy', t: 'NEXUS', d: 'CRM con IA, agentes para WhatsApp y asignación automática de leads.' },
-    { i: 'request_quote', t: 'Ledger', d: 'Cotizaciones, costos y flujo de caja conectados con tus ventas.' },
-    { i: 'account_tree', t: 'Nucleus', d: 'Proyectos, tareas y recursos con seguimiento en tiempo real.' },
-  ];
+  protected readonly cambios = CAMBIOS;
+  protected readonly foto = 'https://images.unsplash.com/photo-1635859890085-ec8cb5466806?w=2000&q=72&auto=format&fit=crop';
+  /** Los primeros módulos publicados del catálogo de Start AI (base de datos, en el orden del CRM). */
+  protected readonly modulos = toSignal(
+    inject(ProductsService).getProductosPublicados().pipe(map((r) => (r.data ?? []).slice(0, 3)), catchError(() => of([]))),
+    { initialValue: [] },
+  );
+  protected icono(categoria: string): string {
+    return ({ 'sistemas-integrales': 'smart_toy', 'gestion-operacion': 'account_tree', 'finanzas-cotizacion': 'request_quote', 'automatizacion-ia': 'bolt' } as Record<string, string>)[categoria] ?? 'apps';
+  }
   protected readonly pasos = [
     { t: 'Toma de requerimientos', d: 'Una reunión para entender tu operación, tus procesos y lo que quieres automatizar.' },
     { t: 'Cotización', d: 'Te enviamos la oferta con alcance, historias de usuario y cotización de implementación y mensualidad.' },
@@ -136,41 +132,10 @@ export class HomeComponent {
 
   constructor() {
     // Momento de la agencia: el titular entra por palabras y las áreas sueltas se conectan al sistema.
+    // El titular entra por palabras y la tabla del antes y el después llega fila por fila.
     momento((h) => {
-      const { gsap, raiz } = h;
-      const tl = gsap.timeline();
-      const titular = porPalabras(h, '.titular');
-      if (titular) tl.add(titular, 0);
-      const hilos = raiz.querySelectorAll('.hilo');
-      const nodos = raiz.querySelectorAll('.nodo');
-      // Las áreas llegan dispersas y giradas (la operación suelta) y se acomodan en su sitio.
-      tl.from(
-        nodos,
-        {
-          x: () => gsap.utils.random(-90, 90),
-          y: () => gsap.utils.random(-70, 70),
-          rotation: () => gsap.utils.random(-25, 25),
-          opacity: 0,
-          duration: 1,
-          stagger: 0.08,
-          ease: 'expo.out',
-        },
-        0.3,
-      );
-      tl.from(raiz.querySelector('.nucleo'), { scale: 0.4, opacity: 0, duration: 0.8, ease: 'back.out(1.8)' }, 0.5);
-      // Los hilos se trazan uno a uno desde cada área hacia el centro.
-      tl.fromTo(hilos, { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.55, stagger: 0.12, ease: 'power2.inOut' }, 1.0);
-      tl.to(raiz.querySelector('.nucleo'), { scale: 1.08, duration: 0.3, yoyo: true, repeat: 1, ease: 'power2.out' });
-      // En escritorio, al bajar, los hilos laten en secuencia: la información fluye.
-      gsap.matchMedia().add(ESCRITORIO, () => {
-        gsap.to(hilos, {
-          opacity: 0.35,
-          stagger: { each: 0.15, repeat: -1, yoyo: true },
-          duration: 0.9,
-          ease: 'sine.inOut',
-          scrollTrigger: { trigger: raiz.querySelector('.conexion'), start: 'top 70%', toggleActions: 'play pause resume pause' },
-        });
-      });
+      porPalabras(h, '.titular');
+      h.gsap.from(h.raiz.querySelectorAll('.cambio'), { x: 24, opacity: 0, stagger: 0.12, duration: 0.8, delay: 0.3, ease: 'expo.out' });
     });
   }
 }

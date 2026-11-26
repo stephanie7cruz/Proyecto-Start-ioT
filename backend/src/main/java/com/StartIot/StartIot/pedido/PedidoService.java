@@ -150,6 +150,16 @@ public class PedidoService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado")));
     }
 
+    /** Solo la cuenta que hizo el pedido (o un admin) puede verlo o pagarlo. Si no, 404 para no revelar que existe. */
+    @Transactional(readOnly = true)
+    public void verificarDueno(String codigo, String correo, boolean admin) {
+        Pedido p = pedidos.findByCodigo(codigo.toUpperCase())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado"));
+        if (!admin && (p.getCuentaCorreo() == null || !p.getCuentaCorreo().equalsIgnoreCase(correo))) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado");
+        }
+    }
+
     @Transactional(readOnly = true)
     public List<Dto.SeguimientoOut> delCliente(String correo) {
         return pedidos.findTop50ByCuentaCorreoOrderByCreadoEnDesc(correo.trim().toLowerCase()).stream().map(this::seguimiento).toList();

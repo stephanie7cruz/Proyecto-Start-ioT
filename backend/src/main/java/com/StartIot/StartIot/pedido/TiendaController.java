@@ -55,7 +55,7 @@ public class TiendaController {
 
     @GetMapping("/tienda/productos")
     public ResponseEntity<List<Producto>> catalogo() {
-        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic())
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(1)).cachePublic())
                 .body(productos.findByPublicadoTrueOrderByCategoriaDescNombreAsc());
     }
 
@@ -68,18 +68,25 @@ public class TiendaController {
 
     @PostMapping("/pedidos")
     public ResponseEntity<Dto.CheckoutOut> checkout(@Valid @RequestBody Dto.CheckoutIn in, java.security.Principal usuario) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(pedidos.crear(in, usuario == null ? null : usuario.getName()));
+        // SecurityConfig exige sesión: el pedido queda a nombre de la cuenta para seguirlo en /cuenta.
+        return ResponseEntity.status(HttpStatus.CREATED).body(pedidos.crear(in, usuario.getName()));
     }
 
     /** Reintentar el pago de un pedido pendiente o rechazado (no crea otro pedido). */
     @PostMapping("/pedidos/{codigo}/pago")
-    public Dto.CheckoutOut reintentarPago(@PathVariable String codigo) {
+    public Dto.CheckoutOut reintentarPago(@PathVariable String codigo, org.springframework.security.core.Authentication auth) {
+        pedidos.verificarDueno(codigo, auth.getName(), esAdmin(auth));
         return pedidos.reintentarPago(codigo);
     }
 
     @GetMapping("/pedidos/{codigo}")
-    public Dto.SeguimientoOut seguimiento(@PathVariable String codigo) {
+    public Dto.SeguimientoOut seguimiento(@PathVariable String codigo, org.springframework.security.core.Authentication auth) {
+        pedidos.verificarDueno(codigo, auth.getName(), esAdmin(auth));
         return pedidos.seguimiento(codigo);
+    }
+
+    private static boolean esAdmin(org.springframework.security.core.Authentication auth) {
+        return auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
     }
 
     /** Mis pedidos: los hechos con la sesión de este correo (JWT). Requiere estar autenticado (regla general de SecurityConfig). */
