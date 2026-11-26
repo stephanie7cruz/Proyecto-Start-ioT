@@ -129,3 +129,8 @@ Persona asustada que protege su carro y empresaria que quiere automatizar.
 - K11 /products: el filtro de categorías sale del catálogo (una categoría nueva del CRM aparece sola); se quitaron los rangos de precio escritos a mano.
 - K13 Nombres en MAYÚSCULAS legibles en /manuales; nombreVisible conserva códigos y unidades (A050, GF07, 12 V 2 A).
 - Por confirmar con el negocio: correo de soporte «soporte@startiot.co» en /contacto.
+
+## Recorrido 8 — teclado y accesibilidad
+- Hay «Saltar al contenido» y foco visible (contorno cian) en el navbar.
+- A11Y-3 Con teclado el panel no se podía usar: el foco lo abría y Enter lo cerraba, y Tab saltaba a la siguiente entrada sin entrar al panel. Ahora Enter o Espacio abren el panel y llevan el foco al primer enlace; Tab lo recorre; Esc lo cierra y devuelve el foco al botón. El clic del mouse solo abre (el paso del cursor ya lo abre).
+- Nota de desarrollo: el HMR de Angular a veces sirve plantillas viejas; reiniciar `ng serve` y borrar `.angular/cache` antes de validar cambios de plantilla.

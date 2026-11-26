@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild, afterNextRender, Injector } from '@angular/core';
 import { NavigationStart, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 import { CartService } from '../cart/cart.service';
@@ -138,7 +138,8 @@ const SECCIONES: Seccion[] = [
           @for (s of secciones; track s.id) {
             <li (mouseenter)="abrir(s.id)">
               <button type="button" class="entrada" [class.activa]="abierto() === s.id" [attr.aria-expanded]="abierto() === s.id"
-                [attr.aria-controls]="'panel-' + s.id" (click)="alternar(s.id)" (focus)="abrir(s.id)">{{ s.label }}</button>
+                [attr.aria-controls]="'panel-' + s.id" (click)="abrir(s.id)"
+                (keydown.enter)="entrarConTeclado(s.id, $event)" (keydown.space)="entrarConTeclado(s.id, $event)">{{ s.label }}</button>
             </li>
           }
         </ul>
@@ -344,9 +345,15 @@ export class SiteHeader {
     this.buscando.set(false);
     this.abierto.set(id);
   }
-  protected alternar(id: string): void {
-    this.abierto() === id ? this.cerrar() : this.abrir(id);
+  /** Teclado: Enter o Espacio abren el panel y llevan el foco a su primer enlace (Tab lo recorre; Esc vuelve al botón). */
+  protected entrarConTeclado(id: string, e: Event): void {
+    e.preventDefault();
+    this.ultimoBoton = e.currentTarget as HTMLElement;
+    this.abrir(id);
+    afterNextRender(() => (this.host.nativeElement.querySelector(`#panel-${id} a`) as HTMLElement | null)?.focus(), { injector: this.injector });
   }
+  private ultimoBoton: HTMLElement | null = null;
+  private readonly injector = inject(Injector);
   protected mantener(): void {
     clearTimeout(this.espera);
   }
@@ -374,9 +381,10 @@ export class SiteHeader {
   /** Esc cierra; Ctrl/⌘ + K abre el buscador. */
   protected tecla(e: KeyboardEvent): void {
     if (e.key === 'Escape' && (this.abierto() || this.buscando() || this.movil())) {
+      const volver = this.abierto() ? this.ultimoBoton : null;
       this.cerrar();
       this.movil.set(false);
-      (this.host.nativeElement.querySelector('.entrada') as HTMLElement | null)?.blur();
+      volver?.focus();
     }
     if (e.key?.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
