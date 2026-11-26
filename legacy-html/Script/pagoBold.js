@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     description: 'Pago de productos en carrito'
                 },
                 metadata: {
-                    secret_key: 'xC51qQgSC-8U5NcNceFPkw'
+                    secret_key: 'BOLD_SECRET_REDACTADA'
                 }
             });
         });

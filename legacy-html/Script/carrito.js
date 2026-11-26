@@ -89,7 +89,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Valores necesarios para el hash de integridad
             const currency = 'COP'; // Divisa de la transacción
-            const secretKey = 'xC51qQgSC-8U5NcNceFPkw'; // Llave secreta
+            const secretKey = 'BOLD_SECRET_REDACTADA'; // Llave secreta
 
             // Concatenar la cadena según las instrucciones del proveedor
             const cadenaConcatenada = `${orderId}${amountInCents}${currency}${secretKey}`;
