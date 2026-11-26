@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { CrmService, RegistroOut } from '../../core/services/crm.service';
 import { ESCRITORIO, momento, porPalabras } from '../../core/motion/gsap';
 import { ISOTIPO, LOGO, LOGO_ALTO, LOGO_ANCHO } from './marcaEdifica';
+import { environment } from '../../../environments/environment';
 import { LogoMarca, MarcaLogo, UiButton, UiCard, UiCtaBand, UiFeatureCard, UiField, UiIcon, UiInput, UiSectionHeader } from '../../shared/ui';
 
 /** Formulario corto que crea un lead en el CRM vía POST /api/leads (el backend agrega la apiKey). */
@@ -380,7 +381,8 @@ export class Edifica {
     { foto: '/marcas/edifica/consulta-asistente.webp', alt: 'Mujer sonriendo mientras consulta su celular', etapa: 'Con Edifica', frase: 'Preguntas «¿me alcanza?» y te responde con tus números.' },
     { foto: '/marcas/edifica/calma-celular.webp', alt: 'Mujer tranquila revisando su celular', etapa: 'Después', frase: 'Cierras el mes con ahorro y una meta más cerca.' },
   ];
-  protected readonly landing = 'https://agentwallet.co/?utm_source=startiot&utm_medium=portal&utm_campaign=referido';
+  /** Landing de Edifica del mismo ambiente (environment.edificaUrl; en staging la de aw-landing-staging). */
+  protected readonly landing = `${environment.edificaUrl}/?utm_source=startiot&utm_medium=portal&utm_campaign=referido`;
 
   constructor() {
     // Momento de Edifica: el titular entra por palabras; al bajar, las cuentas regadas se ordenan,

@@ -66,8 +66,8 @@ const CAMBIOS = [
 
     <section id="como-funciona" class="border-y border-line">
       <div class="page-container py-space-2xl">
-        <ui-section-header title="Cómo trabajamos" subtitle="Así avanza cada proyecto en nuestro CRM, de la primera reunión al despliegue." />
-        <ol class="mt-space-lg grid gap-space-md sm:grid-cols-2 lg:grid-cols-5">
+        <ui-section-header title="Cómo trabajamos" subtitle="Así avanza cada proyecto en nuestro CRM, de la primera reunión al despliegue, y después lo mantenemos contigo." />
+        <ol class="mt-space-lg grid gap-space-md sm:grid-cols-2 lg:grid-cols-3">
           @for (p of pasos; track p.t; let i = $index) {
             <li class="flex flex-col gap-space-sm border-t-2 border-brand pt-space-md">
               <span class="tnum text-headline-md font-extrabold text-brand-text">{{ i + 1 }}</span>
@@ -127,7 +127,8 @@ export class HomeComponent {
     { t: 'Cotización', d: 'Te enviamos la oferta con alcance, historias de usuario y cotización de implementación y mensualidad.' },
     { t: 'Fase contractual', d: 'Firmamos NDA, contrato y acuerdo de pago antes de empezar a construir.' },
     { t: 'Desarrollo e implementación', d: 'Construimos, conectamos tus herramientas y capacitamos a tu equipo.' },
-    { t: 'Despliegue', d: 'El sistema queda en producción, con tu equipo operándolo y nuestro soporte.' },
+    { t: 'Despliegue', d: 'El sistema queda en producción y tu equipo lo opera desde el primer día.' },
+    { t: 'Mantenimiento', d: 'Con la suscripción mensual lo monitoreamos, lo actualizamos y lo ajustamos a medida que tu operación crece.' },
   ];
 
   constructor() {

@@ -2,7 +2,7 @@
 # main → staging automático. Producción: "Run workflow" con entorno=prod (el entorno "prod" de GitHub exige aprobación).
 # Variables de cada ENTORNO de GitHub (staging / prod), como AgentWallet: GCP_PROJECT (startiot-staging | startiot-prod),
 # WIF_PROVIDER y DEPLOYER_SA (salidas de `tf.sh <ambiente> output`), API_URL (api_uri mientras no haya DNS),
-# EDIFICA_URL (landing de AgentWallet del MISMO ambiente: staging → aw-landing-staging, prod → agentwallet.co).
+# EDIFICA_URL (landing de AgentWallet del MISMO ambiente: staging → https://aw-landing-staging-714734247929.us-central1.run.app, prod → https://agentwallet.co).
 name: Deploy
 on:
   push:
