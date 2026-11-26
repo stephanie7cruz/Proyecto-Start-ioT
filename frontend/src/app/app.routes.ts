@@ -48,7 +48,7 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        title: 'Rastreo GPS y seguridad electrónica | Start IoT',
+        title: 'Start | Protege lo tuyo y automatiza tu empresa',
         loadComponent: () => import('./features/inicio/inicio').then((m) => m.Inicio),
         data: { brand: 'startiot' },
       },

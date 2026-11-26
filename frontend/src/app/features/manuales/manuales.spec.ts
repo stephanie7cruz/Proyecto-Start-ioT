@@ -30,7 +30,7 @@ describe('Manuales ligados al producto', () => {
     input.dispatchEvent(new Event('input'));
     f.detectChanges();
     const nombres = [...f.nativeElement.querySelectorAll('ul a')].map((a: Element) => a.textContent ?? '');
-    expect(nombres.some((n) => n.includes('CÁMARA WIFI INTERIOR'))).toBeTrue();
+    expect(nombres.some((n) => n.includes('Cámara WIFI interior'))).toBeTrue();
     expect(nombres.some((n) => n.includes('CÁMARA WIFI EXTERIOR'))).withContext('despublicada: sin manual').toBeFalse();
   });
 
@@ -38,8 +38,8 @@ describe('Manuales ligados al producto', () => {
     const f = TestBed.createComponent(Manual);
     f.componentRef.setInput('slug', 'strt201');
     f.detectChanges();
-    expect(f.nativeElement.textContent).toContain('TELEPORTERO');
-    expect(f.nativeElement.textContent).toContain('FUENTE DE PODER 12 V 2 A');
+    expect(f.nativeElement.textContent).toContain('Teleportero WIFI pantalla 7"');
+    expect(f.nativeElement.textContent).toContain('Fuente de poder 12 V 2 A');
 
     const g = TestBed.createComponent(Manual);
     g.componentRef.setInput('slug', 'strt204');

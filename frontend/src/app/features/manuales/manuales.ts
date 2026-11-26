@@ -4,7 +4,7 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { Producto, TiendaService } from '../../core/services/tienda.service';
 import { UiButton, UiIcon } from '../../shared/ui';
-import { CATEGORIAS, cld, nombreCategoria, requisitosDe } from '../personaliza/configurador.data';
+import { CATEGORIAS, cld, nombreCategoria, nombreVisible, requisitosDe } from '../personaliza/configurador.data';
 
 interface Guia {
   categoria: string;
@@ -172,7 +172,7 @@ const sinTildes = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '
                 @else { <ui-icon [name]="icono(p.categoria)" [size]="26" class="text-fg-subtle" /> }
               </span>
               <span class="min-w-0 flex-1">
-                <span class="block truncate text-title-md text-fg">{{ p.nombre }}</span>
+                <span class="block truncate text-title-md text-fg">{{ nombreVisible(p.nombre) }}</span>
                 <span class="block text-body-sm text-fg-muted">{{ nombreCategoria(p.categoria) }}</span>
               </span>
               <ui-icon name="chevron_right" class="text-fg-subtle" />
@@ -194,6 +194,7 @@ const sinTildes = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '
 export class Manuales {
   protected readonly cld = cld;
   protected readonly nombreCategoria = nombreCategoria;
+  protected readonly nombreVisible = nombreVisible;
   private readonly catalogo = toSignal(inject(TiendaService).productos$, { initialValue: [] as Producto[] });
   protected readonly q = signal('');
   protected readonly cat = signal('');
@@ -227,7 +228,7 @@ export class Manuales {
           </span>
           <div class="min-w-0">
             <p class="text-label-md font-semibold text-highlight">Manual de uso · {{ nombreCategoria(p.categoria) }}</p>
-            <h1 class="text-headline-lg leading-tight text-fg">{{ p.nombre }}</h1>
+            <h1 class="text-headline-lg leading-tight text-fg">{{ nombreVisible(p.nombre) }}</h1>
           </div>
         </header>
 
@@ -236,7 +237,7 @@ export class Manuales {
           <ul class="mt-space-sm flex list-disc flex-col gap-1 pl-5 text-body-md text-fg-muted">
             @for (a of m.antes; track a) { <li>{{ a }}</li> }
             @for (r of requisitos(); track r.slug) {
-              <li><a [routerLink]="['/manuales', r.slug]" class="text-brand-text underline">{{ r.nombre }}</a>: lo necesita para funcionar.</li>
+              <li><a [routerLink]="['/manuales', r.slug]" class="text-brand-text underline">{{ nombreVisible(r.nombre) }}</a>: lo necesita para funcionar.</li>
             }
           </ul>
         </details>
@@ -287,6 +288,7 @@ export class Manual {
   readonly slug = input('');
   protected readonly cld = cld;
   protected readonly nombreCategoria = nombreCategoria;
+  protected readonly nombreVisible = nombreVisible;
   private readonly catalogo$ = inject(TiendaService).productos$;
   private readonly catalogo = toSignal(this.catalogo$, { initialValue: null });
   protected readonly cargado = computed(() => this.catalogo() !== null);

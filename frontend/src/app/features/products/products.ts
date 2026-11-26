@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewEncapsulation, signal } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CopPipe, UiBadge, UiButton, UiEmptyState, UiField, UiIcon, UiInput, UiSkeleton } from '../../shared/ui';
@@ -26,6 +26,8 @@ export class Products implements OnInit {
   // el DOM se quedaba en "0 productos").
   products = signal<Product[]>([]);
   filteredProducts = signal<Product[]>([]);
+  /** Categorías presentes en el catálogo (base de datos): una categoría nueva aparece sola en el filtro. */
+  categorias = computed(() => [...new Set(this.products().map((p) => p.category))]);
   combos = signal<ProductCombo[]>([]);
   loadingProducts = signal(true);
 
@@ -33,10 +35,6 @@ export class Products implements OnInit {
   showDetailsModal = false;
 
   categoryFilter = 'all';
-  priceFilter = 'all';
-  ratingFilter = 'all';
-  minPrice: number | null = null;
-  maxPrice: number | null = null;
 
   constructor(
     protected proposalService: ProposalService,
@@ -95,22 +93,9 @@ export class Products implements OnInit {
   }
 
   filterProducts() {
-    this.filteredProducts.set(this.products().filter(p => {
-      if (this.categoryFilter !== 'all' && p.category !== this.categoryFilter) return false;
-      if (this.ratingFilter !== 'all' && p.rating < parseFloat(this.ratingFilter)) return false;
-      if (this.priceFilter !== 'all') {
-        const parts = this.priceFilter.split('-');
-        const min = parseFloat(parts[0].replace(/\D/g, '')) || 0;
-        const hasPlus = this.priceFilter.includes('+');
-        const max = hasPlus ? Infinity : (parseFloat(parts[1]?.replace(/\D/g, '') || '0') || Infinity);
-        if (p.price < min) return false;
-        if (!hasPlus && max !== Infinity && p.price > max) return false;
-      }
-      if (this.minPrice !== null && p.price < this.minPrice) return false;
-      if (this.maxPrice !== null && p.price > this.maxPrice) return false;
-      return true;
-    }));
+    this.filteredProducts.set(this.products().filter((p) => this.categoryFilter === 'all' || p.category === this.categoryFilter));
   }
+
 
   addToProposal(product: Product) {
     this.proposalService.addItem({
@@ -163,7 +148,8 @@ export class Products implements OnInit {
       'finanzas-cotizacion': 'Finanzas y Cotización',
       'automatizacion-ia': 'Automatización e IA'
     };
-    return names[category] || 'Software';
+    // Una categoría nueva del CRM se muestra con su nombre legible aunque no esté en esta lista.
+    return names[category] || (category ? category.charAt(0).toUpperCase() + category.slice(1).replace(/-/g, ' ') : 'Software');
   }
 
   renderStars(rating: number) {

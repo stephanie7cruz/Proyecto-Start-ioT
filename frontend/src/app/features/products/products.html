@@ -16,20 +16,9 @@
     <ui-field for="categoryFilter" label="Categoría" class="min-w-56 flex-1">
       <select uiInput id="categoryFilter" [(ngModel)]="categoryFilter" (change)="filterProducts()">
         <option value="all">Todas</option>
-        <option value="sistemas-integrales">Sistemas integrales</option>
-        <option value="gestion-operacion">Gestión y operación</option>
-        <option value="finanzas-cotizacion">Finanzas y cotización</option>
-        <option value="automatizacion-ia">Automatización e IA</option>
-      </select>
-    </ui-field>
-    <ui-field for="priceFilter" label="Inversión" class="min-w-56 flex-1">
-      <select uiInput id="priceFilter" [(ngModel)]="priceFilter" (change)="filterProducts()">
-        <option value="all">Cualquier valor</option>
-        <option value="400000-600000">$400.000 a $600.000</option>
-        <option value="600000-900000">$600.000 a $900.000</option>
-        <option value="900000-1200000">$900.000 a $1.200.000</option>
-        <option value="1200000-1500000">$1.200.000 a $1.500.000</option>
-        <option value="1500000+">Más de $1.500.000</option>
+        @for (c of categorias(); track c) {
+          <option [value]="c">{{ getCategoryName(c) }}</option>
+        }
       </select>
     </ui-field>
     @if (!loadingProducts()) {
@@ -51,7 +40,7 @@
     </ui-empty-state>
   } @else if (!filteredProducts().length) {
     <ui-empty-state icon="search_off" title="Ningún módulo con esos filtros" text="Cambia la categoría o el rango de inversión.">
-      <button uiButton variant="outline" type="button" (click)="categoryFilter = 'all'; priceFilter = 'all'; filterProducts()">Ver todos</button>
+      <button uiButton variant="outline" type="button" (click)="categoryFilter = 'all'; filterProducts()">Ver todos</button>
     </ui-empty-state>
   } @else {
     <ul class="grid gap-space-md md:grid-cols-2 lg:grid-cols-3">

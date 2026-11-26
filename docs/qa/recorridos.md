@@ -120,3 +120,12 @@ Persona asustada que protege su carro y empresaria que quiere automatizar.
 - Sin imágenes rotas, sin «undefined/NaN/null», un H1 por página, sin enlaces internos a rutas inexistentes, sin botones ni enlaces sin nombre accesible.
 - Ficha de producto: «Funciona con» sale de compatibles y requisitos de la base de datos.
 - M2 resuelto: GET /api/cuenta/direccion; el checkout ofrece la dirección y el documento del último pedido (solo llena lo vacío).
+
+## Recorrido 7 — copys
+- K1 Título de la portada: «Start | Protege lo tuyo y automatiza tu empresa» (era «Rastreo GPS…»).
+- K2 Tarjeta Start AI alineada con el mensaje del papeleo: «Menos papeleo, más ventas: la IA hace el trabajo manual.»
+- K3 «Arma tu kit en 3D» en todo el sitio. K8 «Ver dónde va cada equipo» (no instalamos).
+- K6 Edifica: «Por venir de Start usas el código STARTIOT al crear tu plan» (era «y su beneficio»).
+- K11 /products: el filtro de categorías sale del catálogo (una categoría nueva del CRM aparece sola); se quitaron los rangos de precio escritos a mano.
+- K13 Nombres en MAYÚSCULAS legibles en /manuales; nombreVisible conserva códigos y unidades (A050, GF07, 12 V 2 A).
+- Por confirmar con el negocio: correo de soporte «soporte@startiot.co» en /contacto.

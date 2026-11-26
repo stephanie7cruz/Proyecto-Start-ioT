@@ -175,8 +175,16 @@ export const CATEGORIAS: { value: string; label: string; corto: string }[] = [
 /** Nombres de proveedor en MAYÚSCULAS → formato de oración (las siglas se conservan). */
 export function nombreVisible(n: string): string {
   if (!n || n !== n.toUpperCase()) return n;
-  const siglas = /^(GPS|NVR|DVR|HD|RFID|IP|WIFI|LED|SOS|GSM|USB|12V|4G|2K|OBD)$/;
-  return n.toLowerCase().split(' ').map((p, i) => (siglas.test(p.toUpperCase()) ? p.toUpperCase() : i === 0 ? p.charAt(0).toUpperCase() + p.slice(1) : p)).join(' ');
+  const siglas = /^(GPS|NVR|DVR|HD|RFID|IP|WIFI|LED|SOS|GSM|USB|4G|2K|OBD|LTE|BLE|ADAS|PIR|AI|IA)$/;
+  const partes = n.split(' ');
+  return partes
+    .map((p, i) => {
+      // Se conservan siglas, códigos con números (A050, GF07, 64GB, 7") y unidades tras un número (12 V, 2 A).
+      if (siglas.test(p) || /\d/.test(p) || (p.length <= 2 && i > 0 && /\d$/.test(partes[i - 1]))) return p;
+      const m = p.toLowerCase();
+      return i === 0 ? m.charAt(0).toUpperCase() + m.slice(1) : m;
+    })
+    .join(' ');
 }
 
 export const nombreCategoria = (c: string) => CATEGORIAS.find((x) => x.value === c)?.corto ?? 'Equipo';
