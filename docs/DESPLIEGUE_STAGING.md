@@ -27,3 +27,14 @@ DNS (`startiot.co`, `api.startiot.co`), NIT y domicilio en legales, llaves Dropi
 - Falta: el backend `startiot-api-staging` no arranca hasta que los secretos tengan valor (Cloud Run lo exige). Luego `bash infra/scripts/tf.sh staging apply` termina lo que queda (API pública y Scheduler).
 - Valores para GitHub → Environments → `staging`: `GCP_PROJECT=startiot-staging`, `WIF_PROVIDER=projects/583809193066/locations/global/workloadIdentityPools/github-staging/providers/github`, `DEPLOYER_SA=startiot-deployer-staging@startiot-staging.iam.gserviceaccount.com`, `EDIFICA_URL=https://aw-landing-staging-714734247929.us-central1.run.app`, `API_URL` = la URL del API cuando exista.
 - Todos los secretos deben tener valor; si aún no hay Dropi, escribe un espacio en `DROPI_BASE_URL` y `DROPI_TOKEN` (el backend lo trata como vacío y no sincroniza).
+
+## Repos de la organización (26 nov 2026)
+| Repo | Contenido | Workflow | Ambientes |
+|---|---|---|---|
+| `startiotesystem-cloud/startiot-ecommerce-web` | `frontend/`, `infra/`, `docs/` | `Deploy web` | `staging` (GCP_PROJECT, WIF_PROVIDER, DEPLOYER_SA, API_URL, EDIFICA_URL) y `prod` (solo desde `main`) |
+| `startiotesystem-cloud/startiot-ecommerce-backend` | el backend en la raíz | `Deploy API` | `staging` (GCP_PROJECT, WIF_PROVIDER, DEPLOYER_SA) y `prod` (solo desde `main`) |
+
+- Se subió una versión limpia sin el historial anterior: tenía la API key del CRM y las llaves de Bold (ya retiradas del código). **Rotar** la llave secreta de Bold y la API key del CRM.
+- El plan gratuito de GitHub no permite revisores obligatorios en repos privados: `prod` solo se protege por rama (`main`).
+- `API_URL` de staging: `https://startiot-api-staging-583809193066.us-central1.run.app` (formato fijo de Cloud Run por número de proyecto).
+- Imágenes en `us-central1-docker.pkg.dev/startiot-staging/startiot/{api,web}`.
