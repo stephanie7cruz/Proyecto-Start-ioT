@@ -134,3 +134,7 @@ Persona asustada que protege su carro y empresaria que quiere automatizar.
 - Hay «Saltar al contenido» y foco visible (contorno cian) en el navbar.
 - A11Y-3 Con teclado el panel no se podía usar: el foco lo abría y Enter lo cerraba, y Tab saltaba a la siguiente entrada sin entrar al panel. Ahora Enter o Espacio abren el panel y llevan el foco al primer enlace; Tab lo recorre; Esc lo cierra y devuelve el foco al botón. El clic del mouse solo abre (el paso del cursor ya lo abre).
 - Nota de desarrollo: el HMR de Angular a veces sirve plantillas viejas; reiniciar `ng serve` y borrar `.angular/cache` antes de validar cambios de plantilla.
+
+## Recorrido 9 — revisión visual con servidor limpio (1280)
+- Hero, tarjetas de las 4 soluciones, vitrina 3D (carga y gira), Start AI, Edifica y DriveFlow revisados sin plantillas en caché.
+- La tarjeta de Start AI usaba una foto vieja de tecnología; ahora la misma foto del papeleo de su sección.

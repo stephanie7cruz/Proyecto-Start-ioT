@@ -19,7 +19,7 @@ const u = (id: string, w = 1800) => `https://images.unsplash.com/photo-${id}?w=$
 /** Banner de marcas: cuatro columnas sólidas, el logo es lo que se ve. */
 const MARCAS = [
   { id: 'seguridad', logo: 'startiot', linea: 'Seguridad electrónica', frase: 'Ve, controla y protege lo tuyo desde el celular.', dato: 'Tienda y configurador 3D', clase: 'l-iot', foto: u('1558002038-1055907df827', 1200) },
-  { id: 'automatizacion', logo: 'startai', linea: 'Automatización con IA', frase: 'Menos papeleo, más ventas: la IA hace el trabajo manual.', dato: 'Software para empresas', clase: 'l-ai', foto: u('1686223678656-6e7e9ae98416', 1200) },
+  { id: 'automatizacion', logo: 'startai', linea: 'Automatización con IA', frase: 'Menos papeleo, más ventas: la IA hace el trabajo manual.', dato: 'Software para empresas', clase: 'l-ai', foto: u('1635859890085-ec8cb5466806', 1200) },
   { id: 'edifica', logo: 'edifica', linea: 'Finanzas personales con IA', frase: 'Tu dinero con un plan y una IA que te rinde cuentas.', dato: 'App móvil', clase: 'l-ed', foto: '/marcas/edifica/alivio-cierre.webp' },
   { id: 'driveflow', logo: 'driveflow', linea: 'Movilidad conectada', frase: 'Tu moto ubicada, al día y protegida en una sola app.', dato: 'Lista de espera abierta', clase: 'l-df', foto: u('1774177897765-2f209360a38d', 1200) },
 ] as const;
