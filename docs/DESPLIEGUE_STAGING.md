@@ -20,3 +20,10 @@ Un proyecto por ambiente (`startiot-staging`, `startiot-prod`), facturación de 
 
 ## Pendiente antes de producción
 DNS (`startiot.co`, `api.startiot.co`), NIT y domicilio en legales, llaves Dropi, repo definitivo (`github_repo` en `environments/*.tfvars`).
+
+## Estado (26 nov 2026)
+- Hecho: proyecto `startiot-staging` (número 583809193066) ligado a la facturación de AgentWallet; bucket `startiot-tfstate-staging`; Terraform aplicado (APIs, Artifact Registry, cuentas de servicio, 14 secretos, WIF para GitHub, web en `https://startiot-web-staging-mftyetukeq-uc.a.run.app` con imagen de ejemplo). `INTERNAL_TOKEN` generado al azar en Secret Manager (no se mostró).
+- Ningún recurso de otros proyectos (agentwallet-*) se tocó: el plan tenía 50 altas, 0 cambios y 0 destrucciones, todas en `startiot-staging`.
+- Falta: el backend `startiot-api-staging` no arranca hasta que los secretos tengan valor (Cloud Run lo exige). Luego `bash infra/scripts/tf.sh staging apply` termina lo que queda (API pública y Scheduler).
+- Valores para GitHub → Environments → `staging`: `GCP_PROJECT=startiot-staging`, `WIF_PROVIDER=projects/583809193066/locations/global/workloadIdentityPools/github-staging/providers/github`, `DEPLOYER_SA=startiot-deployer-staging@startiot-staging.iam.gserviceaccount.com`, `EDIFICA_URL=https://aw-landing-staging-714734247929.us-central1.run.app`, `API_URL` = la URL del API cuando exista.
+- Todos los secretos deben tener valor; si aún no hay Dropi, escribe un espacio en `DROPI_BASE_URL` y `DROPI_TOKEN` (el backend lo trata como vacío y no sincroniza).
