@@ -1,7 +1,12 @@
 import { Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 
 const CLAVE = 'sai-propuesta-v1';
+
+export interface Cotizacion { implementacion: number; iva: number; total: number; mensualidad: number }
+const VACIA: Cotizacion = { implementacion: 0, iva: 0, total: 0, mensualidad: 0 };
 
 export interface ProposalItem {
   name: string;
@@ -33,13 +38,25 @@ export class ProposalService {
   /** La propuesta (carrito de automatizaciones) se guarda en el navegador: no se pierde al recargar. */
   private items = signal<ProposalItem[]>(this.leer());
 
+  private readonly http = inject(HttpClient);
+
   constructor() {
-    effect(() => {
+    effect((onCleanup) => {
       const l = this.items();
       if (!this.browser) return;
       try {
         localStorage.setItem(CLAVE, JSON.stringify(l));
       } catch {}
+      if (!l.length) {
+        this.cotizacion.set(VACIA);
+        return;
+      }
+      const items = l.filter((i) => i.idCatalogo).map((i) => ({ idCatalogo: i.idCatalogo, cantidad: i.quantity }));
+      const sub = this.http.post<Cotizacion>(`${environment.apiUrl}/api/catalogo/cotizar`, { items }).subscribe({
+        next: (c) => this.cotizacion.set(c),
+        error: () => this.cotizacion.set(VACIA),
+      });
+      onCleanup(() => sub.unsubscribe());
     });
   }
 
@@ -55,21 +72,16 @@ export class ProposalService {
 
   readonly proposalItems = this.items.asReadonly();
   readonly itemCount = computed(() => this.items().length);
-  readonly subtotal = computed(() =>
-    this.items().reduce((acc, item) => acc + item.price * item.quantity, 0)
-  );
-  readonly hasSetupFee = computed(() =>
-    this.items().some(item => item.name === 'NEXUS')
-  );
-  readonly setupFee = computed(() =>
-    this.hasSetupFee() ? 1500000 : 0
-  );
-  readonly taxes = computed(() =>
-    Math.round((this.subtotal() + this.setupFee()) * 0.19)
-  );
-  readonly total = computed(() =>
-    this.subtotal() + this.setupFee() + this.taxes()
-  );
+  /** Cotización calculada por el backend con los precios de la base de datos (POST /api/catalogo/cotizar). */
+  private readonly cotizacion = signal<Cotizacion>(VACIA);
+  /** Implementación de los módulos (antes de IVA). */
+  readonly subtotal = computed(() => this.cotizacion().implementacion);
+  /** Ya no hay tarifa aparte: la implementación de cada módulo viene en el subtotal. */
+  readonly hasSetupFee = computed(() => false);
+  readonly setupFee = computed(() => 0);
+  readonly taxes = computed(() => this.cotizacion().iva);
+  readonly total = computed(() => this.cotizacion().total);
+  readonly mensualidad = computed(() => this.cotizacion().mensualidad);
 
   addItem(item: Omit<ProposalItem, 'quantity'>): void {
     const current = this.items();

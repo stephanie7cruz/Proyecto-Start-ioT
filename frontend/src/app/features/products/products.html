@@ -45,6 +45,10 @@
         <li><ui-skeleton class="h-80 w-full" /></li>
       }
     </ul>
+  } @else if (errorCarga()) {
+    <ui-empty-state icon="cloud_off" title="No pudimos cargar los módulos" text="Revisa tu conexión e inténtalo de nuevo.">
+      <button uiButton variant="outline" type="button" (click)="cargar()">Reintentar</button>
+    </ui-empty-state>
   } @else if (!filteredProducts().length) {
     <ui-empty-state icon="search_off" title="Ningún módulo con esos filtros" text="Cambia la categoría o el rango de inversión.">
       <button uiButton variant="outline" type="button" (click)="categoryFilter = 'all'; priceFilter = 'all'; filterProducts()">Ver todos</button>

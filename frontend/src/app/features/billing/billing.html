@@ -81,14 +81,14 @@
             }
           </ul>
           <dl class="flex flex-col gap-space-xs border-t border-line pt-space-sm text-body-md">
-            <div class="flex justify-between"><dt class="text-fg-muted">Subtotal</dt><dd class="tnum text-fg">{{ subtotal | cop }}</dd></div>
-            @if (hasSetupFee) {
-              <div class="flex justify-between"><dt class="text-fg-muted">Implementación</dt><dd class="tnum text-fg">{{ setupFee | cop }}</dd></div>
-            }
-            <div class="flex justify-between"><dt class="text-fg-muted">Impuestos</dt><dd class="tnum text-fg">{{ taxes | cop }}</dd></div>
+            <div class="flex justify-between"><dt class="text-fg-muted">Implementación</dt><dd class="tnum text-fg">{{ subtotal | cop }}</dd></div>
+            <div class="flex justify-between"><dt class="text-fg-muted">IVA (19 %)</dt><dd class="tnum text-fg">{{ taxes | cop }}</dd></div>
             <div class="flex items-baseline justify-between border-t border-line pt-space-sm">
               <dt class="text-title-md text-fg">Inversión estimada</dt><dd class="tnum text-headline-md text-fg">{{ total | cop }}</dd>
             </div>
+            @if (mensualidad) {
+              <div class="flex justify-between"><dt class="text-fg-muted">Y luego, al mes</dt><dd class="tnum text-fg">{{ mensualidad | cop }}</dd></div>
+            }
           </dl>
         } @else {
           <p class="text-body-md text-fg-muted">

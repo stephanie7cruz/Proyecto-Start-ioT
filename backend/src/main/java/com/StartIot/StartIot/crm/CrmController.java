@@ -1,7 +1,8 @@
 package com.StartIot.StartIot.crm;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -15,40 +16,28 @@ import java.util.Map;
 @RequestMapping("/api")
 public class CrmController {
 
-    private static final Logger log = LoggerFactory.getLogger(CrmController.class);
-    private static final String ERROR_CRM = "{\"success\":false,\"error\":\"No fue posible comunicarse con el CRM.\"}";
-
-    private final CrmClient crm;
     private final Outbox outbox;
+    private final CatalogoAi catalogoAi;
+    private final ObjectMapper mapper;
 
-    public CrmController(CrmClient crm, Outbox outbox) {
-        this.crm = crm;
+    public CrmController(Outbox outbox, CatalogoAi catalogoAi, ObjectMapper mapper) {
         this.outbox = outbox;
+        this.catalogoAi = catalogoAi;
+        this.mapper = mapper;
     }
 
-    // Catálogo de servicios de automatización publicado en el CRM
+    // Catálogo de Start AI (módulos y combos)
     @GetMapping(value = "/catalogo/servicios", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<String> servicios() {
-        // El CRM (Apps Script) tarda ~4 s por llamada: se guarda la última respuesta buena 10 minutos.
-        // ponytail: caché por instancia; si hay varias réplicas cada una consulta el CRM una vez cada 10 min.
-        long ahora = System.currentTimeMillis();
-        String guardado = catalogo;
-        if (guardado != null && ahora - catalogoEn < 600_000) return ResponseEntity.ok(guardado);
-        try {
-            String fresco = crm.get("listarProductosPublicados");
-            if (fresco != null && fresco.replace(" ", "").contains("\"success\":true")) {
-                catalogo = fresco;
-                catalogoEn = ahora;
-            }
-            return ResponseEntity.ok(fresco);
-        } catch (Exception e) {
-            log.error("Error consultando catálogo en el CRM", e);
-            return guardado != null ? ResponseEntity.ok(guardado) : ResponseEntity.status(502).body(ERROR_CRM);
-        }
+    public ResponseEntity<ObjectNode> servicios() {
+        // Sale de la base de datos (tabla catalogo_ai); el CRM se copia allí en cada tick (CatalogoAi.sincronizar).
+        return ResponseEntity.ok(catalogoAi.leer());
     }
 
-    private volatile String catalogo;
-    private volatile long catalogoEn;
+    // Cotización de la propuesta de Start AI: {"items":[{"idCatalogo":"ANG-01","cantidad":1}]}
+    @PostMapping(value = "/catalogo/cotizar", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<ObjectNode> cotizar(@RequestBody JsonNode body) {
+        return ResponseEntity.ok(catalogoAi.cotizar(body.path("items")));
+    }
 
     // Lead (cotización de /billing, contacto, diagnóstico): va por crm_outbox, así no se pierde si el CRM está caído.
     @PostMapping(value = "/leads", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -65,6 +54,14 @@ public class CrmController {
         }
         lead.remove("apiKey");
         lead.remove("action");
+        // La cotización la calcula el servidor con los precios de la base de datos, no el navegador.
+        if (lead.get("productos") instanceof java.util.List<?> productos && !productos.isEmpty()) {
+            ObjectNode c = catalogoAi.cotizar(mapper.valueToTree(productos));
+            lead.put("productos", mapper.convertValue(c.path("lineas"), java.util.List.class));
+            lead.put("resumenCotizacion", Map.of("implementacion", c.path("implementacion").asLong(), "iva", c.path("iva").asLong(),
+                    "total", c.path("total").asLong(), "mensualidad", c.path("mensualidad").asLong()));
+            lead.put("presupuestoEstimado", c.path("total").asLong());
+        }
         String codigo = PedidoService.codigo("LEAD-", 8);
         outbox.encolar("crearLead", codigo, lead);
         return ResponseEntity.ok(Map.of("success", true, "id", codigo, "message", "Recibimos tu solicitud."));

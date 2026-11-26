@@ -45,6 +45,27 @@ class StartIotApplicationTests {
     }
 
     @Test
+    void catalogoDeStartAiSaleDeLaBaseDeDatos() throws Exception {
+        // V10 siembra los 11 módulos publicados; la web no depende del CRM para mostrarlos.
+        mvc.perform(get("/api/catalogo/servicios")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.length()").value(11))
+                .andExpect(jsonPath("$.data[0].idCatalogo").value("ANG-01"))
+                .andExpect(jsonPath("$.data[0].setupFee").value(1500000))
+                .andExpect(jsonPath("$.combos").isArray());
+
+        // Cotización en el servidor: NEXUS (1.500.000 + 300.000/mes) ×1 y Nucleus (900.000) ×2; precio del navegador ignorado.
+        mvc.perform(post("/api/catalogo/cotizar").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"items":[{"idCatalogo":"ANG-01","cantidad":1,"price":1},{"idCatalogo":"ANG-02","cantidad":2},{"idCatalogo":"NO-EXISTE"}]}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lineas.length()").value(2))
+                .andExpect(jsonPath("$.implementacion").value(3300000))
+                .andExpect(jsonPath("$.iva").value(627000))
+                .andExpect(jsonPath("$.total").value(3927000))
+                .andExpect(jsonPath("$.mensualidad").value(300000));
+    }
+
+    @Test
     void compraCompletaConWebhookFirmado() throws Exception {
         mvc.perform(get("/api/tienda/productos")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(177));
         mvc.perform(get("/api/tienda/productos/STRT3")).andExpect(status().isOk())
@@ -171,14 +192,14 @@ class StartIotApplicationTests {
     void leadsCuentasYKitsLleganAlCrmPorLaCola() throws Exception {
         // Lead de cotización: se acepta aunque el CRM no esté configurado y queda en la cola.
         mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"contacto\":\"Ana\",\"email\":\"ana@empresa.co\",\"origenLead\":\"landing_saas\",\"apiKey\":\"x\",\"productos\":[{\"nombre\":\"NEXUS\"}]}"))
+                        .content("{\"contacto\":\"Ana\",\"email\":\"ana@empresa.co\",\"origenLead\":\"landing_saas\",\"apiKey\":\"x\",\"productos\":[{\"nombre\":\"NEXUS\",\"idCatalogo\":\"ANG-01\",\"precioUnitario\":1}]}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true)).andExpect(jsonPath("$.id").exists());
         mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON).content("{\"contacto\":\"Ana\",\"email\":\"malo\"}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"ana@empresa.co\"}"))
                 .andExpect(status().isBadRequest());
         var lead = outbox.findAll().stream().filter(o -> o.getAccion().equals("crearLead")).findFirst().orElseThrow();
-        assertThat(lead.getPayload()).contains("NEXUS").doesNotContain("apiKey");
+        assertThat(lead.getPayload()).contains("NEXUS").contains("\"total\":1785000").doesNotContain("apiKey");
         // Cuenta nueva → contacto de Start IoT en el CRM.
         mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nombre\":\"Rosa\",\"correo\":\"rosa@correo.co\",\"contrasena\":\"clave-segura-1\"}"))

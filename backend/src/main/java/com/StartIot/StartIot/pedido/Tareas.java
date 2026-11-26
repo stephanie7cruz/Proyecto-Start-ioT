@@ -1,5 +1,6 @@
 package com.StartIot.StartIot.pedido;
 
+import com.StartIot.StartIot.crm.CatalogoAi;
 import com.StartIot.StartIot.crm.CrmClient;
 import com.StartIot.StartIot.envio.DropiClient;
 import com.StartIot.StartIot.envio.DropiSync;
@@ -42,13 +43,14 @@ public class Tareas {
     private final CrmClient crm;
     private final DropiClient dropi;
     private final DropiSync catalogo;
+    private final CatalogoAi catalogoAi;
     private final PedidoService pedidos;
     private final ObjectMapper mapper;
     private final TransactionTemplate tx;
     private final String crmUrl;
     private final String internalToken;
 
-    public Tareas(OutboxRepo outbox, EnvioRepo envios, CrmClient crm, DropiClient dropi, DropiSync catalogo, PedidoService pedidos,
+    public Tareas(OutboxRepo outbox, EnvioRepo envios, CrmClient crm, DropiClient dropi, DropiSync catalogo, CatalogoAi catalogoAi, PedidoService pedidos,
                   ObjectMapper mapper, TransactionTemplate tx,
                   @Value("${crm.url:}") String crmUrl, @Value("${app.internal-token:}") String internalToken) {
         this.outbox = outbox;
@@ -56,6 +58,7 @@ public class Tareas {
         this.crm = crm;
         this.dropi = dropi;
         this.catalogo = catalogo;
+        this.catalogoAi = catalogoAi;
         this.pedidos = pedidos;
         this.mapper = mapper;
         this.tx = tx;
@@ -74,7 +77,7 @@ public class Tareas {
 
     @Scheduled(fixedDelayString = "${app.tick-ms:3600000}", initialDelay = 30000)
     public synchronized Map<String, Integer> tick() {
-        return Map.of("crm", enviarOutbox(), "dropi", despachar(), "catalogo", sincronizarCatalogo());
+        return Map.of("crm", enviarOutbox(), "dropi", despachar(), "catalogo", sincronizarCatalogo(), "catalogoAi", sincronizarCatalogoAi());
     }
 
     int sincronizarCatalogo() {
@@ -82,6 +85,15 @@ public class Tareas {
             return catalogo.sincronizar();
         } catch (Exception e) {
             log.error("Sincronización del catálogo con Dropi falló: {}", e.getMessage());
+            return 0;
+        }
+    }
+
+    int sincronizarCatalogoAi() {
+        try {
+            return catalogoAi.sincronizar();
+        } catch (Exception e) {
+            log.error("Sincronización del catálogo de Start AI con el CRM falló: {}", e.getMessage());
             return 0;
         }
     }

@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -15,7 +17,7 @@ describe('BrandService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
-        provideZonelessChangeDetection(),
+        provideZonelessChangeDetection(), provideHttpClient(), provideHttpClientTesting(),
         provideRouter([
           { path: '', component: Blank },
           { path: 'tienda', data: { brand: 'tienda', title: 'Tienda' }, children: [{ path: ':cat', component: Blank, data: { title: 'GPS' } }] },

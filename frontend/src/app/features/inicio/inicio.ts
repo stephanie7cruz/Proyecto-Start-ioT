@@ -4,6 +4,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { CATALOGO_LOCAL, TiendaService } from '../../core/services/tienda.service';
 import { ProposalService } from '../../core/services/proposal.service';
+import { ProductsService } from '../../core/services/products.service';
+import { catchError, map, of } from 'rxjs';
 import { CopPipe, LogoMarca, UiIcon } from '../../shared/ui';
 import { ESCRITORIO, momento } from '../../core/motion/gsap';
 import { RegistroForm } from '../ecosistema/ecosistema';
@@ -216,9 +218,11 @@ const DF_DATOS = [
               <span class="text-sm text-[var(--x-ai-claro)]">El más pedido</span>
             </div>
             <p class="mt-2 max-w-[52ch] text-[var(--x-tinta-suave)]">El centro de tu operación: CRM con IA, agentes que atienden por WhatsApp, documentos que se leen y se archivan solos y leads asignados sin que nadie los reparta.</p>
-            <p class="tnum mt-4 text-[var(--x-tinta)]"><span class="font-semibold">{{ 1500000 | cop }}</span> de implementación y <span class="font-semibold">{{ 300000 | cop }}</span> al mes</p>
+            @if (nexus(); as n) {
+              <p class="tnum mt-4 text-[var(--x-tinta)]"><span class="font-semibold">{{ (n.setupFee ?? n.price) | cop }}</span> de implementación@if (n.monthlyFee) { y <span class="font-semibold">{{ n.monthlyFee | cop }}</span> al mes}</p>
+            }
             <div class="mt-5 flex flex-wrap items-center gap-4">
-              <button type="button" class="boton-oro" (click)="agregarNexus()">
+              <button type="button" class="boton-oro" (click)="agregarNexus()" [disabled]="!nexus()">
                 <ui-icon [name]="enPropuesta() ? 'check' : 'add'" [size]="18" />{{ enPropuesta() ? 'En tu propuesta' : 'Agregar a mi propuesta' }}
               </button>
               @if (enPropuesta()) {
@@ -499,7 +503,11 @@ export class Inicio {
     const gps = this.productos().filter((p) => p.categoria === 'GPS' && p.activos.includes('carro')).map((p) => p.precio);
     return gps.length ? Math.min(...gps) : 0;
   });
-  protected readonly enPropuesta = computed(() => this.propuesta.proposalItems().some((i) => i.name === 'NEXUS'));
+  /** NEXUS desde el catálogo de Start AI en la base de datos (precio y mensualidad no se escriben en el front). */
+  protected readonly nexus = toSignal(
+    inject(ProductsService).getProductosPublicados().pipe(map((r) => r.data?.find((p) => p.idCatalogo === 'ANG-01')), catchError(() => of(undefined))),
+  );
+  protected readonly enPropuesta = computed(() => this.propuesta.proposalItems().some((i) => i.idCatalogo === 'ANG-01'));
 
   constructor() {
     if (this.browser) {
@@ -546,7 +554,8 @@ export class Inicio {
   protected readonly fotoSegura = u('1791318554953-3b0cf0bb2992', 2000);
 
   protected agregarNexus(): void {
-    if (this.enPropuesta()) return;
-    this.propuesta.addItem({ name: 'NEXUS', price: 1500000, image: '', category: 'Sistemas Integrales', idCatalogo: 'ANG-01' });
+    const n = this.nexus();
+    if (!n || this.enPropuesta()) return;
+    this.propuesta.addItem({ name: n.name, price: n.setupFee ?? n.price, image: '', category: 'Sistemas Integrales', idCatalogo: n.idCatalogo });
   }
 }

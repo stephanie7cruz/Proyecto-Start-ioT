@@ -62,3 +62,19 @@ Método: cada recorrido solo **anota hallazgos** en todas las páginas (escritor
 - R2-3 /soluciones/driveflow: foto real a pantalla completa, capturas reales de la app que rotan, 3 beneficios, lista de espera sin promesas sin respaldo.
 - R2-4 /soluciones/edifica: captura real y relato con fotos (antes, con Edifica, después).
 - R2-5 Portada DriveFlow: 3 beneficios agrupados en vez de 10 chips.
+
+## Recorrido 3 — navbar elemento por elemento
+- N3 El buscador lleva a /tienda?q=… pero la tienda ignora `q` (muestra los 177). Además se ven dos «x» (la nativa del input search y la de cerrar).
+- N4 Edifica y DriveFlow apuntan a /#edifica y /#driveflow en lugar de sus páginas; paneles con 2 enlaces, pobres.
+- N5 «Agenda un diagnóstico» va a /contacto; el formulario de diagnóstico de Start AI está en /servicios#diagnostico.
+- N6 «Personaliza tu kit» en el navbar, «Arma tu kit» en el resto. «Instaladores» contradice solo hardware.
+- N7 Bloque de marca del panel solo con texto: falta la foto de la línea (como las tarjetas de la portada).
+- N8 Punto de DriveFlow en el mismo azul de Start AI; DriveFlow usa su verde.
+- N9 Lema de Start AI en el panel desactualizado.
+- B1 (usuario) Módulos de Start AI tardan ~4 s: vienen del CRM en cada visita y el front trae catálogo y precios escritos a mano. Deben vivir en la base de datos y servirse desde el backend.
+
+## Corrección B1 — catálogo de Start AI en la base de datos
+- V10 `catalogo_ai` con los 11 módulos publicados; GET /api/catalogo/servicios lee de la base de datos (4,4 s → 0,014 s). El tick horario lo refresca desde el CRM, donde se sigue editando.
+- POST /api/catalogo/cotizar calcula implementación, IVA, total y mensualidad con precios de la base de datos; /api/leads recalcula la cotización en el servidor e ignora montos del navegador.
+- Front sin catálogo ni precios escritos a mano: se quitó FALLBACK_PRODUCTS, la tarjeta NEXUS de la portada lee el catálogo, la propuesta pide la cotización al backend. Corrige un cobro doble de NEXUS (antes $3.570.000, ahora $1.785.000 con IVA).
+- Pruebas: backend 6/6 (nuevas: catálogo y cotización), front 27/27.

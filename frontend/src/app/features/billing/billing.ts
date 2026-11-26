@@ -70,6 +70,10 @@ export class Billing {
     return this.proposalService.setupFee();
   }
 
+  get mensualidad(): number {
+    return this.proposalService.mensualidad();
+  }
+
   get taxes(): number {
     return this.proposalService.taxes();
   }
