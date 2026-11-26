@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { CATALOGO_LOCAL, TiendaService } from '../../core/services/tienda.service';
+import { Producto, TiendaService } from '../../core/services/tienda.service';
 import { UiButton, UiIcon } from '../../shared/ui';
 import { CATEGORIAS, cld, nombreCategoria, requisitosDe } from '../personaliza/configurador.data';
 
@@ -194,7 +194,7 @@ const sinTildes = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '
 export class Manuales {
   protected readonly cld = cld;
   protected readonly nombreCategoria = nombreCategoria;
-  private readonly catalogo = toSignal(inject(TiendaService).productos$, { initialValue: CATALOGO_LOCAL });
+  private readonly catalogo = toSignal(inject(TiendaService).productos$, { initialValue: [] as Producto[] });
   protected readonly q = signal('');
   protected readonly cat = signal('');
   /** Solo los tipos que tienen productos: menos opciones (Hick). */

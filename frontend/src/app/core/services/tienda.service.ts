@@ -113,17 +113,17 @@ export class TiendaService {
   private readonly http = inject(HttpClient);
   private readonly api = `${environment.apiUrl}/api`;
 
-  // ponytail: si la API falla se muestra el catálogo local; el checkout siempre revalida precios en el servidor.
+  // El catálogo y los precios vienen solo de la API (base de datos); si falla, la vista muestra su estado vacío.
   readonly productos$: Observable<Producto[]> = this.http.get<ProductoApi[]>(`${this.api}/tienda/productos`).pipe(
     map((l) => l.map((p) => desdeApi(p))),
-    catchError(() => of(CATALOGO_LOCAL)),
+    catchError(() => of([] as Producto[])),
     shareReplay(1),
   );
 
   producto(slug: string): Observable<Producto | null> {
     return this.http.get<{ producto: ProductoApi; medios: Medio[] }>(`${this.api}/tienda/productos/${encodeURIComponent(slug)}`).pipe(
       map((r) => desdeApi(r.producto, r.medios)),
-      catchError(() => of(CATALOGO_LOCAL.find((p) => p.slug === slug.toLowerCase()) ?? null)),
+      catchError(() => of(null)),
     );
   }
 

@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
 import { CopPipe, UiButton, UiCard, UiEmptyState, UiIcon, UiIconButton } from '../../shared/ui';
-import { CATALOGO_LOCAL, TiendaService } from '../../core/services/tienda.service';
+import { Producto, TiendaService } from '../../core/services/tienda.service';
 import { cld } from '../personaliza/configurador.data';
 
 @Component({
@@ -110,7 +110,7 @@ import { cld } from '../personaliza/configurador.data';
 export class Carrito {
   protected readonly cart = inject(CartService);
   protected readonly cld = cld;
-  private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: CATALOGO_LOCAL });
+  private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: [] as Producto[] });
 
   private readonly gps = computed(() =>
     this.cart.list().filter((i) => this.productos().find((p) => p.slug === i.slug)?.categoria === 'GPS'),

@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, effect, inje
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
-import { CATALOGO_LOCAL, TiendaService } from '../../core/services/tienda.service';
+import { Producto, TiendaService } from '../../core/services/tienda.service';
 import { CopPipe, UiButton, UiIcon, UiIconButton } from '../../shared/ui';
 import { ACTIVOS, ActivoId, Equipo, accesoriosDe, cld, deDropi, equiposDeEspacio, nombreVisible, funcionaCon, nombreCategoria, rastreadoresDe, requisitosDe } from './configurador.data';
 import { SioKit3d } from './kit-3d';
@@ -49,7 +49,7 @@ export class Personaliza {
   protected readonly cld = cld;
   protected readonly nombreCategoria = nombreCategoria;
 
-  private readonly catalogo = toSignal(this.tienda.productos$, { initialValue: CATALOGO_LOCAL });
+  private readonly catalogo = toSignal(this.tienda.productos$, { initialValue: [] as Producto[] });
 
   protected readonly paso = signal<1 | 2>(1);
   protected readonly activoId = signal<ActivoId>('carro');

@@ -85,3 +85,5 @@ Método: cada recorrido solo **anota hallazgos** en todas las páginas (escritor
 - N5 «Pide tu diagnóstico» → /servicios#diagnostico. N6 «Arma tu kit en 3D»; «Distribuidores» en vez de instaladores.
 - N7 Bloque de marca con la foto de la línea, velo sólido de su color, logo, frase y CTA.
 - N8 Punto de DriveFlow en su verde. N9 Lemas alineados con la portada.
+- Tienda: el catálogo local con precios ya no se muestra como valor inicial ni como respaldo; todo sale de la API. Queda en el front solo como dato de pruebas.
+- Pendiente para staging: mover al backend las reglas de compatibilidad y datos técnicos del configurador (configurador.data: CATALOGO, voltaje, instalación); hoy el backend ya guarda `requiere` y `compatibles` y valida el pedido.

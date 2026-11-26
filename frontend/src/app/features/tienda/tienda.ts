@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
-import { CATALOGO_LOCAL, Producto, TiendaService, imagenDe } from '../../core/services/tienda.service';
+import { Producto, TiendaService, imagenDe } from '../../core/services/tienda.service';
 import { UiBreadcrumb, UiButton, UiChip, UiEmptyState, UiField, UiIcon, UiInput, UiProduct, UiProductCard } from '../../shared/ui';
 import { ACTIVOS, CATEGORIAS, cld, nombreCategoria, nombreVisible } from '../personaliza/configurador.data';
 
@@ -119,7 +119,7 @@ export class Tienda {
 
   protected readonly router = inject(Router);
   private readonly cart = inject(CartService);
-  private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: CATALOGO_LOCAL });
+  private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: [] as Producto[] });
 
   /** Solo las categorías con productos publicados, para no llevar a páginas vacías. */
   /** Título y texto según la categoría (antes siempre "Hardware homologado"). */
@@ -151,7 +151,7 @@ export class Tienda {
     return c === 'accesorios' ? 'accesorio' : c;
   });
   /** Fijo por slug: si dependiera del índice cambiaría al llegar la API y NgOptimizedImage lanza NG02953 (corta el render). */
-  protected readonly prioritarios = new Set(CATALOGO_LOCAL.slice(0, 4).map((p) => p.slug));
+  protected readonly prioritarios = new Set<string>();
   protected readonly activos = ACTIVOS;
   protected readonly q = signal('');
   protected readonly activo = signal('');

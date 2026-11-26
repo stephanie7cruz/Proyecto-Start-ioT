@@ -3,7 +3,9 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { CartService } from '../../core/cart/cart.service';
+import { CATALOGO_LOCAL, TiendaService } from '../../core/services/tienda.service';
 import { Personaliza } from './personaliza';
 
 describe('Personaliza (docs/DISENO_FRONT.md §4.5)', () => {
@@ -11,7 +13,9 @@ describe('Personaliza (docs/DISENO_FRONT.md §4.5)', () => {
     localStorage.removeItem('siot-kits-v1');
     TestBed.configureTestingModule({
       imports: [Personaliza],
-      providers: [provideZonelessChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideZonelessChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        // Catálogo de prueba: en la app real viene de la API.
+        { provide: TiendaService, useValue: { productos$: of(CATALOGO_LOCAL), guardarKit: () => of({ codigo: 'KIT-PRUEBA' }) } }],
     });
     const f = TestBed.createComponent(Personaliza);
     f.componentRef.setInput('activo', 'carro');

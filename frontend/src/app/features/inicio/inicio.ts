@@ -2,7 +2,7 @@ import { CUSTOM_ELEMENTS_SCHEMA, ChangeDetectionStrategy, Component, DestroyRef,
 import { isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { CATALOGO_LOCAL, TiendaService } from '../../core/services/tienda.service';
+import { Producto, TiendaService } from '../../core/services/tienda.service';
 import { ProposalService } from '../../core/services/proposal.service';
 import { ProductsService } from '../../core/services/products.service';
 import { catchError, map, of } from 'rxjs';
@@ -459,7 +459,7 @@ const DF_DATOS = [
 export class Inicio {
   protected readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly propuesta = inject(ProposalService);
-  private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: CATALOGO_LOCAL });
+  private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: [] as Producto[] });
 
   protected readonly marcas = MARCAS;
   protected readonly puntosKit = PUNTOS_KIT;
