@@ -129,6 +129,7 @@ export const routes: Routes = [
         path: '**', title: 'Página no encontrada | Start IoT',
         loadComponent: pendiente,
         data: {
+          noEncontrada: true,
           brand: 'startiot',
           title: 'Página no encontrada',
           icon: 'travel_explore',

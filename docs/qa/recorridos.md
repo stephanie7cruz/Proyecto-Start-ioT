@@ -138,3 +138,14 @@ Persona asustada que protege su carro y empresaria que quiere automatizar.
 ## Recorrido 9 — revisión visual con servidor limpio (1280)
 - Hero, tarjetas de las 4 soluciones, vitrina 3D (carga y gira), Start AI, Edifica y DriveFlow revisados sin plantillas en caché.
 - La tarjeta de Start AI usaba una foto vieja de tecnología; ahora la misma foto del papeleo de su sección.
+
+## Recorrido 10 — listo para staging
+- `ng build` de producción fallaba: `manuales/:slug` estaba en prerender sin parámetros. Además el prerender congelaba catálogo y precios al compilar. Ahora todo se renderiza en el servidor en cada visita (RenderMode.Server); solo los legales se prerenderizan; sesión, carrito, pago y cotización van en el cliente.
+- SSR de producción probado: 9 rutas en 200 aun sin acceso a la API, y la ruta inexistente responde 404 (RESPONSE_INIT).
+- Pruebas: front 27/27, backend 8/8, check:tokens OK.
+
+### Para salir a staging (falta del lado del negocio)
+1. Aprobar la creación del proyecto `startiot-staging` en GCP y `terraform apply` (tiene costo).
+2. Cargar secretos: llaves sandbox de Wompi, `APP_INTERNAL_TOKEN`, URL del CRM y `DROPI_TOKEN`.
+3. En el CRM (Apps Script): propiedades `PORTAL_API_URL` y `PORTAL_INTERNAL_TOKEN`, y desplegar el repo `crm` (rama fix/ux).
+4. Confirmar el correo de soporte que se muestra en /contacto.

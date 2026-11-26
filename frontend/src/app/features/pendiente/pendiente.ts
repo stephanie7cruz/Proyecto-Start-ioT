@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, RESPONSE_INIT, computed, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { RouterLink } from '@angular/router';
 import { BrandService } from '../../core/brand/brand.service';
 import { UiBreadcrumb, UiButton, UiEmptyState, UiIcon } from '../../shared/ui';
@@ -24,6 +25,12 @@ import { UiBreadcrumb, UiButton, UiEmptyState, UiIcon } from '../../shared/ui';
 })
 export class Pendiente {
   protected readonly brand = inject(BrandService);
+
+  constructor() {
+    // En el servidor, la ruta comodín responde 404 (no 200) para que los buscadores no indexen páginas inexistentes.
+    const respuesta = inject(RESPONSE_INIT, { optional: true });
+    if (respuesta && inject(ActivatedRoute).snapshot.data['noEncontrada']) respuesta.status = 404;
+  }
   protected readonly title = computed(() => (this.brand.routeData()['title'] as string) ?? 'Sección');
   protected readonly icon = computed(() => (this.brand.routeData()['icon'] as string) ?? 'construction');
   protected readonly text = computed(
