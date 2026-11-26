@@ -39,7 +39,7 @@ import { LogoMarca, MarcaLogo, UiButton, UiCard, UiCtaBand, UiFeatureCard, UiFie
           </ui-field>
         }
         <label class="flex items-start gap-space-sm text-body-sm text-fg-muted">
-          <input type="checkbox" formControlName="acepta" class="mt-0.5 size-5 shrink-0" />
+          <input type="checkbox" formControlName="acepta" class="mt-0.5 size-5 shrink-0" aria-label="Autorizo el tratamiento de mis datos según la política de privacidad" />
           <span>Autorizo el tratamiento de mis datos según la <a href="/legal/privacidad" class="underline">política de privacidad</a>.</span>
         </label>
         @if (error()) {
@@ -137,7 +137,7 @@ export class LeadForm {
           <input uiInput [id]="linea() + '-t'" type="tel" formControlName="telefono" autocomplete="tel" />
         </ui-field>
         <label class="flex items-start gap-space-sm text-body-sm text-fg-muted">
-          <input type="checkbox" formControlName="aceptaDatos" class="mt-0.5 size-5 shrink-0" />
+          <input type="checkbox" formControlName="aceptaDatos" class="mt-0.5 size-5 shrink-0" aria-label="Autorizo el tratamiento de mis datos según la política de privacidad" />
           <span>Autorizo el tratamiento de mis datos según la <a href="/legal/privacidad" class="underline">política de privacidad</a>.</span>
         </label>
         @if (error()) {
@@ -465,9 +465,9 @@ export class Edifica {
     <section id="lista" class="df-app scroll-mt-14 pb-space-2xl">
       <div class="page-container">
         <div class="df-formulario mx-auto max-w-2xl">
-          <h2 class="text-headline-md font-semibold text-[var(--x-grafito)]">Únete a la lista de espera</h2>
-          <p class="mt-space-xs mb-space-md text-body-md text-[var(--x-grafito-suave)]">Déjanos tus datos y te escribimos apenas abramos. Si tienes una flota de motos, cuéntanoslo en el mensaje.</p>
-          <div data-brand="driveflow"><app-registro-form linea="driveflow" boton="Quiero estar en la lista" gracias="¡Listo! Estás en la lista. Te escribimos apenas abramos." /></div>
+          <h2 class="text-headline-md font-semibold text-[var(--x-tinta)]">Únete a la lista de espera</h2>
+          <p class="mt-space-xs mb-space-md text-body-md text-[var(--x-tinta-suave)]">Déjanos tus datos y te escribimos apenas abramos, antes que a nadie.</p>
+          <app-registro-form linea="driveflow" boton="Unirme a la lista de espera" gracias="¡Listo! Estás en la lista. Te escribimos apenas abramos." />
         </div>
       </div>
     </section>
@@ -489,7 +489,7 @@ export class Edifica {
     .df-puntos { position: absolute; left: 0; right: 0; bottom: -2.25rem; display: flex; justify-content: center; gap: .5rem; }
     .df-puntos button { width: .55rem; height: .55rem; border-radius: 999px; background: var(--x-tinta); opacity: .3; cursor: pointer; transition: opacity .3s, width .3s; }
     .df-puntos button.activo { opacity: 1; width: 1.6rem; }
-    .df-formulario { padding: 2rem; border-radius: 1rem; background: var(--x-papel); box-shadow: var(--x-sombra-3); }
+    .df-formulario { padding: 2rem; border-radius: 1rem; background: var(--x-noche-2); box-shadow: 0 0 0 1px var(--x-vidrio-borde), var(--x-sombra-3); }
     @media (prefers-reduced-motion: reduce) { .df-telefono { transition: none; } }
   `,
 })

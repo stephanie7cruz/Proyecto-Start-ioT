@@ -73,10 +73,11 @@
               <li class="flex items-center gap-space-sm py-space-sm">
                 <span class="grid size-9 shrink-0 place-items-center rounded-md bg-brand-soft text-brand-text"><ui-icon [name]="icono(item.category)" [size]="20" /></span>
                 <span class="min-w-0 flex-1">
-                  <span class="block truncate text-title-md text-fg">{{ item.name }}</span>
+                  @let l = proposalService.linea(item.idCatalogo);
+                  <span class="block truncate text-title-md text-fg">{{ l?.nombre ?? item.name }}</span>
                   <span class="block text-body-sm text-fg-muted">Cantidad: {{ item.quantity }}</span>
                 </span>
-                <span class="tnum text-body-md text-fg">{{ item.price | cop }}</span>
+                <span class="tnum text-body-md text-fg">{{ l ? (l.implementacion | cop) : '…' }}</span>
               </li>
             }
           </ul>

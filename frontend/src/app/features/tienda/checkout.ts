@@ -150,6 +150,11 @@ export class Checkout implements OnDestroy {
   constructor() {
     // Datos de la sesión: el pedido queda a nombre de esta cuenta.
     this.form.controls.cliente.patchValue({ nombre: this.auth.nombre(), email: this.auth.correo(), telefono: this.auth.telefono() });
+    // Bogotá D.C. es a la vez departamento y ciudad: no hacerla escribir dos veces.
+    this.form.controls.direccion.controls.departamento.valueChanges.pipe(takeUntilDestroyed()).subscribe((d) => {
+      const ciudad = this.form.controls.direccion.controls.ciudad;
+      if (d === 'Bogotá D.C.' && !ciudad.value.trim()) ciudad.setValue('Bogotá');
+    });
     // El paso sale de lo que está completo (antes se marcaban con check al hacer clic, aunque estuvieran vacíos).
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       const f = this.form.controls;

@@ -1,5 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TiendaService } from '../services/tienda.service';
 
 export interface CartItem {
   slug: string;
@@ -14,8 +16,9 @@ export interface CartItem {
 const KEY = 'siot-carrito-v1';
 
 /**
- * Carrito de la tienda (separado de la propuesta de Start AI). Persiste en localStorage del navegador.
- * ponytail: sin sincronizar con el backend; el pedido se envía completo en el checkout.
+ * Carrito de la tienda (separado de la propuesta de Start AI). En localStorage solo importan slug y cantidad:
+ * nombre, precio e imagen se refrescan con el catálogo de la API (base de datos) al cargar, y lo que ya no
+ * está publicado sale del carrito. El servidor recalcula el total al crear el pedido.
  */
 @Injectable({ providedIn: 'root' })
 export class CartService {
@@ -27,6 +30,20 @@ export class CartService {
   readonly total = computed(() => this.items().reduce((t, i) => t + i.precio * i.cantidad, 0));
 
   constructor() {
+    if (this.browser) {
+      inject(TiendaService).productos$.pipe(takeUntilDestroyed()).subscribe((catalogo) => {
+        if (!catalogo.length) return; // la API no respondió: se deja el carrito como está
+        const porSlug = new Map(catalogo.map((p) => [p.slug.toLowerCase(), p]));
+        this.items.update((list) =>
+          list
+            .filter((i) => porSlug.has(i.slug))
+            .map((i) => {
+              const p = porSlug.get(i.slug)!;
+              return { ...i, nombre: p.nombre, precio: p.precio, imagen: p.imagen };
+            }),
+        );
+      });
+    }
     effect(() => {
       const items = this.items();
       if (!this.browser) return;

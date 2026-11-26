@@ -5,8 +5,9 @@ import { environment } from '../../../environments/environment';
 
 const CLAVE = 'sai-propuesta-v1';
 
-export interface Cotizacion { implementacion: number; iva: number; total: number; mensualidad: number }
-const VACIA: Cotizacion = { implementacion: 0, iva: 0, total: 0, mensualidad: 0 };
+export interface LineaCotizacion { idCatalogo: string; nombre: string; cantidad: number; implementacion: number; mensualidad: number }
+export interface Cotizacion { implementacion: number; iva: number; total: number; mensualidad: number; lineas: LineaCotizacion[] }
+const VACIA: Cotizacion = { implementacion: 0, iva: 0, total: 0, mensualidad: 0, lineas: [] };
 
 export interface ProposalItem {
   name: string;
@@ -82,6 +83,10 @@ export class ProposalService {
   readonly taxes = computed(() => this.cotizacion().iva);
   readonly total = computed(() => this.cotizacion().total);
   readonly mensualidad = computed(() => this.cotizacion().mensualidad);
+  /** Línea del servidor para un módulo (nombre y precio vigentes en la base de datos). */
+  linea(idCatalogo?: string): LineaCotizacion | undefined {
+    return this.cotizacion().lineas.find((l) => l.idCatalogo === idCatalogo);
+  }
 
   addItem(item: Omit<ProposalItem, 'quantity'>): void {
     const current = this.items();

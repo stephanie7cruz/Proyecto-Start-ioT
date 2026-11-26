@@ -105,3 +105,13 @@ Persona asustada que protege su carro y empresaria que quiere automatizar.
 - Sin datos mock en el front: el catálogo legacy y los productos de espacios quedaron solo en src/testing (pruebas). La ficha de producto toma compatibles, requisitos, instalación y voltaje de la API. /servicios muestra los módulos de la base de datos. Prueba: cambiar nombre y precio en la base de datos cambia el portal y la cotización.
 - CRM (Apps Script): al guardar o publicar módulos de Start AI el portal se actualiza al instante; pestaña ProductosTienda para editar la tienda y publicarla (POST /internal/productos con token).
 - /servicios: hero a pantalla completa con la foto del papeleo, sin el diagrama de nodos.
+
+## Recorrido 5 — celular (375): moto, lista de espera, carrito
+- Menú móvil → Seguridad → Moto → rastreador + candado → carrito → pago con sesión → pedido `SIO-…` $90.000. Lista de espera de DriveFlow enviada. Sin scroll horizontal.
+- D1 Página DriveFlow: tarjeta clara con campos negros y etiquetas ilegibles (tema oscuro forzado) → tarjeta oscura.
+- D2 Texto «cuéntanoslo en el mensaje» sin campo de mensaje → quitado; botón unificado «Unirme a la lista de espera».
+- A11Y-1 La casilla de autorización se anunciaba «on» → aria-label.
+- M1 Nombres cortados en el carrito móvil → la cantidad baja a su propia fila.
+- M3 Bogotá D.C. llena sola la ciudad.
+- C7 El carrito y la propuesta mostraban nombre y precio copiados al agregar → se refrescan con la API; lo retirado sale del carrito.
+- Pendiente M2: ofrecer la dirección del pedido anterior en el checkout.

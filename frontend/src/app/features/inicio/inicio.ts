@@ -297,8 +297,8 @@ const DF_DATOS = [
           </ul>
           <div class="formulario-df mt-8">
             <h3 class="text-lg font-semibold">Únete a la lista de espera</h3>
-            <p class="mt-1 text-sm">Te avisamos primero cuando abramos.</p>
-            <div class="mt-4" data-brand="driveflow"><app-registro-form linea="driveflow" /></div>
+            <p class="mt-1 text-sm">Te escribimos apenas abramos, antes que a nadie.</p>
+            <div class="mt-4" data-brand="driveflow"><app-registro-form linea="driveflow" boton="Unirme a la lista de espera" gracias="¡Listo! Estás en la lista. Te escribimos apenas abramos." /></div>
           </div>
         </div>
         <div class="telefono-escena rotativo relative mx-auto">

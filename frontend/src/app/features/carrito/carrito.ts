@@ -28,7 +28,7 @@ import { cld } from '../personaliza/configurador.data';
           <div class="flex min-w-0 flex-col gap-space-md lg:col-span-8">
           <ul class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
             @for (i of cart.list(); track i.slug) {
-              <li class="flex items-center gap-space-sm p-space-sm sm:gap-space-md sm:p-space-md">
+              <li class="flex flex-wrap items-center gap-space-sm p-space-sm sm:flex-nowrap sm:gap-space-md sm:p-space-md">
                 @if (i.imagen) {
                   <img [ngSrc]="cld(i.imagen, 160)" width="72" height="72" [alt]="i.nombre" class="size-14 shrink-0 rounded-md bg-surface-2 object-contain p-1 sm:size-18" />
                 } @else {
@@ -36,14 +36,15 @@ import { cld } from '../personaliza/configurador.data';
                     <ui-icon name="satellite_alt" [size]="28" />
                   </span>
                 }
-                <div class="min-w-0 flex-1">
+                <!-- En el celular el nombre ocupa la fila y la cantidad baja: así el nombre se lee completo. -->
+                <div class="min-w-0 flex-1 basis-[calc(100%-4.5rem)] sm:basis-auto">
                   <p class="line-clamp-2 text-title-md text-fg">{{ i.nombre }}</p>
                   @if (i.detalle) {
                     <p class="truncate text-body-sm text-fg-muted">{{ i.detalle }}</p>
                   }
                   <p class="tnum mt-1 text-body-sm text-fg-subtle">{{ i.precio | cop }} c/u</p>
                 </div>
-                <div class="flex items-center gap-1">
+                <div class="ml-[4rem] flex items-center gap-1 sm:ml-0">
                   <button uiIconButton variant="ghost" type="button" class="size-9" [attr.aria-label]="'Uno menos de ' + i.nombre" (click)="cart.setCantidad(i.slug, i.cantidad - 1)">
                     <ui-icon name="remove" />
                   </button>
@@ -53,7 +54,7 @@ import { cld } from '../personaliza/configurador.data';
                   </button>
                 </div>
                 <p class="tnum hidden w-28 text-right text-title-md font-bold text-fg sm:block">{{ i.precio * i.cantidad | cop }}</p>
-                <button uiIconButton variant="ghost" type="button" class="size-9" [attr.aria-label]="'Quitar ' + i.nombre" (click)="cart.remove(i.slug)">
+                <button uiIconButton variant="ghost" type="button" class="ml-auto size-9 sm:ml-0" [attr.aria-label]="'Quitar ' + i.nombre" (click)="cart.remove(i.slug)">
                   <ui-icon name="delete" [size]="20" />
                 </button>
               </li>
