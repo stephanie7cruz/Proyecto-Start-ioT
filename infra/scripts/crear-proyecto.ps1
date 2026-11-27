@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Crea el proyecto GCP de un ambiente, lo liga a la facturación de AgentWallet y crea su bucket de estado.
   Idempotente: lo que ya existe se salta.

@@ -1,9 +1,12 @@
-<#
+﻿<#
 .SYNOPSIS
   Carga en Secret Manager los secretos de Start IoT, pidiéndolos uno a uno (como agentWallet-infra).
 .DESCRIPTION
   Los valores se piden con Read-Host -AsSecureString: no se ven, no quedan en el historial y van a gcloud por
   entrada estándar. Salta los que ya tienen valor salvo -Forzar o -Solo. Enter vacío = saltar ese secreto.
+.EXAMPLE
+  .\infra\scripts\cargar-secretos-gcp.ps1 -Ambiente staging -Archivo infra\secretos.staging.env
+  Lee los valores de un archivo NOMBRE=valor (fuera de git) y lo borra al terminar si todo quedó cargado.
 .EXAMPLE
   .\infra\scripts\cargar-secretos-gcp.ps1 -Ambiente staging
   .\infra\scripts\cargar-secretos-gcp.ps1 -Ambiente staging -Solo WOMPI_PUBLIC_KEY
@@ -11,6 +14,7 @@
 param(
   [ValidateSet('staging', 'production')][string]$Ambiente = 'staging',
   [string]$Solo = '',
+  [string]$Archivo = '',
   [switch]$Forzar
 )
 # 'Continue': en Windows PowerShell 5.1 cualquier línea de gcloud en stderr (p. ej. «Listed 0 items») aborta con 'Stop'.
@@ -38,24 +42,48 @@ $secretos = [ordered]@{
 }
 $aleatorios = @('JWT_SECRET', 'INTERNAL_TOKEN')
 
+# Valores desde archivo (NOMBRE=valor; líneas vacías y # se ignoran; el valor va tal cual, sin comillas).
+$desdeArchivo = @{}
+if ($Archivo) {
+  if (-not (Test-Path $Archivo)) { Write-Error "No existe $Archivo"; exit 1 }
+  foreach ($linea in [IO.File]::ReadAllLines((Resolve-Path $Archivo))) {
+    if ($linea -match '^\s*#' -or $linea -notmatch '=') { continue }
+    $k, $v = $linea -split '=', 2
+    if ($v.Trim()) { $desdeArchivo[$k.Trim()] = $v.Trim() }
+  }
+}
+$fallidos = 0
+
 foreach ($nombre in $secretos.Keys) {
   if ($Solo -and $nombre -ne $Solo) { continue }
   $id = "$prefijo-" + $nombre.ToLower().Replace('_', '-')
   $tiene = gcloud secrets versions list $id --project=$proyecto --filter='state:ENABLED' --limit=1 --format='value(name)' 2>$null
   if ($tiene -and -not ($Forzar -or $Solo)) { Write-Host "ok  $nombre"; continue }
-  Write-Host "`n$nombre  ->  $($secretos[$nombre])"
-  $seguro = Read-Host -AsSecureString 'Valor (Enter para saltar)'
-  $valor = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($seguro))
+  if ($Archivo) {
+    $valor = $desdeArchivo[$nombre]
+  } else {
+    Write-Host "`n$nombre  ->  $($secretos[$nombre])"
+    $seguro = Read-Host -AsSecureString 'Valor (Enter para saltar)'
+    $valor = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($seguro))
+  }
   if (-not $valor -and $aleatorios -contains $nombre) {
     $valor = -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 48 | ForEach-Object { [char]$_ })
   }
-  if (-not $valor) { Write-Host "salto $nombre"; continue }
+  if (-not $valor) { Write-Host "salto $nombre (sin valor)"; if ($Archivo) { $fallidos++ }; continue }
   if ($sandbox -and $nombre -like 'WOMPI_*' -and $valor -match '^(pub_prod_|prod_)') {
     Write-Warning "Esa llave es de PRODUCCIÓN y esto es staging: no la cargo."; continue
   }
-  $valor | gcloud secrets versions add $id --project=$proyecto --data-file=- 2>$null | Out-Null
+  # El valor va por un archivo temporal escrito exacto: con «$valor | gcloud» PowerShell 5.1 le agrega un salto de línea.
+  $tmp = [IO.Path]::GetTempFileName()
+  [IO.File]::WriteAllText($tmp, $valor, (New-Object Text.UTF8Encoding $false))
+  gcloud secrets versions add $id --project=$proyecto --data-file=$tmp 2>$null | Out-Null
   $ok = $LASTEXITCODE -eq 0
+  Remove-Item $tmp -Force
   $valor = $null
-  if ($ok) { Write-Host "cargado $nombre" } else { Write-Warning "No se pudo cargar $nombre (revisa permisos o el nombre del proyecto)." }
+  if ($ok) { Write-Host "cargado $nombre" } else { $fallidos++; Write-Warning "No se pudo cargar $nombre (revisa permisos o el nombre del proyecto)." }
+}
+if ($Archivo) {
+  if ($fallidos -eq 0) { Remove-Item $Archivo -Force; Write-Host "`nTodo cargado. Borré $Archivo para que los valores no queden en el disco." }
+  else { Write-Warning "Faltaron $fallidos valores: completa $Archivo y vuelve a correr el script (lo cargado no se repite)." }
 }
 Write-Host "`nPara que Cloud Run tome los valores nuevos: gcloud run services update startiot-api$(if ($sandbox) {'-staging'}) --region us-central1 --project $proyecto"
