@@ -13,7 +13,8 @@ param(
   [string]$Solo = '',
   [switch]$Forzar
 )
-$ErrorActionPreference = 'Stop'
+# 'Continue': en Windows PowerShell 5.1 cualquier línea de gcloud en stderr (p. ej. «Listed 0 items») aborta con 'Stop'.
+$ErrorActionPreference = 'Continue'
 $proyecto = if ($Ambiente -eq 'production') { 'startiot-prod' } else { 'startiot-staging' }
 $prefijo = if ($Ambiente -eq 'production') { 'startiot' } else { 'startiot-staging' }
 $sandbox = $Ambiente -ne 'production'
@@ -40,7 +41,7 @@ $aleatorios = @('JWT_SECRET', 'INTERNAL_TOKEN')
 foreach ($nombre in $secretos.Keys) {
   if ($Solo -and $nombre -ne $Solo) { continue }
   $id = "$prefijo-" + $nombre.ToLower().Replace('_', '-')
-  $tiene = gcloud secrets versions list $id --project=$proyecto --filter='state=ENABLED' --limit=1 --format='value(name)' 2>$null
+  $tiene = gcloud secrets versions list $id --project=$proyecto --filter='state:ENABLED' --limit=1 --format='value(name)' 2>$null
   if ($tiene -and -not ($Forzar -or $Solo)) { Write-Host "ok  $nombre"; continue }
   Write-Host "`n$nombre  ->  $($secretos[$nombre])"
   $seguro = Read-Host -AsSecureString 'Valor (Enter para saltar)'
@@ -52,8 +53,9 @@ foreach ($nombre in $secretos.Keys) {
   if ($sandbox -and $nombre -like 'WOMPI_*' -and $valor -match '^(pub_prod_|prod_)') {
     Write-Warning "Esa llave es de PRODUCCIÓN y esto es staging: no la cargo."; continue
   }
-  $valor | gcloud secrets versions add $id --project=$proyecto --data-file=- | Out-Null
+  $valor | gcloud secrets versions add $id --project=$proyecto --data-file=- 2>$null | Out-Null
+  $ok = $LASTEXITCODE -eq 0
   $valor = $null
-  Write-Host "cargado $nombre"
+  if ($ok) { Write-Host "cargado $nombre" } else { Write-Warning "No se pudo cargar $nombre (revisa permisos o el nombre del proyecto)." }
 }
 Write-Host "`nPara que Cloud Run tome los valores nuevos: gcloud run services update startiot-api$(if ($sandbox) {'-staging'}) --region us-central1 --project $proyecto"

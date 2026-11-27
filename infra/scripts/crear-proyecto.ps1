@@ -11,7 +11,8 @@ param(
   [string]$Facturacion = '019E0A-D5D88C-010B9E',
   [string]$Region = 'us-central1'
 )
-$ErrorActionPreference = 'Stop'
+# 'Continue': en Windows PowerShell 5.1 cualquier línea de gcloud en stderr aborta con 'Stop'.
+$ErrorActionPreference = 'Continue'
 $proyecto = if ($Ambiente -eq 'production') { 'startiot-prod' } else { 'startiot-staging' }
 $bucket = if ($Ambiente -eq 'production') { 'startiot-tfstate-prod' } else { 'startiot-tfstate-staging' }
 
