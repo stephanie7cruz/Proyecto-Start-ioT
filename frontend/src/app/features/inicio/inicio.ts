@@ -18,10 +18,10 @@ const u = (id: string, w = 1800) => `https://images.unsplash.com/photo-${id}?w=$
 
 /** Banner de marcas: cuatro columnas sólidas, el logo es lo que se ve. */
 const MARCAS = [
-  { id: 'seguridad', logo: 'startiot', linea: 'Seguridad electrónica', frase: 'Ve, controla y protege lo tuyo desde el celular.', dato: 'Tienda y configurador 3D', clase: 'l-iot', foto: u('1558002038-1055907df827', 1200) },
-  { id: 'automatizacion', logo: 'startai', linea: 'Automatización con IA', frase: 'Menos papeleo, más ventas: la IA hace el trabajo manual.', dato: 'Software para empresas', clase: 'l-ai', foto: u('1635859890085-ec8cb5466806', 1200) },
-  { id: 'edifica', logo: 'edifica', linea: 'Finanzas personales con IA', frase: 'Tu dinero con un plan y una IA que te rinde cuentas.', dato: 'App móvil', clase: 'l-ed', foto: '/marcas/edifica/alivio-cierre.webp' },
-  { id: 'driveflow', logo: 'driveflow', linea: 'Movilidad conectada', frase: 'Tu moto ubicada, al día y protegida en una sola app.', dato: 'Lista de espera abierta', clase: 'l-df', foto: u('1774177897765-2f209360a38d', 1200) },
+  { id: 'seguridad', link: '/tienda', logo: 'startiot', linea: 'Seguridad electrónica', frase: 'Ve, controla y protege lo tuyo desde el celular.', dato: 'Tienda y configurador 3D', clase: 'l-iot', foto: u('1558002038-1055907df827', 1200) },
+  { id: 'automatizacion', link: '/servicios', logo: 'startai', linea: 'Automatización con IA', frase: 'Menos papeleo, más ventas: la IA hace el trabajo manual.', dato: 'Software para empresas', clase: 'l-ai', foto: u('1635859890085-ec8cb5466806', 1200) },
+  { id: 'edifica', link: '/soluciones/edifica', logo: 'edifica', linea: 'Finanzas personales con IA', frase: 'Tu dinero con un plan y una IA que te rinde cuentas.', dato: 'App móvil', clase: 'l-ed', foto: '/marcas/edifica/alivio-cierre.webp' },
+  { id: 'driveflow', link: '/soluciones/driveflow', logo: 'driveflow', linea: 'Movilidad conectada', frase: 'Tu moto ubicada, al día y protegida en una sola app.', dato: 'Lista de espera abierta', clase: 'l-df', foto: u('1774177897765-2f209360a38d', 1200) },
 ] as const;
 
 const PUNTOS_KIT = [
@@ -95,6 +95,12 @@ const DF_DATOS = [
             <a routerLink="/personaliza" class="boton-claro"><ui-icon name="shield" [size]="18" />Protege tus activos</a>
             <a href="#lineas" class="boton-vidrio">Mira las 4 soluciones</a>
           </div>
+          <nav class="atajos" aria-label="Ir directo a otra línea">
+            <span>¿Buscas otra cosa?</span>
+            <a routerLink="/servicios">Automatiza tu empresa</a>
+            <a routerLink="/soluciones/edifica">Ordena tus finanzas</a>
+            <a routerLink="/soluciones/driveflow">Tu moto con DriveFlow</a>
+          </nav>
         </div>
       </div>
     </section>
@@ -108,8 +114,8 @@ const DF_DATOS = [
       <ul class="franjas contenedor mt-10" aria-label="Soluciones Start">
         @for (m of marcas; track m.id; let i = $index) {
           <li class="franja" [class]="m.clase" [class.activa]="franja() === i" (mouseenter)="franja.set(i)" (focusin)="franja.set(i)">
-            <a [href]="'#' + m.id" class="franja-enlace" [attr.aria-label]="m.linea">
-              <img [src]="m.foto" alt="" loading="lazy" class="franja-foto" />
+            <a [routerLink]="m.link" class="franja-enlace" [attr.aria-label]="m.linea">
+              <img [src]="m.foto" alt="" class="franja-foto" />
               <span class="franja-velo" aria-hidden="true"></span>
               <span class="franja-logo"><sio-logo [marca]="m.logo" class="logo-franja" [class.logo-start]="m.logo === 'startiot' || m.logo === 'startai'" /></span>
               <span class="franja-texto">
@@ -172,11 +178,15 @@ const DF_DATOS = [
             <button type="button" class="boton-sistema" [class.encendido]="sistema()" (click)="sistema.set(!sistema())" [attr.aria-pressed]="sistema()">
               <ui-icon [name]="sistema() ? 'visibility_off' : 'my_location'" [size]="18" />{{ sistema() ? 'Ocultar dónde va cada equipo' : 'Ver dónde va cada equipo' }}
             </button>
-            <a routerLink="/tienda/gps" class="oferta">
-              <span class="text-[var(--x-grafito-suave)]">Rastreador GPS desde</span>
-              <strong class="tnum">{{ desde() | cop }}</strong>
-              <ui-icon name="arrow_forward" [size]="18" />
-            </a>
+            @if (desde()) {
+              <a routerLink="/tienda/gps" class="oferta">
+                <span class="text-[var(--x-grafito-suave)]">Rastreador GPS desde</span>
+                <strong class="tnum">{{ desde() | cop }}</strong>
+                <ui-icon name="arrow_forward" [size]="18" />
+              </a>
+            } @else {
+              <a routerLink="/tienda/gps" class="oferta"><span>Ver rastreadores GPS</span><ui-icon name="arrow_forward" [size]="18" /></a>
+            }
           </div>
         </div>
       </div>
@@ -327,6 +337,10 @@ const DF_DATOS = [
     .velo-hero { position: absolute; inset: 0; z-index: -1; background: var(--x-noche); opacity: .5; }
     .titulo-hero { font-size: clamp(2.3rem, 5vw, 4.5rem); line-height: 1.04; max-width: 15ch; }
     .momentos { display: grid; }
+    .atajos { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; margin-top: 1.5rem; font-size: .9375rem; color: var(--x-tinta); opacity: .9; }
+    .atajos span { color: var(--x-tinta-suave); }
+    .atajos a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, var(--x-tinta) 40%, transparent); }
+    .atajos a:hover { text-decoration-color: var(--x-tinta); }
     .momentos > div { grid-area: 1 / 1; }
     .momento-seguro { opacity: 0; visibility: hidden; }
     .bajada-hero { margin-top: 1.5rem; max-width: 48ch; font-size: clamp(1.0625rem, 1.4vw, 1.25rem); line-height: 1.6; color: var(--x-tinta); opacity: .88; }
@@ -442,9 +456,11 @@ const DF_DATOS = [
     .t-df { box-shadow: 0 0 0 1px var(--x-vidrio-borde), 0 30px 70px -20px var(--x-df); }
     .rotativo .telefono { opacity: 0; transform: translateY(14px) scale(.98); transition: opacity .7s, transform .7s cubic-bezier(.2,.8,.2,1); }
     .rotativo .telefono.visible { opacity: 1; transform: none; z-index: 2; }
-    .puntos-df { position: absolute; left: 0; right: 0; bottom: -2.25rem; display: flex; justify-content: center; gap: .5rem; }
-    .puntos-df button { width: .55rem; height: .55rem; border-radius: 999px; background: var(--x-tinta); opacity: .3; cursor: pointer; transition: opacity .3s, width .3s; }
-    .puntos-df button.activo { opacity: 1; width: 1.6rem; }
+    .puntos-df { position: absolute; left: 0; right: 0; bottom: -3rem; display: flex; justify-content: center; }
+    /* Área táctil de 44 px; el punto visible es el ::after. */
+    .puntos-df button { display: grid; place-items: center; min-width: 2.75rem; height: 2.75rem; cursor: pointer; }
+    .puntos-df button::after { content: ''; width: .55rem; height: .55rem; border-radius: 999px; background: var(--x-tinta); opacity: .3; transition: opacity .3s, width .3s; }
+    .puntos-df button.activo::after { opacity: 1; width: 1.6rem; }
     .driveflow { background: var(--x-df-fondo); }
     .chip-df { display: flex; gap: .75rem; align-items: flex-start; color: var(--x-tinta-suave); font-size: .9375rem; line-height: 1.45; }
     .chip-df ui-icon { color: var(--x-df-2); flex: none; margin-top: .1rem; }

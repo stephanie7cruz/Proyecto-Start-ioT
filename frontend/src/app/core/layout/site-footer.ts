@@ -77,7 +77,7 @@ const EDIFICA = `${environment.edificaUrl}/login?redirect=${encodeURIComponent('
     .marcas { display: grid; gap: 2.5rem 2rem; padding: 3.5rem 0; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
     .lema { font-size: .875rem; line-height: 1.5; color: var(--x-tinta-suave); max-width: 26ch; }
     .ayuda-titulo { height: 1.75rem; display: flex; align-items: center; font-weight: 600; }
-    .enlace { display: inline-flex; min-height: 2rem; align-items: center; font-size: .9375rem; color: var(--x-tinta-suave); transition: color .2s; }
+    .enlace { display: inline-flex; min-height: 2.75rem; align-items: center; font-size: .9375rem; color: var(--x-tinta-suave); transition: color .2s; }
     .enlace:hover { color: var(--x-tinta); }
     a:focus-visible { outline: 2px solid var(--x-reactor); outline-offset: 3px; border-radius: .25rem; }
     .base { display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: space-between; padding: 1.5rem 0 2rem; border-top: 1px solid var(--x-vidrio-borde); font-size: .875rem; color: var(--x-tinta-suave); }

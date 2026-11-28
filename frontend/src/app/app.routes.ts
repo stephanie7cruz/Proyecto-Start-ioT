@@ -112,6 +112,9 @@ export const routes: Routes = [
         data: { brand: 'agentwallet' },
       },
       { path: 'soluciones/agentwallet', redirectTo: '/soluciones/edifica' },
+      // Rutas cortas para compartir.
+      { path: 'edifica', redirectTo: '/soluciones/edifica' },
+      { path: 'driveflow', redirectTo: '/soluciones/driveflow' },
       { path: 'soluciones/driveflow', title: 'DriveFlow, lista de espera | Start IoT', loadComponent: () => eco().then((m) => m.DriveFlow), data: { brand: 'driveflow' } },
 
       // Institucional

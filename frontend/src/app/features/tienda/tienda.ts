@@ -83,6 +83,13 @@ const nombreActivo = (id: string) => ACTIVOS.find((a) => a.id === id)?.nombre ??
         </div>
       </div>
 
+      @if (tienda.catalogoCaido()) {
+        <ui-empty-state icon="cloud_off" title="No pudimos cargar la tienda" text="Es un problema de conexión de nuestro lado, no de tu búsqueda. Inténtalo de nuevo en un momento.">
+          <button uiButton type="button" (click)="tienda.recargar()"><ui-icon name="refresh" [size]="18" />Reintentar</button>
+        </ui-empty-state>
+      } @else if (cargando()) {
+        <p class="text-body-md text-fg-muted" aria-live="polite">Cargando productos…</p>
+      } @else {
       <p class="text-body-sm text-fg-subtle" aria-live="polite">{{ lista().length }} producto(s)</p>
 
       @if (lista().length) {
@@ -97,6 +104,7 @@ const nombreActivo = (id: string) => ACTIVOS.find((a) => a.id === id)?.nombre ??
         <ui-empty-state icon="search_off" title="Sin resultados" text="Prueba con otra categoría o quita los filtros.">
           <button uiButton variant="outline" type="button" (click)="limpiar()">Quitar filtros</button>
         </ui-empty-state>
+      }
       }
 
       @if (agregado()) {
@@ -119,7 +127,10 @@ export class Tienda {
 
   protected readonly router = inject(Router);
   private readonly cart = inject(CartService);
-  private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: [] as Producto[] });
+  protected readonly tienda = inject(TiendaService);
+  private readonly catalogo = toSignal(this.tienda.productos$, { initialValue: null });
+  protected readonly cargando = computed(() => this.catalogo() === null);
+  private readonly productos = computed(() => this.catalogo() ?? []);
 
   /** Solo las categorías con productos publicados, para no llevar a páginas vacías. */
   /** Título y texto según la categoría (antes siempre "Hardware homologado"). */

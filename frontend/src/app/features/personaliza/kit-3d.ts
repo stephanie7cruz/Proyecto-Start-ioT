@@ -59,6 +59,7 @@ const MARGEN = 14;
         interpolation-decay="140"
         touch-action="pan-y"
         (pointerdown)="tocado.set(true)"
+        (progress)="avance.set($any($event).detail.totalProgress)"
       >
         <!-- Los puntos se crean cuando ya se conocen sus posiciones: el visor no relee data-position después. -->
         @if (listo()) {
@@ -76,6 +77,14 @@ const MARGEN = 14;
         }
         }
       </model-viewer>
+
+      <!-- Carga del modelo y su ambiente (pesan varios MB): progreso real, la lista de equipos ya se puede usar. -->
+      @if (avance() < 1) {
+        <div class="carga-3d" role="status" aria-live="polite">
+          <span>Cargando el modelo 3D… {{ (avance() * 100).toFixed(0) }}%</span>
+          <span class="barra-3d"><span [style.width.%]="avance() * 100"></span></span>
+        </div>
+      }
 
       <!-- Flechas: de cada tarjeta al punto del modelo (escritorio) -->
       <svg class="pointer-events-none absolute inset-0 size-full max-lg:hidden" aria-hidden="true">
@@ -136,6 +145,10 @@ const MARGEN = 14;
   `,
   styles: `
     model-viewer { --poster-color: transparent; }
+    model-viewer::part(default-progress-bar) { display: none; }
+    .carga-3d { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .4rem; padding: .6rem 1rem; border-radius: .75rem; background: var(--color-surface); box-shadow: var(--x-sombra-2); font-size: .875rem; color: var(--color-fg); }
+    .barra-3d { display: block; width: 12rem; height: .3rem; border-radius: 999px; background: var(--color-line); overflow: hidden; }
+    .barra-3d span { display: block; height: 100%; background: var(--x-iot); transition: width .2s; }
     .punto {
       width: 16px; height: 16px; padding: 0; border: 0; border-radius: 9999px; cursor: pointer; background: var(--p-white);
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--p-slate-950) 70%, transparent), var(--elev-2);
@@ -167,6 +180,8 @@ export class SioKit3d {
   protected readonly ancho = TARJETA;
   protected readonly nombre = nombreVisible;
   protected readonly tocado = signal(false);
+  /** Progreso de carga del modelo y su ambiente (0 a 1), del evento progress de model-viewer. */
+  protected readonly avance = signal(0);
   protected readonly objetivo = signal<string | null>(null);
   protected readonly orbita = signal<string | null>(null);
   protected readonly resaltado = signal<string | null>(null);

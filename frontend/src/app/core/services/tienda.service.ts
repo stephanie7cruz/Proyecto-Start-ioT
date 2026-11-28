@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, of, shareReplay } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
+import { BehaviorSubject, Observable, catchError, map, of, shareReplay, switchMap, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 /** Producto tal como lo entrega GET /api/tienda/productos. */
@@ -108,12 +108,29 @@ export class TiendaService {
   private readonly http = inject(HttpClient);
   private readonly api = `${environment.apiUrl}/api`;
 
-  // El catálogo y los precios vienen solo de la API (base de datos); si falla, la vista muestra su estado vacío.
-  readonly productos$: Observable<Producto[]> = this.http.get<ProductoApi[]>(`${this.api}/tienda/productos`).pipe(
-    map((l) => l.map((p) => desdeApi(p))),
-    catchError(() => of([] as Producto[])),
+  /** true si la última carga del catálogo falló: las vistas muestran «No pudimos cargar» y Reintentar, no una tienda vacía. */
+  readonly catalogoCaido = signal(false);
+  private readonly recarga$ = new BehaviorSubject<void>(undefined);
+
+  // El catálogo y los precios vienen solo de la API (base de datos).
+  readonly productos$: Observable<Producto[]> = this.recarga$.pipe(
+    switchMap(() =>
+      this.http.get<ProductoApi[]>(`${this.api}/tienda/productos`).pipe(
+        map((l) => l.map((p) => desdeApi(p))),
+        tap(() => this.catalogoCaido.set(false)),
+        catchError(() => {
+          this.catalogoCaido.set(true);
+          return of([] as Producto[]);
+        }),
+      ),
+    ),
     shareReplay(1),
   );
+
+  /** Vuelve a pedir el catálogo (botón «Reintentar»). */
+  recargar(): void {
+    this.recarga$.next();
+  }
 
   producto(slug: string): Observable<Producto | null> {
     return this.http.get<{ producto: ProductoApi; medios: Medio[] }>(`${this.api}/tienda/productos/${encodeURIComponent(slug)}`).pipe(

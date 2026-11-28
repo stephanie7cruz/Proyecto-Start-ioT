@@ -269,7 +269,7 @@ const SECCIONES: Seccion[] = [
     .entrada:hover, .entrada.activa { color: var(--x-tinta); }
     .acciones { display: flex; align-items: center; gap: .15rem; margin-left: auto; }
     @media (min-width: 1024px) { .acciones { margin-left: .75rem; } }
-    .icono { position: relative; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 999px; color: var(--x-tinta-suave); cursor: pointer; transition: color .2s, background .2s; }
+    .icono { position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px; color: var(--x-tinta-suave); cursor: pointer; transition: color .2s, background .2s; }
     .icono:hover { color: var(--x-tinta); background: var(--x-vidrio); }
     @media (min-width: 1024px) { .solo-movil { display: none; } }
     @media (max-width: 1023px) { .solo-escritorio { display: none; } }

@@ -35,7 +35,7 @@ export class Personaliza {
   private readonly router = inject(Router);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   protected readonly cart = inject(CartService);
-  private readonly tienda = inject(TiendaService);
+  protected readonly tienda = inject(TiendaService);
 
   /** ?activo=moto (withComponentInputBinding). */
   readonly activo = input<string>();

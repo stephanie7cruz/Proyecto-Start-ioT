@@ -2,6 +2,13 @@
 @let p = paso();
 
 <div class="flex flex-col gap-space-md" [class]="embebido() ? '' : 'page-container py-space-lg lg:py-space-md'" [style.--resta]="kits().length ? '21rem' : '15.5rem'">
+  @if (tienda.catalogoCaido()) {
+    <p class="flex flex-wrap items-center gap-space-sm rounded-lg border border-line bg-surface p-space-md text-body-md text-fg" role="alert">
+      <ui-icon name="cloud_off" class="text-danger" />
+      <span class="flex-1">No pudimos cargar los equipos y sus precios. Es un problema de conexión de nuestro lado.</span>
+      <button uiButton size="sm" type="button" (click)="tienda.recargar()"><ui-icon name="refresh" [size]="16" />Reintentar</button>
+    </p>
+  }
   @if (!embebido()) {
     <div class="flex flex-wrap items-end justify-between gap-space-sm">
       <div>

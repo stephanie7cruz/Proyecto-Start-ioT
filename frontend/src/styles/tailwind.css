@@ -181,6 +181,14 @@
   font-variation-settings: 'FILL' 1;
 }
 
+/* En celular el texto de cuerpo sube a 16 px (legibilidad y sin zoom automático de iOS en los campos). */
+@media (max-width: 639px) {
+  :root {
+    --text-body-md: 1rem;
+    --text-body-md--line-height: 1.5rem;
+  }
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;

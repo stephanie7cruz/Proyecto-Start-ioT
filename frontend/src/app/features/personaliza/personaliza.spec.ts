@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -16,7 +16,7 @@ describe('Personaliza (docs/DISENO_FRONT.md §4.5)', () => {
       imports: [Personaliza],
       providers: [provideZonelessChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
         // Catálogo de prueba: en la app real viene de la API.
-        { provide: TiendaService, useValue: { productos$: of(CATALOGO_LOCAL), guardarKit: () => of({ codigo: 'KIT-PRUEBA' }) } }],
+        { provide: TiendaService, useValue: { productos$: of(CATALOGO_LOCAL), catalogoCaido: signal(false), recargar: () => undefined, guardarKit: () => of({ codigo: 'KIT-PRUEBA' }) } }],
     });
     const f = TestBed.createComponent(Personaliza);
     f.componentRef.setInput('activo', 'carro');

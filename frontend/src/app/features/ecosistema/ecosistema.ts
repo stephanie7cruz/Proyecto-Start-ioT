@@ -39,8 +39,8 @@ import { LogoMarca, MarcaLogo, UiButton, UiCard, UiCtaBand, UiFeatureCard, UiFie
             <textarea uiInput multiline [id]="id('m')" formControlName="solicitud"></textarea>
           </ui-field>
         }
-        <label class="flex items-start gap-space-sm text-body-sm text-fg-muted">
-          <input type="checkbox" formControlName="acepta" class="mt-0.5 size-5 shrink-0" aria-label="Autorizo el tratamiento de mis datos según la política de privacidad" />
+        <label class="flex min-h-11 cursor-pointer items-center gap-space-sm py-space-xs text-body-sm text-fg-muted">
+          <input type="checkbox" formControlName="acepta" class="size-6 shrink-0 cursor-pointer" aria-label="Autorizo el tratamiento de mis datos según la política de privacidad" />
           <span>Autorizo el tratamiento de mis datos según la <a href="/legal/privacidad" class="underline">política de privacidad</a>.</span>
         </label>
         @if (error()) {
@@ -137,8 +137,8 @@ export class LeadForm {
         <ui-field [for]="linea() + '-t'" label="Celular">
           <input uiInput [id]="linea() + '-t'" type="tel" formControlName="telefono" autocomplete="tel" />
         </ui-field>
-        <label class="flex items-start gap-space-sm text-body-sm text-fg-muted">
-          <input type="checkbox" formControlName="aceptaDatos" class="mt-0.5 size-5 shrink-0" aria-label="Autorizo el tratamiento de mis datos según la política de privacidad" />
+        <label class="flex min-h-11 cursor-pointer items-center gap-space-sm py-space-xs text-body-sm text-fg-muted">
+          <input type="checkbox" formControlName="aceptaDatos" class="size-6 shrink-0 cursor-pointer" aria-label="Autorizo el tratamiento de mis datos según la política de privacidad" />
           <span>Autorizo el tratamiento de mis datos según la <a href="/legal/privacidad" class="underline">política de privacidad</a>.</span>
         </label>
         @if (error()) {
@@ -488,9 +488,11 @@ export class Edifica {
     .df-telefono { position: absolute; inset: 0; margin: 0; overflow: hidden; border-radius: 2.3rem; border: 8px solid var(--x-noche-2); background: var(--x-noche-2); box-shadow: 0 0 0 1px var(--x-vidrio-borde), 0 30px 70px -20px var(--x-df); opacity: 0; transform: translateY(14px) scale(.98); transition: opacity .7s, transform .7s cubic-bezier(.2,.8,.2,1); }
     .df-telefono img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
     .df-telefono.visible { opacity: 1; transform: none; z-index: 2; }
-    .df-puntos { position: absolute; left: 0; right: 0; bottom: -2.25rem; display: flex; justify-content: center; gap: .5rem; }
-    .df-puntos button { width: .55rem; height: .55rem; border-radius: 999px; background: var(--x-tinta); opacity: .3; cursor: pointer; transition: opacity .3s, width .3s; }
-    .df-puntos button.activo { opacity: 1; width: 1.6rem; }
+    .df-puntos { position: absolute; left: 0; right: 0; bottom: -3rem; display: flex; justify-content: center; }
+    /* Área táctil de 44 px; el punto visible es el ::after. */
+    .df-puntos button { display: grid; place-items: center; min-width: 2.75rem; height: 2.75rem; cursor: pointer; }
+    .df-puntos button::after { content: ''; width: .55rem; height: .55rem; border-radius: 999px; background: var(--x-tinta); opacity: .3; transition: opacity .3s, width .3s; }
+    .df-puntos button.activo::after { opacity: 1; width: 1.6rem; }
     .df-formulario { padding: 2rem; border-radius: 1rem; background: var(--x-noche-2); box-shadow: 0 0 0 1px var(--x-vidrio-borde), var(--x-sombra-3); }
     @media (prefers-reduced-motion: reduce) { .df-telefono { transition: none; } }
   `,
