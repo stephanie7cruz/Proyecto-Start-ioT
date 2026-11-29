@@ -149,3 +149,14 @@ Persona asustada que protege su carro y empresaria que quiere automatizar.
 2. Cargar secretos: llaves sandbox de Wompi, `APP_INTERNAL_TOKEN`, URL del CRM y `DROPI_TOKEN`.
 3. En el CRM (Apps Script): propiedades `PORTAL_API_URL` y `PORTAL_INTERNAL_TOKEN`, y desplegar el repo `crm` (rama fix/ux).
 4. Confirmar el correo de soporte que se muestra en /contacto.
+
+## Feedback de staging (28–29 nov 2026) — resuelto
+Plan: `docs/2026-11-28-feedback-staging.md`.
+- **API arriba:** los 4 secretos que faltaban quedaron cargados; Terraform completó API, acceso público y Scheduler (0 destrucciones); API revisión 00003 con `api:8e2032d`. `health` UP, 177 productos, 11 módulos (migraciones en Neon OK).
+- **CORS:** el backend solo aceptaba la URL `…-mftyetukeq-uc.a.run.app` del web; ahora acepta las dos URL de Cloud Run.
+- **Errores visibles:** tienda y configurador muestran «No pudimos cargar» con Reintentar y WhatsApp en vez de «0 productos» o «$0»; el configurador sin equipos dice «Elige tus equipos».
+- **Confianza:** START IOT SYSTEM SAS, NIT 901.876.210-8, Calle 72 # 8-13 Bogotá, WhatsApp 319 265 0209 y startiotpro@gmail.com en términos, privacidad, footer, contacto, checkout y portada (fuente: `core/brand/empresa.ts`).
+- **Portada:** accesos directos bajo el hero; tarjetas a la página de cada línea; `/driveflow` y `/edifica`.
+- **Celular:** texto 16 px, toques de 44 px (íconos, footer, casillas, puntos del carrusel), progreso del visor 3D.
+- Verificado en staging a 390 px: 177 productos con precio, configurador con equipos reales, sin «$0», sin scroll horizontal, legales sin marcadores.
+- Pendiente: recorrido de compra y cotización completos en staging (crea cuenta, pedido y lead de prueba en el CRM real).
