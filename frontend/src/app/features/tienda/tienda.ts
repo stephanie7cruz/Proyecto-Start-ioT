@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
 import { Producto, TiendaService, imagenDe } from '../../core/services/tienda.service';
+import { whatsapp } from '../../core/brand/empresa';
 import { UiBreadcrumb, UiButton, UiChip, UiEmptyState, UiField, UiIcon, UiInput, UiProduct, UiProductCard } from '../../shared/ui';
 import { ACTIVOS, CATEGORIAS, cld, nombreCategoria, nombreVisible } from '../personaliza/configurador.data';
 
@@ -86,6 +87,7 @@ const nombreActivo = (id: string) => ACTIVOS.find((a) => a.id === id)?.nombre ??
       @if (tienda.catalogoCaido()) {
         <ui-empty-state icon="cloud_off" title="No pudimos cargar la tienda" text="Es un problema de conexión de nuestro lado, no de tu búsqueda. Inténtalo de nuevo en un momento.">
           <button uiButton type="button" (click)="tienda.recargar()"><ui-icon name="refresh" [size]="18" />Reintentar</button>
+          <a uiButton variant="outline" [href]="whatsapp('Hola, quiero comprar en la tienda de Start y la página no carga.')" target="_blank" rel="noopener"><ui-icon name="chat" [size]="18" />Pedir por WhatsApp</a>
         </ui-empty-state>
       } @else if (cargando()) {
         <p class="text-body-md text-fg-muted" aria-live="polite">Cargando productos…</p>
@@ -128,6 +130,7 @@ export class Tienda {
   protected readonly router = inject(Router);
   private readonly cart = inject(CartService);
   protected readonly tienda = inject(TiendaService);
+  protected readonly whatsapp = whatsapp;
   private readonly catalogo = toSignal(this.tienda.productos$, { initialValue: null });
   protected readonly cargando = computed(() => this.catalogo() === null);
   private readonly productos = computed(() => this.catalogo() ?? []);

@@ -10,6 +10,7 @@ import { CopPipe, LogoMarca, UiIcon } from '../../shared/ui';
 import { ESCRITORIO, momento } from '../../core/motion/gsap';
 import { RegistroForm } from '../ecosistema/ecosistema';
 import { environment } from '../../../environments/environment';
+import { EMPRESA } from '../../core/brand/empresa';
 import { Plataforma } from './arte';
 
 /** Código de referido de Start IoT en AgentWallet (backend: agentwallet.codigo-referido). */
@@ -502,7 +503,7 @@ export class Inicio {
   protected readonly confianza = [
     { i: 'lock', t: 'Pago seguro', d: 'Tarjeta, PSE y Nequi con Wompi.' },
     { i: 'local_shipping', t: 'Envío a toda Colombia', d: 'Sigue tu pedido con su código.' },
-    { i: 'menu_book', t: 'Manual incluido', d: 'Cada equipo trae su guía de uso.' },
+    { i: 'apartment', t: 'Empresa colombiana', d: `${EMPRESA.razonSocial} · NIT ${EMPRESA.nit}` },
     { i: 'verified_user', t: 'Garantía', d: 'Cambios y devoluciones según la ley.' },
   ];
   protected readonly capturasDf = [

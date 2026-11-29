@@ -7,3 +7,6 @@ docs/qa/cuentas-prueba.md
 
 # Secretos para cargar en GCP: nunca se suben a git
 infra/secretos*.env
+
+# Documentos legales de la empresa (RUT, Cámara de Comercio): nunca se suben a git
+/*.pdf

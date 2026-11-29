@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { EMPRESA, whatsapp } from '../brand/empresa';
 import { LogoMarca, MarcaLogo, UiIcon } from '../../shared/ui';
 
 interface Enlace { label: string; link?: string; href?: string }
@@ -53,8 +54,15 @@ const EDIFICA = `${environment.edificaUrl}/login?redirect=${encodeURIComponent('
         </nav>
       </div>
 
+      <div class="empresa">
+        <p><strong>{{ empresa.razonSocial }}</strong> · NIT {{ empresa.nit }} · {{ empresa.domicilio }}</p>
+        <p class="flex flex-wrap gap-x-6">
+          <a [href]="whatsapp()" target="_blank" rel="noopener" class="enlace"><ui-icon name="chat" [size]="16" class="mr-1.5" />WhatsApp {{ empresa.telefono }}</a>
+          <a [href]="'mailto:' + empresa.correo" class="enlace"><ui-icon name="mail" [size]="16" class="mr-1.5" />{{ empresa.correo }}</a>
+        </p>
+      </div>
       <div class="base">
-        <p>© {{ year }} Start. Todos los derechos reservados.</p>
+        <p>© {{ year }} {{ empresa.razonSocial }}. Todos los derechos reservados.</p>
         <ul class="flex flex-wrap gap-x-6 gap-y-2">
           <li class="garantia"><ui-icon name="lock" [size]="16" />Pago seguro con Wompi</li>
           <li class="garantia"><ui-icon name="local_shipping" [size]="16" />Envíos a toda Colombia</li>
@@ -80,12 +88,16 @@ const EDIFICA = `${environment.edificaUrl}/login?redirect=${encodeURIComponent('
     .enlace { display: inline-flex; min-height: 2.75rem; align-items: center; font-size: .9375rem; color: var(--x-tinta-suave); transition: color .2s; }
     .enlace:hover { color: var(--x-tinta); }
     a:focus-visible { outline: 2px solid var(--x-reactor); outline-offset: 3px; border-radius: .25rem; }
+    .empresa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 2rem; padding: 1.25rem 0; border-top: 1px solid var(--x-vidrio-borde); font-size: .875rem; color: var(--x-tinta-suave); }
+    .empresa strong { color: var(--x-tinta); font-weight: 600; }
     .base { display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: space-between; padding: 1.5rem 0 2rem; border-top: 1px solid var(--x-vidrio-borde); font-size: .875rem; color: var(--x-tinta-suave); }
     .garantia { display: inline-flex; align-items: center; gap: .4rem; }
   `,
 })
 export class SiteFooter {
   protected readonly year = new Date().getFullYear();
+  protected readonly empresa = EMPRESA;
+  protected readonly whatsapp = () => whatsapp();
   protected readonly marcas: { logo: MarcaLogo; nombre: string; lema: string; enlaces: Enlace[] }[] = [
     {
       logo: 'startiot', nombre: 'Start IoT', lema: 'Seguridad electrónica para tu casa, tu negocio y tus vehículos.',

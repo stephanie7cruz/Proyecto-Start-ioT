@@ -135,8 +135,9 @@ resource "google_cloud_run_v2_service" "api" {
         startup_cpu_boost = true
       }
       env {
-        name  = "CORS_ORIGINS"
-        value = local.web_url
+        name = "CORS_ORIGINS"
+        # Cloud Run le da al web dos URL (…-<hash>-uc.a.run.app y …-<número>.<región>.run.app): se aceptan todas.
+        value = join(",", distinct(concat([local.web_url], google_cloud_run_v2_service.web.urls)))
       }
       env {
         name  = "WOMPI_REDIRECT_BASE"

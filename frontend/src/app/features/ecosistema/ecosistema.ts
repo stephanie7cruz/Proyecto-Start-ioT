@@ -6,6 +6,7 @@ import { CrmService, RegistroOut } from '../../core/services/crm.service';
 import { ESCRITORIO, momento, porPalabras } from '../../core/motion/gsap';
 import { ISOTIPO, LOGO, LOGO_ALTO, LOGO_ANCHO } from './marcaEdifica';
 import { environment } from '../../../environments/environment';
+import { EMPRESA, whatsapp } from '../../core/brand/empresa';
 import { LogoMarca, MarcaLogo, UiButton, UiCard, UiCtaBand, UiFeatureCard, UiField, UiIcon, UiInput, UiSectionHeader } from '../../shared/ui';
 
 /** Formulario corto que crea un lead en el CRM vía POST /api/leads (el backend agrega la apiKey). */
@@ -91,7 +92,7 @@ export class LeadForm {
       .createLead({ empresa: v.empresa.trim(), contacto: v.contacto, email: v.email, telefono: v.telefono, solicitud: v.solicitud, origenLead: this.origen() })
       .subscribe({
         next: (r) => (r.success ? this.enviado.set(true) : this.error.set(r.error ?? 'No se pudo enviar.')),
-        error: () => this.error.set('No se pudo enviar. Escríbenos a soporte@startiot.co.'),
+        error: () => this.error.set(`No se pudo enviar. Escríbenos a ${EMPRESA.correo} o por WhatsApp al ${EMPRESA.telefono}.`),
         complete: () => this.enviando.set(false),
       });
   }
@@ -177,7 +178,7 @@ export class RegistroForm {
     this.crm.registrar({ linea: this.linea(), nombre: v.nombre.trim(), email: v.email.trim(), telefono: v.telefono.trim(), aceptaDatos: true }).subscribe({
       next: (r) => this.resultado.set(r),
       error: () => {
-        this.error.set('No se pudo registrar. Intenta de nuevo o escríbenos a soporte@startiot.co.');
+        this.error.set(`No se pudo registrar. Intenta de nuevo o escríbenos a ${EMPRESA.correo}.`);
         this.enviando.set(false);
       },
       complete: () => this.enviando.set(false),
@@ -548,7 +549,10 @@ export class Nosotros {}
     <div class="page-container grid items-start gap-space-xl py-space-xl lg:grid-cols-12 lg:py-space-2xl">
       <div class="flex flex-col gap-space-md lg:col-span-5">
         <ui-section-header [level]="1" eyebrow="Contacto" title="Hablemos" subtitle="Cotizaciones, soporte, garantías o alianzas. Respondemos en horario hábil." />
-        <p class="flex items-center gap-space-sm text-body-md text-fg"><ui-icon name="mail" class="text-highlight" />soporte&#64;startiot.co</p>
+        <a [href]="whatsapp('Hola, quiero hablar con un asesor de Start.')" target="_blank" rel="noopener" class="flex min-h-11 items-center gap-space-sm text-body-md font-semibold text-fg underline underline-offset-4"><ui-icon name="chat" class="text-highlight" />WhatsApp {{ empresa.telefono }}</a>
+        <a [href]="'mailto:' + empresa.correo" class="flex min-h-11 items-center gap-space-sm text-body-md text-fg"><ui-icon name="mail" class="text-highlight" />{{ empresa.correo }}</a>
+        <p class="flex items-center gap-space-sm text-body-md text-fg"><ui-icon name="location_on" class="text-highlight" />{{ empresa.domicilio }}</p>
+        <p class="text-body-sm text-fg-muted">{{ empresa.razonSocial }} · NIT {{ empresa.nit }}</p>
         <p class="flex items-center gap-space-sm text-body-md text-fg"><ui-icon name="schedule" class="text-highlight" />Lunes a viernes, 8:00 a 18:00</p>
       </div>
       <ui-card padding="lg" class="lg:col-span-7">
@@ -557,4 +561,7 @@ export class Nosotros {}
     </div>
   `,
 })
-export class Contacto {}
+export class Contacto {
+  protected readonly empresa = EMPRESA;
+  protected readonly whatsapp = whatsapp;
+}

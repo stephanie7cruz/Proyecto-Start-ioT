@@ -1,3 +1,4 @@
+import { EMPRESA as E } from '../../core/brand/empresa';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UiBreadcrumb } from '../../shared/ui';
@@ -12,11 +13,11 @@ interface Doc {
   secciones: Seccion[];
 }
 
-// Datos de la empresa: completar antes de publicar (NIT, domicilio y correo de datos personales).
-const EMPRESA = 'Start IoT';
-const NIT = '[NIT por confirmar]';
-const DOMICILIO = '[domicilio por confirmar], Colombia';
-const CORREO = 'datos@startiot.co';
+// Datos de la empresa: core/brand/empresa.ts (RUT).
+const EMPRESA = E.razonSocial;
+const NIT = E.nit;
+const DOMICILIO = E.domicilio;
+const CORREO = E.correo;
 const VERSION = '11 de noviembre de 2026';
 
 const DOCS: Record<string, Doc> = {
@@ -48,7 +49,7 @@ const DOCS: Record<string, Doc> = {
         'Start IoT vende los equipos; no realiza instalaciones. Cada equipo llega con su manual de uso (también en /manuales) para que lo conectes tú o quien elijas.',
       ] },
       { t: 'Quejas y reclamos', p: [
-        `Escríbenos a soporte@startiot.co o por /contacto. Respondemos dentro de los 15 días hábiles. También puedes acudir a la Superintendencia de Industria y Comercio (www.sic.gov.co).`,
+        `Escríbenos a ${E.correo}, por WhatsApp al ${E.telefono} o en /contacto. Respondemos dentro de los 15 días hábiles. También puedes acudir a la Superintendencia de Industria y Comercio (www.sic.gov.co).`,
       ] },
     ],
   },
@@ -90,7 +91,7 @@ const DOCS: Record<string, Doc> = {
         'Si el equipo falla, escríbenos con tu código de pedido. Lo revisamos y lo reparamos, cambiamos o te devolvemos el dinero según la Ley 1480.',
       ] },
       { t: 'Cómo solicitarla', p: [
-        'Escribe a soporte@startiot.co o en /contacto con tu código SIO-XXXXXXXX, el motivo y fotos del producto. Te enviamos las instrucciones de envío.',
+        `Escribe a ${E.correo}, por WhatsApp al ${E.telefono} o en /contacto con tu código SIO-XXXXXXXX, el motivo y fotos del producto. Te enviamos las instrucciones de envío.`,
       ] },
     ],
   },

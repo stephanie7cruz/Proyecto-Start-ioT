@@ -7,6 +7,7 @@ import { CheckoutProgress } from '../../core/layout/checkout-layout';
 import { CartService } from '../../core/cart/cart.service';
 import { AuthService } from '../../core/auth/auth';
 import { TiendaService, mensajeError } from '../../core/services/tienda.service';
+import { EMPRESA, whatsapp } from '../../core/brand/empresa';
 import { CopPipe, UiButton, UiCard, UiEmptyState, UiField, UiIcon, UiInput } from '../../shared/ui';
 
 export const DEPARTAMENTOS = [
@@ -112,6 +113,10 @@ export const DEPARTAMENTOS = [
               <ui-icon name="lock" />{{ enviando() ? 'Creando tu pedido…' : 'Pagar con Wompi' }}
             </button>
             <p class="text-center text-body-sm text-fg-subtle">Tarjeta, PSE, Nequi o Bancolombia. Serás redirigido a Wompi.</p>
+            <a [href]="whatsapp('Hola, tengo una duda antes de pagar mi pedido en Start.')" target="_blank" rel="noopener" class="flex min-h-11 items-center justify-center gap-space-xs text-body-sm font-semibold text-fg underline underline-offset-4">
+              <ui-icon name="chat" [size]="16" />¿Dudas antes de pagar? Escríbenos por WhatsApp
+            </a>
+            <p class="text-center text-body-sm text-fg-subtle">{{ empresa.razonSocial }} · NIT {{ empresa.nit }}</p>
           </ui-card>
         </form>
       }
@@ -122,6 +127,8 @@ export class Checkout implements OnDestroy {
   protected readonly cart = inject(CartService);
   protected readonly progress = inject(CheckoutProgress);
   protected readonly auth = inject(AuthService);
+  protected readonly empresa = EMPRESA;
+  protected readonly whatsapp = whatsapp;
   private readonly tienda = inject(TiendaService);
   private readonly router = inject(Router);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
