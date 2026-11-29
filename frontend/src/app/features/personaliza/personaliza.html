@@ -126,7 +126,11 @@
       <aside class="flex flex-col gap-space-md rounded-[16px] border border-line bg-surface p-space-md shadow-elev-2 lg:sticky lg:top-20" aria-label="Tu pedido">
         <div>
           <p class="text-label-md text-fg-muted">Total de tu pedido</p>
-          <p class="tnum text-[44px] leading-none font-extrabold tracking-tight text-fg" aria-live="polite">{{ totalPedido() | cop }}</p>
+          @if (totalPedido()) {
+            <p class="tnum text-[44px] leading-none font-extrabold tracking-tight text-fg" aria-live="polite">{{ totalPedido() | cop }}</p>
+          } @else {
+            <p class="text-[28px] leading-tight font-bold tracking-tight text-fg" aria-live="polite">Elige tus equipos</p>
+          }
           <p class="mt-1 text-body-sm text-fg-muted">
             {{ kits().length ? kits().length + ' escudo' + (kits().length > 1 ? 's' : '') + ' guardado' + (kits().length > 1 ? 's' : '') : 'Aún sin escudos guardados' }} · envío incluido
           </p>
@@ -139,11 +143,15 @@
         }
 
         <div class="flex flex-col gap-space-sm border-t border-line pt-space-sm">
-          <p class="text-label-md text-fg">
-            {{ editando() ? 'Editando el escudo' : 'Escudo' }} para {{ c.nombre }}:
-            <span class="tnum font-bold">{{ totalKitActual() | cop }}</span>
-            <span class="text-fg-muted">({{ seleccionados().length }} equipo{{ seleccionados().length === 1 ? '' : 's' }})</span>
-          </p>
+          @if (seleccionados().length) {
+            <p class="text-label-md text-fg">
+              {{ editando() ? 'Editando el escudo' : 'Escudo' }} para {{ c.nombre }}:
+              <span class="tnum font-bold">{{ totalKitActual() | cop }}</span>
+              <span class="text-fg-muted">({{ seleccionados().length }} equipo{{ seleccionados().length === 1 ? '' : 's' }})</span>
+            </p>
+          } @else {
+            <p class="text-label-md text-fg-muted">Toca un equipo para sumarlo a tu escudo para {{ c.nombre }}.</p>
+          }
           <div class="flex items-center gap-space-xs">
             <span class="flex items-center rounded-md border border-line" aria-label="Escudos iguales">
               <button uiIconButton variant="ghost" type="button" class="size-10" aria-label="Uno menos" [disabled]="cantidad() === 1" (click)="cambiarCantidad(-1)"><ui-icon name="remove" /></button>
