@@ -18,8 +18,16 @@ Un proyecto por ambiente (`startiot-staging`, `startiot-prod`), facturación de 
 - Prueba: tarjeta aprobada `4242 4242 4242 4242`, rechazada `4111 1111 1111 1111` (sandbox de Wompi).
 - Producción: mismas llaves pero `pub_prod_…`, en `startiot-prod`, solo tras aprobar el entorno `prod` en GitHub.
 
-## Pendiente antes de producción
-DNS (`startiot.co`, `api.startiot.co`), NIT y domicilio en legales, llaves Dropi, repo definitivo (`github_repo` en `environments/*.tfvars`).
+## Pendiente antes de producción (29 nov 2026)
+1. Wompi: llaves `pub_prod_` / `prv_prod_` / integridad / eventos, y registrar en el panel la URL de eventos (`terraform output wompi_eventos_url`).
+2. Dominio `startiot.co` y `api.startiot.co` (DNS hacia Cloud Run).
+3. Base de producción en Neon (separada de staging) y rotar las credenciales expuestas (Bold, API key del CRM, Neon, tokens de Dropi).
+4. Dropi: autorizar la IP fija de cada ambiente (staging `136.64.208.192`; producción: `terraform output ip_salida` tras el apply).
+5. Crear el proyecto: `.\infra\scripts\crear-proyecto.ps1 -Ambiente production`, luego `bash infra/scripts/tf.sh production plan` (revisar) y `apply`, cargar secretos con `cargar-secretos-gcp.ps1 -Ambiente production` y aprobar los PR `portal-start` → `main`.
+6. Probar en staging una compra completa con Wompi sandbox (crea registros reales en el CRM).
+
+## IP de salida fija (Dropi)
+El backend sale por Cloud NAT con una IP reservada (`google_compute_address.salida`, output `ip_salida`). Dropi solo acepta llamadas desde IPs que su equipo de TI registra.
 
 ## Estado (26 nov 2026)
 - Hecho: proyecto `startiot-staging` (número 583809193066) ligado a la facturación de AgentWallet; bucket `startiot-tfstate-staging`; Terraform aplicado (APIs, Artifact Registry, cuentas de servicio, 14 secretos, WIF para GitHub, web en `https://startiot-web-staging-mftyetukeq-uc.a.run.app` con imagen de ejemplo). `INTERNAL_TOKEN` generado al azar en Secret Manager (no se mostró).
