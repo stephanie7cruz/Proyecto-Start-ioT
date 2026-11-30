@@ -54,7 +54,7 @@ const nombreActivo = (id: string) => ACTIVOS.find((a) => a.id === id)?.nombre ??
       <ui-breadcrumb [items]="migas()" />
       <div class="flex flex-col justify-between gap-space-md lg:flex-row lg:items-end">
         <h1 class="titulo-tienda text-fg">
-          {{ encabezado().titulo }}<span class="text-fg-muted"> {{ encabezado().texto }}</span>
+          {{ encabezado().titulo }}<span class="text-fg-muted max-sm:hidden"> {{ encabezado().texto }}</span>
         </h1>
         <a routerLink="/personaliza" class="ayuda-kit">
           <ui-icon name="view_in_ar" [size]="22" />
