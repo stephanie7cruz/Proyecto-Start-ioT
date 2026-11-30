@@ -209,6 +209,7 @@ export class Personaliza {
   }
 
   protected ir(p: 1 | 2): void {
+    if (p === 1 && this.agregadoCarrito()) { this.agregadoCarrito.set(false); this.enviado.set(null); }
     this.paso.set(p);
     if (this.browser && !this.embebido()) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -244,9 +245,10 @@ export class Personaliza {
         const req = requisitosDe(e, this.catalogo()).filter((r) => !l.includes(r.slug));
         l = [...l, e.slug, ...req.map((r) => r.slug)];
         if (req.length) this.avisar('Incluimos ' + req.map((r) => r.nombre).join(' y ') + ': el ' + e.nombre + ' lo necesita para funcionar.');
-        if (!this.esEspacio() && e.categoria !== 'GPS' && gps && !l.includes(gps.slug)) {
+        // Solo los accesorios que se conectan al rastreador lo traen; lo que funciona solo (alarma, cámara…) no.
+        if (!this.esEspacio() && !funcionaCon(e, undefined) && gps && !l.includes(gps.slug)) {
           l = [gps.slug, ...l, ...requisitosDe(gps, this.catalogo()).map((r) => r.slug).filter((x) => !l.includes(x))];
-          this.avisar('Agregamos el ' + gps.nombre + ': el ' + e.nombre + ' se conecta a él.');
+          this.avisar('Incluimos el ' + gps.nombre + ' (' + new CopPipe().transform(gps.precio) + '): el ' + e.nombre + ' se conecta a él y no funciona sin un GPS.');
         }
       }
       return { ...s, [a]: l };
@@ -335,9 +337,23 @@ export class Personaliza {
     this.kits.update((l) => l.map((x) => (x.id === k.id ? { ...x, cantidad: Math.min(99, Math.max(1, x.cantidad + delta)) } : x)));
   }
 
+  /** Lienzo → carrito en un paso: el escudo en curso va directo al carrito y el resumen confirma. */
+  protected agregarKitAlCarrito(): void {
+    const kit: Kit = { id: Date.now(), activo: this.activoId(), equipos: this.seleccionados(), cantidad: this.cantidad() };
+    if (this.editando()) this.kits.update((l) => l.filter((x) => x.id !== this.editando()));
+    this.enviar([kit]);
+    this.quitarSeleccion();
+    this.ir(2);
+  }
+
   /** Resumen → carrito (el backend recalcula precios). */
   protected agregarAlCarrito(): void {
-    for (const k of this.kits()) {
+    this.enviar(this.kits());
+    this.kits.set([]);
+  }
+
+  private enviar(kits: Kit[]): void {
+    for (const k of kits) {
       // Registro del kit (tabla kit_configurado → CRM). Si falla, la compra sigue igual.
       this.tienda
         .guardarKit({ linea: 'startiot', activo: k.activo, items: k.equipos.map((e) => ({ slug: e.slug, cantidad: k.cantidad })) })
@@ -346,8 +362,7 @@ export class Personaliza {
         this.cart.add({ slug: e.slug, nombre: e.nombre, precio: e.precio, imagen: e.imagen, detalle: `Kit ${this.nombreActivo(k.activo)}` }, k.cantidad);
       }
     }
-    this.enviado.set(this.kits());
-    this.kits.set([]);
+    this.enviado.set(kits);
     this.agregadoCarrito.set(true);
   }
 }

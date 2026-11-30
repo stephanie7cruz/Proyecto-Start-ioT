@@ -121,7 +121,7 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
     tipo: 'subsite',
     nav: [
       { label: 'Servicios', link: '/servicios', exact: true },
-      { label: 'Catálogo de soluciones', link: '/products' },
+      { label: 'Catálogo de soluciones', link: '/modulos' },
       { label: 'Cotización', link: '/billing' },
     ],
     cta: { label: 'Agendar consultoría', link: '/contacto', icon: 'calendar_month' },
@@ -135,7 +135,7 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
           titulo: 'Soluciones AI',
           links: [
             { label: 'Servicios', link: '/servicios' },
-            { label: 'Catálogo de soluciones', link: '/products' },
+            { label: 'Catálogo de soluciones', link: '/modulos' },
             { label: 'Armar cotización', link: '/billing' },
           ],
         },

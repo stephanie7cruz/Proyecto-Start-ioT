@@ -68,7 +68,7 @@ const SECCIONES: Seccion[] = [
     id: 'automatizacion', label: 'Automatización', tono: 'ai',
     grandes: { titulo: 'Start AI', enlaces: [
       { label: 'Servicios', link: '/servicios' },
-      { label: 'Módulos y precios', link: '/products' },
+      { label: 'Módulos y precios', link: '/modulos' },
       { label: 'Cotiza en línea', link: '/billing' },
       { label: 'Pide tu diagnóstico', link: '/servicios', fragment: 'diagnostico' },
     ] },
@@ -90,7 +90,7 @@ const SECCIONES: Seccion[] = [
     id: 'edifica', label: 'Edifica', tono: 'ed',
     grandes: { titulo: 'Finanzas personales con IA', enlaces: [
       { label: 'Conoce Edifica', link: '/soluciones/edifica' },
-      { label: 'Descarga la app', href: EDIFICA },
+      { label: 'Crea tu cuenta en Edifica', href: EDIFICA },
       { label: 'Tu código de descuento', link: '/soluciones/edifica', fragment: 'descuento' },
     ] },
     columnas: [{ titulo: 'En la app', enlaces: [
@@ -99,7 +99,7 @@ const SECCIONES: Seccion[] = [
       { label: 'Metas con fecha', link: '/soluciones/edifica' },
       { label: 'Asistente que te explica tus números', link: '/soluciones/edifica' },
     ] }],
-    marca: { logo: 'edifica', lema: 'Que el fin de mes deje de darte miedo.', cta: { label: 'Descarga la app', href: EDIFICA }, foto: '/marcas/edifica/calma-celular.webp' },
+    marca: { logo: 'edifica', lema: 'Que el fin de mes deje de darte miedo.', cta: { label: 'Crea tu cuenta en Edifica', href: EDIFICA }, foto: '/marcas/edifica/calma-celular.webp' },
   },
   {
     id: 'driveflow', label: 'DriveFlow', tono: 'df',
@@ -130,7 +130,7 @@ const SECCIONES: Seccion[] = [
     <header class="barra" (mouseleave)="cerrarPronto()" [class.abierta]="abierto() || buscando()">
       <nav class="fila" aria-label="Principal">
         <a routerLink="/" class="logo" aria-label="Start, inicio" (mouseenter)="cerrarPronto()">
-          <sio-logo marca="start" [compacto]="true" class="h-10!" />
+          <sio-logo marca="start" [compacto]="true" class="h-11!" />
         </a>
         <ul class="entradas">
           <!-- Tienda directa, como «Store» en el menú de Apple: siempre a un clic -->

@@ -49,7 +49,7 @@ describe('Personaliza (docs/DISENO_FRONT.md §4.5)', () => {
     f.detectChanges();
     expect(el.querySelector('aside[aria-label="Tu pedido"] h2')?.textContent).withContext('la ficha muestra el último equipo tocado (nombre en formato de oración)').toContain('Botón SOS');
     expect(el.textContent).withContext('el GPS trae su ramal').toContain('RAMAL CONEXIÓN');
-    porTexto(el, 'Guardar escudo').click();
+    porTexto(el, 'Guardar escudo y armar otro').click();
     f.detectChanges();
     expect(el.textContent).toContain('Mis escudos (1)');
     expect(boton(el, 'Elegir GPS VT08F')).withContext('el lienzo queda listo para otro kit').toBeTruthy();
@@ -68,6 +68,24 @@ describe('Personaliza (docs/DISENO_FRONT.md §4.5)', () => {
     f.detectChanges();
     expect(cart.list().map((i) => i.slug)).toEqual(['strt3', 'strt8', 'strt10']);
     expect(el.textContent).toContain('Tu compra incluye los manuales de uso');
+    cart.clear();
+  });
+
+  it('«Agregar al carrito» lleva el escudo en curso directo al carrito (un paso) y deja armar otro', () => {
+    const f = crear();
+    const el: HTMLElement = f.nativeElement;
+    const cart = TestBed.inject(CartService);
+    cart.clear();
+    boton(el, 'Elegir BOTÓN SOS').click();
+    f.detectChanges();
+    expect(el.textContent).withContext('el GPS que agrega solo se explica con su precio').toMatch(/Incluimos el .+\$.+no funciona sin un GPS/);
+    porTexto(el, 'Agregar al carrito').click();
+    f.detectChanges();
+    expect(cart.list().map((i) => i.slug)).toEqual(['strt3', 'strt8', 'strt10']);
+    expect(el.textContent).toContain('Escudos agregados al carrito');
+    porTexto(el, 'Armar otro escudo').click();
+    f.detectChanges();
+    expect(boton(el, 'Elegir BOTÓN SOS')).withContext('vuelve al lienzo vacío').toBeTruthy();
     cart.clear();
   });
 });

@@ -162,11 +162,14 @@
               type="button"
               class="flex h-12 flex-1 cursor-pointer items-center justify-center gap-space-xs rounded-md bg-action px-space-md text-title-md font-semibold text-white shadow-elev-2 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-none disabled:bg-surface-2 disabled:text-fg-subtle disabled:shadow-none"
               [disabled]="!seleccionados().length"
-              (click)="guardarKit()"
+              (click)="agregarKitAlCarrito()"
             >
-              <ui-icon [name]="editando() ? 'save' : 'shield'" />{{ editando() ? 'Actualizar escudo' : 'Guardar escudo' }}
+              <ui-icon name="add_shopping_cart" />Agregar al carrito
             </button>
           </div>
+          <button uiButton variant="outline" type="button" [disabled]="!seleccionados().length" (click)="guardarKit()">
+            <ui-icon [name]="editando() ? 'save' : 'shield'" />{{ editando() ? 'Actualizar escudo' : 'Guardar escudo y armar otro' }}
+          </button>
           @if (seleccionados().length || editando()) {
             <button uiButton variant="link" size="sm" type="button" class="self-start" (click)="quitarSeleccion()">{{ editando() ? 'Cancelar edición' : 'Empezar de nuevo' }}</button>
           }
@@ -229,6 +232,7 @@
               </p>
             </div>
             <a uiButton routerLink="/carrito"><ui-icon name="shopping_bag" [size]="18" />Ir a pagar</a>
+            <button uiButton variant="outline" type="button" (click)="ir(1)"><ui-icon name="add" />Armar otro escudo</button>
           </div>
         } @else {
           <button

@@ -113,7 +113,7 @@ export class SiteFooter {
       logo: 'startai', nombre: 'Start AI', lema: 'Software e IA que le quitan el trabajo manual a tu operación.',
       enlaces: [
         { label: 'Pide un diagnóstico', link: '/servicios' },
-        { label: 'Módulos', link: '/products' },
+        { label: 'Módulos', link: '/modulos' },
         { label: 'Cotiza tu software', link: '/billing' },
       ],
     },
@@ -121,7 +121,7 @@ export class SiteFooter {
       logo: 'edifica', nombre: 'Edifica', lema: 'Tus finanzas en orden y tus metas con fecha.',
       enlaces: [
         { label: 'Conoce Edifica', link: '/soluciones/edifica' },
-        { label: 'Descarga la app', href: EDIFICA },
+        { label: 'Crea tu cuenta en Edifica', href: EDIFICA },
       ],
     },
     {

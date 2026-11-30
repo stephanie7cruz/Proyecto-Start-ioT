@@ -208,7 +208,7 @@ const DF_DATOS = [
             </p>
             <div class="mt-8 flex flex-wrap items-center gap-4">
               <a routerLink="/servicios" fragment="diagnostico" class="boton-oro"><ui-icon name="event_available" [size]="18" />Pide tu diagnóstico</a>
-              <a routerLink="/products" class="enlace-claro oro">Ver módulos y precios<ui-icon name="chevron_right" [size]="18" /></a>
+              <a routerLink="/modulos" class="enlace-claro oro">Ver módulos y precios<ui-icon name="chevron_right" [size]="18" /></a>
             </div>
           </div>
 
@@ -266,7 +266,7 @@ const DF_DATOS = [
             @for (b of beneficiosEd; track b) { <li><ui-icon name="check_circle" [size]="20" />{{ b }}</li> }
           </ul>
           <div class="mt-8 flex flex-wrap items-center gap-4">
-            <a [href]="urlEdifica" class="boton-edifica">Descarga la app<ui-icon name="download" [size]="18" /></a>
+            <a [href]="urlEdifica" class="boton-edifica">Crea tu cuenta en Edifica<ui-icon name="arrow_forward" [size]="18" /></a>
             <span class="text-sm text-[var(--x-grafito-suave)]">Por venir de Start usas el código <strong class="text-[var(--x-ed)]">{{ referido }}</strong> al crear tu plan</span>
           </div>
         </div>
@@ -402,7 +402,7 @@ const DF_DATOS = [
     .barra-vitrina { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: .9rem 1.1rem; border-top: 1px solid var(--x-linea); }
     .boton-sistema { display: inline-flex; align-items: center; gap: .45rem; height: 2.5rem; padding: 0 .9rem; border-radius: .5rem; color: var(--x-grafito); font-size: .875rem; font-weight: 600; cursor: pointer; box-shadow: 0 0 0 1px var(--x-linea); }
     .boton-sistema.encendido { background: var(--x-iot); color: var(--x-tinta); box-shadow: var(--x-sombra-1); }
-    .oferta { display: inline-flex; align-items: center; gap: .5rem; font-size: .9375rem; color: var(--x-grafito); }
+    .oferta { display: inline-flex; min-height: 2.75rem; align-items: center; gap: .5rem; font-size: .9375rem; color: var(--x-grafito); }
     .oferta strong { font-size: 1.125rem; }
     .oferta:hover strong { color: var(--x-iot); }
     .punto-hud { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: .5rem; animation: aparece .5s calc(var(--i) * 120ms + 250ms) both cubic-bezier(.2,.8,.2,1); }

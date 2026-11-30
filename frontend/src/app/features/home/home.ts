@@ -39,7 +39,7 @@ const CAMBIOS = [
           </p>
           <div class="flex flex-wrap gap-space-sm">
             <a href="#diagnostico" class="boton-ai"><ui-icon name="event_available" [size]="18" />Pide tu diagnóstico</a>
-            <a routerLink="/products" class="boton-ai-borde"><ui-icon name="apps" [size]="18" />Ver módulos y precios</a>
+            <a routerLink="/modulos" class="boton-ai-borde"><ui-icon name="apps" [size]="18" />Ver módulos y precios</a>
           </div>
         </div>
         <ol class="cambios" aria-label="Del papeleo manual a la operación automatizada">
@@ -57,7 +57,7 @@ const CAMBIOS = [
       <ui-section-header title="Módulos" subtitle="Empieza por el que más te duele hoy. Se implementan por separado o juntos, y se conectan entre sí." />
       <ul class="mt-space-lg grid gap-space-md md:grid-cols-3">
         @for (m of modulos(); track m.idCatalogo) {
-          <li><ui-feature-card [icon]="icono(m.category)" [title]="m.name" [text]="m.description" link="/products" linkLabel="Ver detalles" /></li>
+          <li><ui-feature-card [icon]="icono(m.category)" [title]="m.name" [text]="m.description" link="/modulos" linkLabel="Ver detalles" /></li>
         } @empty {
           <li class="text-body-md text-fg-muted md:col-span-3">Cargando módulos…</li>
         }

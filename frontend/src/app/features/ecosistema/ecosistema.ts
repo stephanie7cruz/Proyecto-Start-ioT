@@ -42,7 +42,7 @@ import { LogoMarca, MarcaLogo, UiButton, UiCard, UiCtaBand, UiFeatureCard, UiFie
         }
         <label class="flex min-h-11 cursor-pointer items-center gap-space-sm py-space-xs text-body-sm text-fg-muted">
           <input type="checkbox" formControlName="acepta" class="size-6 shrink-0 cursor-pointer" aria-label="Autorizo el tratamiento de mis datos según la política de privacidad" />
-          <span>Autorizo el tratamiento de mis datos según la <a href="/legal/privacidad" class="underline">política de privacidad</a>.</span>
+          <span>Autorizo el tratamiento de mis datos según la <a href="/legal/privacidad" class="inline-flex min-h-11 items-center underline">política de privacidad</a>.</span>
         </label>
         @if (error()) {
           <p role="alert" class="text-body-sm text-danger">{{ error() }}</p>
@@ -140,7 +140,7 @@ export class LeadForm {
         </ui-field>
         <label class="flex min-h-11 cursor-pointer items-center gap-space-sm py-space-xs text-body-sm text-fg-muted">
           <input type="checkbox" formControlName="aceptaDatos" class="size-6 shrink-0 cursor-pointer" aria-label="Autorizo el tratamiento de mis datos según la política de privacidad" />
-          <span>Autorizo el tratamiento de mis datos según la <a href="/legal/privacidad" class="underline">política de privacidad</a>.</span>
+          <span>Autorizo el tratamiento de mis datos según la <a href="/legal/privacidad" class="inline-flex min-h-11 items-center underline">política de privacidad</a>.</span>
         </label>
         @if (error()) {
           <p role="alert" class="text-body-sm text-danger">{{ error() }}</p>

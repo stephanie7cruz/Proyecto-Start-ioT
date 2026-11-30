@@ -135,9 +135,12 @@ const MARGEN = 14;
           </button>
         }
       }
-      <p class="pointer-events-none absolute bottom-7 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[var(--sys-scrim)] px-space-sm py-1 text-label-sm text-white">
-        <ui-icon name="360" [size]="16" />Gira con el dedo o el mouse · acerca con la rueda
-      </p>
+      <!-- La pista se va al primer toque; en celular va arriba a la izquierda y corta, para no tapar el modelo. -->
+      @if (!tocado() && avance() >= 1) {
+        <p class="pointer-events-none absolute bottom-7 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[var(--sys-scrim)] px-space-sm py-1 text-label-sm text-white max-lg:top-12 max-lg:bottom-auto max-lg:left-2 max-lg:translate-x-0">
+          <ui-icon name="360" [size]="16" /><span class="lg:hidden">Gira con el dedo</span><span class="max-lg:hidden">Gira con el mouse · acerca con la rueda</span>
+        </p>
+      }
       @if (credito()) {
         <p class="pointer-events-none absolute right-2 bottom-1 max-w-[50%] truncate text-right text-[9px] text-white/60">Modelo 3D: {{ credito() }} · Ambiente: Poly Haven</p>
       }

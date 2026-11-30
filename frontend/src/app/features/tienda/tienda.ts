@@ -46,6 +46,8 @@ const nombreActivo = (id: string) => ACTIVOS.find((a) => a.id === id)?.nombre ??
     .tira-item:hover .tira-img { transform: translateY(-2px); }
     .tira-item.activa .tira-img { box-shadow: 0 0 0 2px var(--x-iot); }
     .tira-item.activa { color: var(--x-iot); }
+    /* Celular: categorías más compactas para que los productos aparezcan antes. */
+    @media (max-width: 639px) { .tira { gap: .75rem; padding-bottom: .5rem; } .tira-item { width: 4.75rem; font-size: .8125rem; } .tira-img { width: 4rem; height: 4rem; } }
   `,
   template: `
     <div class="page-container flex flex-col gap-space-lg py-space-xl lg:py-space-2xl">
@@ -76,7 +78,7 @@ const nombreActivo = (id: string) => ACTIVOS.find((a) => a.id === id)?.nombre ??
               [value]="q()" (input)="q.set($any($event.target).value)" />
           </ui-field>
         </div>
-        <div class="flex flex-wrap gap-space-xs" role="group" aria-label="Para qué lo necesitas">
+        <div class="flex gap-space-xs max-sm:-mx-space-md max-sm:overflow-x-auto max-sm:px-space-md max-sm:pb-1 sm:flex-wrap [&>*]:shrink-0" role="group" aria-label="Para qué lo necesitas">
           @for (a of activos; track a.id) {
             <button uiChip type="button" [icon]="a.icono" [selected]="activo() === a.id" [attr.aria-pressed]="activo() === a.id"
               (click)="activo.set(activo() === a.id ? '' : a.id)">{{ a.nombre }}</button>

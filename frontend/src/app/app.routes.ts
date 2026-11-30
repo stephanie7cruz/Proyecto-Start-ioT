@@ -60,7 +60,7 @@ export const routes: Routes = [
         data: { brand: 'start-ai' },
       },
       {
-        path: 'products', title: 'Módulos de software | Start AI',
+        path: 'modulos', title: 'Módulos de software | Start AI',
         loadComponent: () => import('./features/products/products').then((m) => m.Products),
         data: { brand: 'start-ai' },
       },
@@ -114,6 +114,7 @@ export const routes: Routes = [
       { path: 'soluciones/agentwallet', redirectTo: '/soluciones/edifica' },
       // Rutas cortas para compartir.
       { path: 'edifica', redirectTo: '/soluciones/edifica' },
+      { path: 'products', redirectTo: '/modulos' },
       { path: 'driveflow', redirectTo: '/soluciones/driveflow' },
       { path: 'soluciones/driveflow', title: 'DriveFlow, lista de espera | Start IoT', loadComponent: () => eco().then((m) => m.DriveFlow), data: { brand: 'driveflow' } },
 
