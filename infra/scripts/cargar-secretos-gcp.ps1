@@ -52,13 +52,16 @@ if ($Archivo) {
     if ($v.Trim()) { $desdeArchivo[$k.Trim()] = $v.Trim() }
   }
 }
+if ($Archivo -and $desdeArchivo.Count -eq 0) { Write-Warning "$Archivo no tiene ningún valor: escribe los valores después del «=» y vuelve a correr."; exit 1 }
 $fallidos = 0
 
 foreach ($nombre in $secretos.Keys) {
   if ($Solo -and $nombre -ne $Solo) { continue }
   $id = "$prefijo-" + $nombre.ToLower().Replace('_', '-')
+  # Con -Archivo solo se cargan los nombres que trae el archivo, y se sobrescriben (p. ej. reemplazar un valor vacío).
+  if ($Archivo -and -not $desdeArchivo.ContainsKey($nombre)) { continue }
   $tiene = gcloud secrets versions list $id --project=$proyecto --filter='state:ENABLED' --limit=1 --format='value(name)' 2>$null
-  if ($tiene -and -not ($Forzar -or $Solo)) { Write-Host "ok  $nombre"; continue }
+  if ($tiene -and -not ($Forzar -or $Solo -or $Archivo)) { Write-Host "ok  $nombre"; continue }
   if ($Archivo) {
     $valor = $desdeArchivo[$nombre]
   } else {
@@ -69,7 +72,7 @@ foreach ($nombre in $secretos.Keys) {
   if (-not $valor -and $aleatorios -contains $nombre) {
     $valor = -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 48 | ForEach-Object { [char]$_ })
   }
-  if (-not $valor) { Write-Host "salto $nombre (sin valor)"; if ($Archivo) { $fallidos++ }; continue }
+  if (-not $valor) { Write-Host "salto $nombre (sin valor)"; continue }
   if ($sandbox -and $nombre -like 'WOMPI_*' -and $valor -match '^(pub_prod_|prod_)') {
     Write-Warning "Esa llave es de PRODUCCIÓN y esto es staging: no la cargo."; continue
   }
