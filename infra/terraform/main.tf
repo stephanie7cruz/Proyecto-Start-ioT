@@ -65,6 +65,7 @@ resource "google_project_service" "apis" {
   for_each = toset([
     "run.googleapis.com", "artifactregistry.googleapis.com", "secretmanager.googleapis.com",
     "cloudscheduler.googleapis.com", "iamcredentials.googleapis.com", "sts.googleapis.com",
+    "compute.googleapis.com",
   ])
   service            = each.value
   disable_on_destroy = false
@@ -127,6 +128,14 @@ resource "google_cloud_run_v2_service" "api" {
       min_instance_count = 0
       max_instance_count = 3
     }
+    # Todo lo que sale del backend pasa por la red del proyecto y el NAT con IP fija (Dropi exige registrar la IP).
+    vpc_access {
+      egress = "ALL_TRAFFIC"
+      network_interfaces {
+        network    = google_compute_network.red.id
+        subnetwork = google_compute_subnetwork.run.id
+      }
+    }
     containers {
       image = local.imagen.api
       ports { container_port = 8080 }
@@ -166,7 +175,8 @@ resource "google_cloud_run_v2_service" "api" {
       }
     }
   }
-  depends_on = [google_secret_manager_secret_iam_member.api_lee]
+  # Con egress ALL_TRAFFIC el backend solo llega a la base de datos y a Dropi si el NAT ya existe.
+  depends_on = [google_secret_manager_secret_iam_member.api_lee, google_compute_router_nat.nat]
   lifecycle {
     ignore_changes = [template[0].containers[0].image] # la imagen la cambia el pipeline
   }
@@ -259,6 +269,46 @@ resource "google_service_account_iam_member" "deployer_actua_como" {
   service_account_id = each.value
   role               = "roles/iam.serviceAccountUser"
   member             = "serviceAccount:${google_service_account.deployer.email}"
+}
+
+# ── IP de salida fija del backend (Direct VPC egress + Cloud NAT) ──
+# Dropi solo acepta llamadas desde IPs registradas en su lista de plataformas habilitadas.
+resource "google_compute_network" "red" {
+  name                    = "startiot${local.sufijo}"
+  auto_create_subnetworks = false
+  depends_on              = [google_project_service.apis]
+}
+
+resource "google_compute_subnetwork" "run" {
+  name          = "startiot-run${local.sufijo}"
+  region        = var.region
+  network       = google_compute_network.red.id
+  ip_cidr_range = "10.10.0.0/24"
+}
+
+resource "google_compute_address" "salida" {
+  name   = "startiot-salida${local.sufijo}"
+  region = var.region
+}
+
+resource "google_compute_router" "router" {
+  name    = "startiot-router${local.sufijo}"
+  region  = var.region
+  network = google_compute_network.red.id
+}
+
+resource "google_compute_router_nat" "nat" {
+  name                               = "startiot-nat${local.sufijo}"
+  router                             = google_compute_router.router.name
+  region                             = var.region
+  nat_ip_allocate_option             = "MANUAL_ONLY"
+  nat_ips                            = [google_compute_address.salida.self_link]
+  source_subnetwork_ip_ranges_to_nat = "ALL_SUBNETWORKS_ALL_IP_RANGES"
+}
+
+output "ip_salida" {
+  description = "IP fija desde la que sale el backend: la que se registra en Dropi."
+  value       = google_compute_address.salida.address
 }
 
 output "api_uri" { value = google_cloud_run_v2_service.api.uri }
