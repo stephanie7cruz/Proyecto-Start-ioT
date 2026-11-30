@@ -16,6 +16,7 @@ public final class Repos {
         Optional<Producto> findBySlugIgnoreCase(String slug);
         List<Producto> findByPublicadoTrueOrderByCategoriaDescNombreAsc();
         Optional<Producto> findFirstByDropiId(String dropiId);
+        List<Producto> findByDropiIdIsNotNull();
     }
 
     public interface ClienteRepo extends JpaRepository<Cliente, Long> {}

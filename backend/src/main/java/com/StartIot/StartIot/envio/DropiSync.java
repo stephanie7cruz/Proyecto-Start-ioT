@@ -18,9 +18,10 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
- * Sincroniza los favoritos de Dropi con el catálogo (docs: integracion_dropi_java_gcp.md): precio sugerido, costo,
- * stock, imagen y si está activo. Los favoritos nuevos entran sin publicar y con categoría MAS, para que el admin los
- * clasifique en /admin/catalogo. Sin DROPI_TOKEN no hace nada.
+ * Sincroniza con Dropi los productos del catálogo que tienen dropi_id (los favoritos cargados en V9): precio
+ * sugerido, costo, stock, imagen y si está activo. Usa la API de integraciones de Dropi
+ * (https://api.dropi.co/integrations, encabezado dropi-integration-key con el token, sin «Bearer») y consulta cada
+ * producto por su id (GET /products/v2/{id}), así solo toca lo que ya está en la tienda. Sin DROPI_TOKEN no hace nada.
  */
 @Component
 public class DropiSync {
@@ -31,42 +32,71 @@ public class DropiSync {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private final ObjectMapper mapper;
     private final ProductoRepo productos;
-    private final String url;
+    private final String base;
     private final String token;
+    private final String authHeader;
 
     public DropiSync(ObjectMapper mapper, ProductoRepo productos,
-                     @Value("${dropi.catalogo-url:https://api.dropi.co/api/products/index}") String url,
-                     @Value("${dropi.token:}") String token) {
+                     @Value("${dropi.integraciones-url:https://api.dropi.co/integrations}") String base,
+                     @Value("${dropi.token:}") String token,
+                     @Value("${dropi.auth-header:dropi-integration-key}") String authHeader) {
         this.mapper = mapper;
         this.productos = productos;
-        this.url = url;
-        this.token = token;
+        this.base = base.replaceAll("/+$", "");
+        this.token = token.trim();
+        this.authHeader = authHeader;
     }
 
     public boolean configurado() {
         return !token.isBlank();
     }
 
-    /** Recorre los favoritos de 100 en 100. Devuelve cuántos productos actualizó o creó. */
+    /**
+     * Consulta en Dropi cada producto con dropi_id y lo actualiza. Devuelve cuántos actualizó.
+     * Si Dropi rechaza la autenticación (401/403) se detiene en el primero, con la respuesta de Dropi en el error.
+     * Un producto que Dropi ya no tiene (404) se despublica.
+     */
     public int sincronizar() throws IOException, InterruptedException {
         if (!configurado()) return 0;
         int total = 0;
-        for (int inicio = 0; ; inicio += PAGINA) {
-            Map<String, Object> body = Map.of("pageSize", PAGINA, "startData", inicio, "no_count", true,
-                    "order_by", "id", "order_type", "desc", "favorite", true);
-            HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30))
-                    .header("Content-Type", "application/json")
-                    .header("x-authorization", "Bearer " + token)
-                    .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body))).build();
+        for (Producto pr : productos.findByDropiIdIsNotNull()) {
+            HttpRequest req = HttpRequest.newBuilder(URI.create(base + "/products/v2/" + pr.getDropiId()))
+                    .timeout(Duration.ofSeconds(30))
+                    .header("Accept", "application/json")
+                    .header(authHeader, token)
+                    .GET().build();
             HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
-            if (res.statusCode() >= 300) throw new IOException("Dropi respondió HTTP " + res.statusCode());
-            JsonNode objetos = mapper.readTree(res.body()).path("objects");
-            for (JsonNode p : objetos) {
-                aplicar(p);
-                total++;
+            int code = res.statusCode();
+            if (code == 401 || code == 403) {
+                throw new IOException("Dropi respondió HTTP " + code + " (autenticación): " + recorte(res.body()));
             }
-            if (objetos.size() < PAGINA) return total;
+            if (code == 404) {
+                if (pr.isPublicado()) { pr.setPublicado(false); productos.save(pr); }
+                continue;
+            }
+            if (code >= 300) throw new IOException("Dropi respondió HTTP " + code + " en " + pr.getDropiId() + ": " + recorte(res.body()));
+            JsonNode p = producto(mapper.readTree(res.body()));
+            if (p == null) throw new IOException("Respuesta de Dropi sin producto para " + pr.getDropiId() + ": " + recorte(res.body()));
+            aplicar(p);
+            total++;
         }
+        return total;
+    }
+
+    /** El producto dentro de la respuesta: { objects: {…} }, { objects: [ {…} ] }, { data: {…} } o el objeto mismo. */
+    public static JsonNode producto(JsonNode raiz) {
+        for (String campo : new String[]{"objects", "data", "product"}) {
+            JsonNode n = raiz.path(campo);
+            if (n.isArray() && !n.isEmpty()) n = n.get(0);
+            if (n.isObject() && n.has("id")) return n;
+        }
+        return raiz.isObject() && raiz.has("id") ? raiz : null;
+    }
+
+    private static String recorte(String s) {
+        if (s == null) return "";
+        String t = s.replaceAll("\\s+", " ");
+        return t.length() > 300 ? t.substring(0, 300) + "…" : t;
     }
 
     /** Aplica un producto de la respuesta de Dropi al catálogo. */

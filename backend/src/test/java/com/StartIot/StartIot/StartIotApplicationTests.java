@@ -281,6 +281,12 @@ class StartIotApplicationTests {
         var nuevo = dropiSync.aplicar(mapper.readTree("{\"id\":999,\"name\":\"Nuevo\",\"sale_price\":\"1000\",\"suggested_price\":\"2000\",\"stock\":3}"));
         assertThat(nuevo.isPublicado()).isFalse();
         assertThat(nuevo.getSlug()).isEqualTo("d999");
+        // La respuesta de Dropi por id puede traer el producto en objects (objeto o lista), en data o suelto.
+        for (String r : new String[]{"{\"isSuccess\":true,\"objects\":{\"id\":7,\"name\":\"X\"}}", "{\"objects\":[{\"id\":7}]}",
+                "{\"data\":{\"id\":7}}", "{\"id\":7}"}) {
+            assertThat(com.StartIot.StartIot.envio.DropiSync.producto(mapper.readTree(r)).path("id").asInt()).isEqualTo(7);
+        }
+        assertThat(com.StartIot.StartIot.envio.DropiSync.producto(mapper.readTree("{\"isSuccess\":false,\"message\":\"no\"}"))).isNull();
         assertThat(dropiSync.configurado()).isFalse();
         assertThat(dropiSync.sincronizar()).isZero();
     }
