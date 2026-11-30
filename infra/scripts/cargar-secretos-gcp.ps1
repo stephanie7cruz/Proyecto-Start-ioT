@@ -49,10 +49,10 @@ if ($Archivo) {
   foreach ($linea in [IO.File]::ReadAllLines((Resolve-Path $Archivo))) {
     if ($linea -match '^\s*#' -or $linea -notmatch '=') { continue }
     $k, $v = $linea -split '=', 2
-    if ($v.Trim()) { $desdeArchivo[$k.Trim()] = $v.Trim() }
+    $desdeArchivo[$k.Trim()] = $v.Trim()  # vacío también: cuenta como pendiente y el archivo no se borra
   }
 }
-if ($Archivo -and $desdeArchivo.Count -eq 0) { Write-Warning "$Archivo no tiene ningún valor: escribe los valores después del «=» y vuelve a correr."; exit 1 }
+if ($Archivo -and -not ($desdeArchivo.Values | Where-Object { $_ })) { Write-Warning "$Archivo no tiene ningún valor: escribe los valores después del «=» y vuelve a correr."; exit 1 }
 $fallidos = 0
 
 foreach ($nombre in $secretos.Keys) {
@@ -72,7 +72,7 @@ foreach ($nombre in $secretos.Keys) {
   if (-not $valor -and $aleatorios -contains $nombre) {
     $valor = -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 48 | ForEach-Object { [char]$_ })
   }
-  if (-not $valor) { Write-Host "salto $nombre (sin valor)"; continue }
+  if (-not $valor) { Write-Host "salto $nombre (sin valor)"; if ($Archivo) { $fallidos++ }; continue }
   if ($sandbox -and $nombre -like 'WOMPI_*' -and $valor -match '^(pub_prod_|prod_)') {
     Write-Warning "Esa llave es de PRODUCCIÓN y esto es staging: no la cargo."; continue
   }
