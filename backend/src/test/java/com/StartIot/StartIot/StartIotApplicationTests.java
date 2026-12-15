@@ -184,7 +184,14 @@ class StartIotApplicationTests {
                 .content("{\"correo\":\"admin@startiot.co\",\"contrasena\":\"clave-admin-de-prueba\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         mvc.perform(get("/api/admin/resumen").header("Authorization", "Bearer " + admin)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.ventas").value(352499)).andExpect(jsonPath("$.porDespachar").value(1));
+                .andExpect(jsonPath("$.ventas").value(352499)).andExpect(jsonPath("$.porDespachar").value(1))
+                // El feed no trae costo (IOT-CAT-06): 3 líneas vendidas sin costo, y el admin lo dice.
+                .andExpect(jsonPath("$.costoVendido").value(0)).andExpect(jsonPath("$.lineasSinCosto").value(3));
+        // El costo sale de la línea del pedido (pedido_item.costo_unitario), no de la tabla producto.
+        jdbc.update("UPDATE pedido_item SET costo_unitario = 100000 WHERE slug = 'prd-siot-strt3'");
+        mvc.perform(get("/api/admin/resumen").header("Authorization", "Bearer " + admin))
+                .andExpect(jsonPath("$.costoVendido").value(200000)).andExpect(jsonPath("$.lineasSinCosto").value(2));
+        mvc.perform(get("/api/pedidos/" + codigo).header("Authorization", bearer)).andExpect(jsonPath("$.items[0].costoUnitario").doesNotExist());
         for (String vista : new String[]{"pedidos", "envios", "pagos", "gastos", "medios"}) {
             mvc.perform(get("/api/admin/" + vista).header("Authorization", "Bearer " + admin)).andExpect(status().isOk());
         }

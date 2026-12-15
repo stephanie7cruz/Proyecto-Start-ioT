@@ -72,10 +72,16 @@ interface Resumen {
   costoVendido: number;
   gastos: number;
   utilidad: number;
+  /** Líneas vendidas sin costo de proveedor: mientras haya, la utilidad está sobreestimada. */
+  lineasSinCosto?: number;
   porDespachar: number;
   enviosConError: number;
   crmPendientes: number;
 }
+
+/** El feed del CRM no trae costo de proveedor: el admin avisa en vez de mostrar un margen inflado (IOT-CAT-06). */
+export const sinCosto = (r: Resumen) =>
+  r.lineasSinCosto ? `Sin costo en ${r.lineasSinCosto} ${r.lineasSinCosto === 1 ? 'línea vendida' : 'líneas vendidas'}: utilidad sobreestimada` : '';
 
 @Component({
   selector: 'app-admin-resumen',
@@ -85,7 +91,7 @@ interface Resumen {
     @if (r(); as r) {
       <div class="grid gap-space-md sm:grid-cols-2 xl:grid-cols-4">
         <ui-stat tile label="Ventas pagadas" [value]="(r.ventas | cop)" icon="payments" />
-        <ui-stat tile label="Utilidad estimada" [value]="(r.utilidad | cop)" icon="trending_up" [tone]="r.utilidad >= 0 ? 'success' : 'danger'" />
+        <ui-stat tile label="Utilidad estimada" [value]="(r.utilidad | cop)" icon="trending_up" [tone]="r.lineasSinCosto ? 'warning' : r.utilidad >= 0 ? 'success' : 'danger'" [hint]="sinCosto(r)" />
         <ui-stat tile label="Por despachar" [value]="'' + r.porDespachar" icon="local_shipping" [tone]="r.porDespachar ? 'warning' : 'default'" />
         <ui-stat tile label="Envíos con error" [value]="'' + r.enviosConError" icon="error" [tone]="r.enviosConError ? 'danger' : 'default'" />
       </div>
@@ -104,6 +110,7 @@ interface Resumen {
   `,
 })
 export class AdminResumen {
+  protected readonly sinCosto = sinCosto;
   protected readonly tono = TONO;
   protected readonly r = signal<Resumen | null>(null);
   protected readonly error = signal('');
@@ -293,10 +300,10 @@ export class AdminGastos {
         <ui-stat tile label="Ventas" [value]="(r.ventas | cop)" icon="payments" />
         <ui-stat tile label="Costo de lo vendido" [value]="(r.costoVendido | cop)" icon="inventory" />
         <ui-stat tile label="Gastos operativos" [value]="(r.gastos | cop)" icon="receipt_long" />
-        <ui-stat tile label="Utilidad" [value]="(r.utilidad | cop)" icon="trending_up" [tone]="r.utilidad >= 0 ? 'success' : 'danger'" [hint]="margen(r)" />
+        <ui-stat tile label="Utilidad" [value]="(r.utilidad | cop)" icon="trending_up" [tone]="r.lineasSinCosto ? 'warning' : r.utilidad >= 0 ? 'success' : 'danger'" [hint]="sinCosto(r) || margen(r)" />
       </div>
       <ui-card padding="md" class="mt-space-md text-body-sm text-fg-muted">
-        Utilidad = ventas pagadas − costo de proveedor registrado en Catálogo − gastos. IVA, retenciones y comisiones de Wompi
+        Utilidad = ventas pagadas − costo de proveedor guardado en cada pedido − gastos. IVA, retenciones y comisiones de Wompi
         se registran como gastos hasta integrar facturación DIAN; valida con el contador antes de tomar decisiones tributarias.
       </ui-card>
     }
@@ -310,7 +317,9 @@ export class AdminRentabilidad {
   protected margen(r: Resumen): string {
     return r.ventas ? `Margen ${((100 * r.utilidad) / r.ventas).toFixed(1)} %` : '';
   }
+  protected readonly sinCosto = sinCosto;
 }
+
 
 interface Medio { id: number; productoId: number; tipo: string; url: string; bytes: number | null; estado: string; origen: string | null; licencia: string | null }
 

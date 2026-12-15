@@ -57,6 +57,8 @@ public class AdminController {
         r.put("costoVendido", costo);
         r.put("gastos", gasto);
         r.put("utilidad", ventas.subtract(costo).subtract(gasto));
+        // El feed del CRM no trae costo de proveedor: sin este conteo, el margen se vería inflado sin aviso.
+        r.put("lineasSinCosto", pedidos.lineasVendidasSinCosto());
         r.put("porDespachar", envios.findByEstado(Envio.POR_DESPACHAR).size());
         r.put("enviosConError", envios.findByEstado("ERROR").size());
         r.put("crmPendientes", outbox.findTop50ByEnviadoEnIsNullAndIntentosLessThanOrderByIdAsc(Integer.MAX_VALUE).size());

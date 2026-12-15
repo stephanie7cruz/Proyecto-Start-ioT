@@ -33,10 +33,15 @@ public final class Repos {
         @Query("select coalesce(sum(p.total), 0) from Pedido p where p.estado in ('PAGADO','DESPACHADO','ENTREGADO')")
         BigDecimal ventas();
 
-        /** Costo de lo vendido con los costos de proveedor conocidos. */
-        @Query("select coalesce(sum(i.producto.costo * i.cantidad), 0) from PedidoItem i "
-                + "where i.pedido.estado in ('PAGADO','DESPACHADO','ENTREGADO') and i.producto.costo is not null")
+        /** Costo de lo vendido con los costos de proveedor guardados en cada línea (IOT-CAT-06). */
+        @Query("select coalesce(sum(i.costoUnitario * i.cantidad), 0) from PedidoItem i "
+                + "where i.pedido.estado in ('PAGADO','DESPACHADO','ENTREGADO') and i.costoUnitario is not null")
         BigDecimal costoVendido();
+
+        /** Líneas vendidas sin costo conocido: mientras haya alguna, la utilidad del admin está sobreestimada. */
+        @Query("select count(i) from PedidoItem i "
+                + "where i.pedido.estado in ('PAGADO','DESPACHADO','ENTREGADO') and i.costoUnitario is null")
+        long lineasVendidasSinCosto();
     }
 
     public interface PagoRepo extends JpaRepository<Pago, Long> {

@@ -98,6 +98,7 @@ public class PedidoService {
             item.setSlug(linea.slug());
             item.setNombre(linea.nombre());
             item.setPrecioUnitario(linea.precio());
+            // costoUnitario queda null: el feed público no trae costo y no debe traerlo. Ver IOT_CAT_06_REPORT.md.
             item.setCantidad(i.cantidad());
             item.setDetalle(i.detalle());
             p.getItems().add(item);
