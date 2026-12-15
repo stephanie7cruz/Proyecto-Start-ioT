@@ -1,73 +1,45 @@
 package com.StartIot.StartIot.pedido;
 
-import com.StartIot.StartIot.model.Tienda.KitConfigurado;
-import com.StartIot.StartIot.model.Tienda.MediaAsset;
-import com.StartIot.StartIot.model.Tienda.Producto;
 import com.StartIot.StartIot.pago.Wompi;
-import com.StartIot.StartIot.repository.Repos.KitRepo;
-import com.StartIot.StartIot.repository.Repos.MediaRepo;
-import com.StartIot.StartIot.repository.Repos.ProductoRepo;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.CacheControl;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.math.BigDecimal;
-import java.time.Duration;
-import java.util.List;
-import java.util.Map;
-
-/** API pública de la tienda: catálogo, checkout, seguimiento, kits y webhook de Wompi. */
+/**
+ * API pública de la tienda: checkout, seguimiento y webhook de Wompi.
+ * Sin catálogo (IOT-CAT-03, 15 dic 2026): /api/tienda/productos y /api/kits leían la tabla producto, una segunda
+ * fuente de nombres y precios. El catálogo es solo el feed del CRM y los kits se guardan en el navegador.
+ */
 @RestController
 @RequestMapping("/api")
 public class TiendaController {
 
     private static final Logger log = LoggerFactory.getLogger(TiendaController.class);
 
-    private final ProductoRepo productos;
-    private final MediaRepo media;
-    private final KitRepo kits;
     private final PedidoService pedidos;
-    private final Precios precios;
     private final Wompi wompi;
-    private final ObjectMapper mapper;
-    private final com.StartIot.StartIot.crm.Outbox outbox;
+    /** Pago en línea. Apagado hasta que Cristian lo habilite: hoy no hay pasarela aprobada (IOT-CAT-03). */
+    private boolean checkoutHabilitado; // no final: las pruebas lo apagan para verificar el bloqueo
 
-    public TiendaController(ProductoRepo productos, MediaRepo media, KitRepo kits, PedidoService pedidos,
-                            Precios precios, Wompi wompi, ObjectMapper mapper, com.StartIot.StartIot.crm.Outbox outbox) {
-        this.productos = productos;
-        this.media = media;
-        this.kits = kits;
+    public TiendaController(PedidoService pedidos, Wompi wompi, @Value("${app.checkout-habilitado:false}") boolean checkoutHabilitado) {
         this.pedidos = pedidos;
-        this.precios = precios;
         this.wompi = wompi;
-        this.mapper = mapper;
-        this.outbox = outbox;
+        this.checkoutHabilitado = checkoutHabilitado;
     }
 
-    public record ProductoOut(Producto producto, List<MediaAsset> medios) {}
-
-    @GetMapping("/tienda/productos")
-    public ResponseEntity<List<Producto>> catalogo() {
-        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(1)).cachePublic())
-                .body(productos.findByPublicadoTrueOrderByCategoriaDescNombreAsc());
-    }
-
-    @GetMapping("/tienda/productos/{slug}")
-    public ProductoOut producto(@PathVariable String slug) {
-        Producto p = productos.findBySlugIgnoreCase(slug).filter(Producto::isPublicado)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Producto no encontrado"));
-        return new ProductoOut(p, media.findByProductoIdAndEstado(p.getId(), "APROBADO"));
+    private void exigirCheckout() {
+        if (!checkoutHabilitado) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "El pago en línea aún no está habilitado.");
     }
 
     @PostMapping("/pedidos")
     public ResponseEntity<Dto.CheckoutOut> checkout(@Valid @RequestBody Dto.CheckoutIn in, java.security.Principal usuario) {
+        exigirCheckout();
         // SecurityConfig exige sesión: el pedido queda a nombre de la cuenta para seguirlo en /cuenta.
         return ResponseEntity.status(HttpStatus.CREATED).body(pedidos.crear(in, usuario.getName()));
     }
@@ -75,6 +47,7 @@ public class TiendaController {
     /** Reintentar el pago de un pedido pendiente o rechazado (no crea otro pedido). */
     @PostMapping("/pedidos/{codigo}/pago")
     public Dto.CheckoutOut reintentarPago(@PathVariable String codigo, org.springframework.security.core.Authentication auth) {
+        exigirCheckout();
         pedidos.verificarDueno(codigo, auth.getName(), esAdmin(auth));
         return pedidos.reintentarPago(codigo);
     }
@@ -99,27 +72,6 @@ public class TiendaController {
     @GetMapping("/cuenta/direccion")
     public java.util.Map<String, String> ultimaDireccion(java.security.Principal usuario) {
         return pedidos.ultimaDireccion(usuario.getName());
-    }
-
-    /** Guarda un kit del configurador para retomarlo o cotizarlo. */
-    @PostMapping("/kits")
-    public ResponseEntity<Map<String, Object>> guardarKit(@Valid @RequestBody Dto.KitIn in) throws Exception {
-        BigDecimal total = BigDecimal.ZERO;
-        for (Dto.ItemIn i : in.items()) total = total.add(precios.precio(i.slug()).precio().multiply(BigDecimal.valueOf(i.cantidad())));
-        KitConfigurado k = new KitConfigurado();
-        k.setCodigo(PedidoService.codigo("KIT-", 6));
-        k.setLinea(in.linea());
-        k.setActivo(in.activo());
-        k.setItems(mapper.writeValueAsString(in.items()));
-        k.setTotal(total);
-        k.setEmail(in.email());
-        kits.save(k);
-        if (in.email() != null && !in.email().isBlank()) {
-            outbox.contacto(in.linea(), "kit", in.email(), in.email().trim().toLowerCase(), null,
-                    Map.of("detalle", "Kit " + k.getCodigo() + " · " + in.activo() + " · $" + total.toPlainString() + " · "
-                            + in.items().stream().map(i -> i.cantidad() + "x " + i.slug()).collect(java.util.stream.Collectors.joining(", "))));
-        }
-        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("codigo", k.getCodigo(), "total", total));
     }
 
     /** Webhook de eventos Wompi. Responde 200 a todo evento firmado para que Wompi no reintente sin fin. */

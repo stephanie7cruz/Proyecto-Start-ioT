@@ -346,7 +346,7 @@ export class Personaliza {
     this.ir(2);
   }
 
-  /** Resumen → carrito (el backend recalcula precios). */
+  /** Resumen → carrito (precios del feed del CRM). */
   protected agregarAlCarrito(): void {
     this.enviar(this.kits());
     this.kits.set([]);
@@ -354,10 +354,6 @@ export class Personaliza {
 
   private enviar(kits: Kit[]): void {
     for (const k of kits) {
-      // Registro del kit (tabla kit_configurado → CRM). Si falla, la compra sigue igual.
-      this.tienda
-        .guardarKit({ linea: 'startiot', activo: k.activo, items: k.equipos.map((e) => ({ slug: e.slug, cantidad: k.cantidad })) })
-        .subscribe({ error: () => {} });
       for (const e of k.equipos) {
         this.cart.add({ slug: e.slug, nombre: e.nombre, precio: e.precio, imagen: e.imagen, detalle: `Kit ${this.nombreActivo(k.activo)}` }, k.cantidad);
       }

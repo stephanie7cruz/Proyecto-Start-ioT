@@ -1,25 +1,25 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
-import { BehaviorSubject, Observable, catchError, map, of, shareReplay, switchMap, tap } from 'rxjs';
+import { isPlatformBrowser } from '@angular/common';
+import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { BehaviorSubject, Observable, catchError, map, of, shareReplay, switchMap, tap, timer } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
-/** Producto tal como lo entrega GET /api/tienda/productos. */
-export interface ProductoApi {
-  id: number;
-  slug: string;
-  nombre: string;
-  descripcion: string;
-  categoria: string;
-  activos: string;
-  precio: number;
-  imagen: string;
-  specs: string;
-  compatibles: string;
-  requiere?: string;
+/**
+ * Producto tal como lo publica el feed del CRM (Apps Script, `?action=productos`, hoja ProductosTienda).
+ * Es la única fuente del catálogo y de los precios (IOT-CAT-03, 15 dic 2026): antes la tienda leía
+ * /api/tienda/productos (Postgres + DropiSync) y el CRM tenía otra lista, con lo que había dos precios.
+ */
+export interface ProductoFeed {
+  id: string;
   origen?: string;
-  /** Texto de cómo se conecta y voltaje: los calcula el backend. */
-  instalacion?: string;
-  voltaje?: string | null;
+  sku?: string;
+  nombre: string;
+  categoria: string;
+  precio: number;
+  /** «BAJO PEDIDO» mientras no haya stock propio: la tienda no promete entrega inmediata. */
+  disponibilidad?: string;
+  stock?: number | null;
+  imagen?: string;
 }
 
 export interface Medio {
@@ -40,23 +40,14 @@ export interface Producto {
   compatibles: string[];
   requiere: string[];
   origen?: string;
+  sku?: string;
+  /** Texto del feed («BAJO PEDIDO»…). */
+  disponibilidad: string;
+  /** true si no hay stock propio: se compra bajo pedido y la fecha de entrega se confirma después. */
+  bajoPedido: boolean;
   instalacion?: string;
   voltaje?: string | null;
   medios: Medio[];
-}
-
-export interface CheckoutIn {
-  cliente: { nombre: string; email: string; telefono: string; documento?: string };
-  direccion: { departamento: string; ciudad: string; linea1: string; linea2?: string; notas?: string };
-  items: { slug: string; cantidad: number; detalle?: string }[];
-  aceptaTerminos: boolean;
-  origen?: string;
-}
-
-export interface CheckoutOut {
-  codigo: string;
-  total: number;
-  checkoutUrl: string | null;
 }
 
 export interface Seguimiento {
@@ -74,49 +65,115 @@ export interface Seguimiento {
   actualizadoEn: string;
 }
 
-const csv = (s: string | null | undefined) => (s ? s.split(',').map((v) => v.trim()).filter(Boolean) : []);
+const sinTildes = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toUpperCase().trim();
 
-/** Sin foto todavía (favoritos de Dropi antes del primer DropiSync): la ilustración de su categoría. */
+/** Sin foto todavía: la ilustración de su categoría. */
 const SVG_CATEGORIA: Record<string, string> = {
   GPS: 'gps', CAMARA: 'camara', TELEPORTERO: 'teleportero', CERRADURA: 'cerradura', ACCESO: 'cerradura', ALARMA: 'alarma',
-  SENSOR: 'sensor', IA: 'ia', ACCESORIO: 'accesorio', COMPLEMENTO: 'accesorio', CORTE: 'accesorio', MAS: 'mas',
+  SENSOR: 'sensor', IA: 'ia', ACCESORIO: 'accesorio', COMPLEMENTO: 'accesorio', CORTE: 'accesorio', PLATAFORMA: 'mas', MAS: 'mas',
 };
 export const imagenDe = (categoria: string, imagen?: string | null) => imagen || `/categorias/${SVG_CATEGORIA[categoria] ?? 'mas'}.svg`;
 
-function desdeApi(p: ProductoApi, medios: Medio[] = []): Producto {
-  const categoria = (p.categoria || 'ACCESORIO').toUpperCase();
+/**
+ * Las categorías del CRM son texto libre (30 variantes: «CÁMARAS», «Controles Remotos», «COMBO ELECTROIMÁN»…).
+ * Aquí se agrupan en las de la tienda; es presentación, no catálogo: nombre y precio salen tal cual del feed.
+ */
+const GRUPO_CATEGORIA: [RegExp, string][] = [
+  [/^(GPS|RASTREO|GPS RASTREO|DISPOSITIVO DE (RASTREO|SEGUIMIENTO)|CANDADO GPS|COMBO MASCOTA|N\/A)/, 'GPS'],
+  [/^(PLATAFORMA|SERVICIO|SIM ?CARD)/, 'PLATAFORMA'],
+  [/ELECTROIMAN|CONTROL DE ACCESO|CIERRA PUERTA|CONTROLES REMOTOS|FUENTE DE ALIMENTACION/, 'ACCESO'],
+  [/^CAMARA/, 'CAMARA'],
+  [/^SEGURIDAD ELECTRONICA/, 'ACCESO'],
+  [/^(ACCESORIO|CABLE|BATERIA)/, 'ACCESORIO'],
+];
+/** Accesorios del CRM que en realidad son de control de acceso (tarjetas, tags, botones de salida, controles). */
+const ES_ACCESO = /TARJETA DE PROXIMIDAD|\bTAG\b|BOTON DE SALIDA|CONTROL REMOTO/;
+
+export function categoriaDe(categoriaCrm: string, nombre: string): string {
+  const c = sinTildes(categoriaCrm || '');
+  const n = sinTildes(nombre || '');
+  const g = GRUPO_CATEGORIA.find(([re]) => re.test(c))?.[1] ?? 'MAS';
+  return g === 'ACCESORIO' && ES_ACCESO.test(n) ? 'ACCESO' : g;
+}
+
+const VEHICULOS = ['carro', 'moto', 'camion', 'flotas'];
+const ESPACIOS = ['casa', 'apartamento', 'negocio', 'finca'];
+
+/** Para qué sirve (filtros de la tienda y del configurador). El feed no lo trae: se deduce de categoría y nombre. */
+export function activosDe(categoria: string, nombre: string): string[] {
+  const n = sinTildes(nombre);
+  switch (categoria) {
+    case 'GPS':
+      if (/MASCOTA|COLLAR|EV ?201/.test(n)) return ['mascotas'];
+      if (/CANDADO|JT70/.test(n)) return ['carga'];
+      if (/PORTATIL|GL300|BEACON/.test(n)) return ['personas', 'carga'];
+      if (/SOLAR/.test(n)) return ['carga', 'flotas', 'finca'];
+      return VEHICULOS;
+    case 'ACCESORIO':
+      return ['carro', 'camion', 'carga', 'flotas'];
+    case 'PLATAFORMA':
+      return [...VEHICULOS, 'carga', 'personas', 'mascotas'];
+    case 'CAMARA':
+      return /DASH|VEHICULAR|CABIN|ADAS|JC\d/.test(n) ? ['carro', 'camion', 'flotas'] : ESPACIOS;
+    case 'ACCESO':
+      return ESPACIOS.filter((e) => e !== 'finca');
+    default:
+      return [];
+  }
+}
+
+/**
+ * Solo URL absolutas y completas: el feed trae rutas internas de AppSheet («productos2_Images/…») que no se pueden
+ * pedir, y enlaces de Drive sin id («…uc?export=view&id=») que se ven como imagen rota.
+ */
+const urlImagen = (i?: string) => (i && /^https:\/\//.test(i) && !/=$/.test(i.trim()) ? i.trim() : null);
+
+export function desdeFeed(p: ProductoFeed): Producto {
+  const categoria = categoriaDe(p.categoria, p.nombre);
+  const disponibilidad = (p.disponibilidad || 'BAJO PEDIDO').toUpperCase();
   return {
-    slug: p.slug,
-    nombre: p.nombre,
-    descripcion: p.descripcion,
+    slug: p.id.toLowerCase(),
+    nombre: p.nombre.trim(),
+    descripcion: '',
     categoria,
-    activos: csv(p.activos),
-    precio: Number(p.precio),
-    imagen: imagenDe(categoria, p.imagen),
-    specs: csv(p.specs),
-    compatibles: csv(p.compatibles),
-    requiere: csv(p.requiere),
+    activos: activosDe(categoria, p.nombre),
+    // El CRM guarda precios con decimales de su fórmula (721067.01): en COP se cobra el peso entero.
+    precio: Math.round(Number(p.precio)),
+    imagen: imagenDe(categoria, urlImagen(p.imagen)),
+    specs: [],
+    compatibles: [],
+    requiere: [],
     origen: p.origen,
-    instalacion: p.instalacion,
-    voltaje: p.voltaje,
-    medios,
+    sku: p.sku,
+    disponibilidad,
+    bajoPedido: !(typeof p.stock === 'number' && p.stock > 0),
+    medios: [],
   };
 }
+
+/** Cada cuánto se pregunta al CRM si el catálogo cambió (`?action=catalogoEstado`, barato: solo la versión). */
+const REVISAR_MS = 5 * 60_000;
 
 @Injectable({ providedIn: 'root' })
 export class TiendaService {
   private readonly http = inject(HttpClient);
   private readonly api = `${environment.apiUrl}/api`;
+  private readonly crm = environment.crmUrl;
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
-  /** true si la última carga del catálogo falló: las vistas muestran «No pudimos cargar» y Reintentar, no una tienda vacía. */
+  /** true si la última carga del catálogo falló: las vistas muestran «No pudimos cargar» y Reintentar, nunca productos de respaldo. */
   readonly catalogoCaido = signal(false);
   private readonly recarga$ = new BehaviorSubject<void>(undefined);
+  private version: number | null = null;
 
-  // El catálogo y los precios vienen solo de la API (base de datos).
+  // El catálogo y los precios vienen solo del feed público del CRM. Sin respaldo: si falla, lista vacía + catalogoCaido.
   readonly productos$: Observable<Producto[]> = this.recarga$.pipe(
     switchMap(() =>
-      this.http.get<ProductoApi[]>(`${this.api}/tienda/productos`).pipe(
-        map((l) => l.map((p) => desdeApi(p))),
+      this.http.get<{ success: boolean; data?: ProductoFeed[] }>(this.crm, { params: { action: 'productos' } }).pipe(
+        map((r) => {
+          if (!r?.success || !Array.isArray(r.data)) throw new Error('feed sin datos');
+          return r.data.filter((p) => p?.id && p.nombre && Number(p.precio) > 0).map(desdeFeed);
+        }),
         tap(() => this.catalogoCaido.set(false)),
         catchError(() => {
           this.catalogoCaido.set(true);
@@ -127,30 +184,32 @@ export class TiendaService {
     shareReplay(1),
   );
 
+  constructor() {
+    // El CRM sube la versión al publicar cambios: solo entonces se vuelve a pedir el catálogo.
+    if (this.browser) timer(REVISAR_MS, REVISAR_MS).subscribe(() => this.revisarVersion());
+  }
+
+  private revisarVersion(): void {
+    this.http.get<{ success: boolean; data?: { version: number } }>(this.crm, { params: { action: 'catalogoEstado' } }).subscribe({
+      next: (r) => {
+        const v = r?.data?.version;
+        if (typeof v !== 'number') return;
+        if (this.version !== null && v !== this.version) this.recargar();
+        this.version = v;
+      },
+      error: () => {},
+    });
+  }
+
   /** Vuelve a pedir el catálogo (botón «Reintentar»). */
   recargar(): void {
     this.recarga$.next();
   }
 
+  /** Ficha: sale del mismo feed (el CRM no tiene un endpoint por producto). */
   producto(slug: string): Observable<Producto | null> {
-    return this.http.get<{ producto: ProductoApi; medios: Medio[] }>(`${this.api}/tienda/productos/${encodeURIComponent(slug)}`).pipe(
-      map((r) => desdeApi(r.producto, r.medios)),
-      catchError(() => of(null)),
-    );
-  }
-
-  /** Dirección y documento del último pedido de la cuenta ({} si no hay). */
-  ultimaDireccion(): Observable<Partial<CheckoutIn['direccion']> & { documento?: string }> {
-    return this.http.get<Partial<CheckoutIn['direccion']> & { documento?: string }>(`${this.api}/cuenta/direccion`).pipe(catchError(() => of({})));
-  }
-
-  crearPedido(body: CheckoutIn): Observable<CheckoutOut> {
-    return this.http.post<CheckoutOut>(`${this.api}/pedidos`, body);
-  }
-
-  /** Volver a pagar un pedido pendiente o rechazado sin crear otro. */
-  reintentarPago(codigo: string): Observable<CheckoutOut> {
-    return this.http.post<CheckoutOut>(`${this.api}/pedidos/${encodeURIComponent(codigo)}/pago`, {});
+    const s = slug.toLowerCase();
+    return this.productos$.pipe(map((l) => l.find((p) => p.slug === s) ?? null));
   }
 
   seguimiento(codigo: string): Observable<Seguimiento> {
@@ -160,10 +219,6 @@ export class TiendaService {
   /** Pedidos hechos con la sesión actual (requiere JWT). */
   misPedidos(): Observable<Seguimiento[]> {
     return this.http.get<Seguimiento[]>(`${this.api}/cuenta/pedidos`);
-  }
-
-  guardarKit(body: { linea: string; activo: string; items: { slug: string; cantidad: number }[]; email?: string }) {
-    return this.http.post<{ codigo: string; total: number }>(`${this.api}/kits`, body);
   }
 }
 

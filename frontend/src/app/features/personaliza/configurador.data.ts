@@ -1,7 +1,7 @@
 /**
  * Datos del configurador "Arma tu kit".
  * Solo se vende hardware: no hay planes de rastreo (decisión del 22 nov 2026).
- * Los productos, nombres, precios, requisitos y compatibilidades vienen SOLO de la API (/api/tienda/productos, base de datos).
+ * Los productos, nombres y precios vienen SOLO del feed del CRM (Apps Script `?action=productos`, IOT-CAT-03).
  * Aquí quedan la presentación (espacios, fotos y puntos de instalación sobre el modelo 3D) y filtros sobre esos datos.
  * ACTIVOS: fotos reales (fotos.ts, con su crédito) y los puntos donde va cada equipo sobre la foto.
  */
@@ -169,6 +169,7 @@ export const CATEGORIAS: { value: string; label: string; corto: string }[] = [
   { value: 'ALARMA', label: 'Alarmas', corto: 'Alarma' },
   { value: 'CORTE', label: 'Corte de motor', corto: 'Corte de motor' },
   { value: 'IA', label: 'Hogar inteligente e IA', corto: 'Hogar inteligente' },
+  { value: 'PLATAFORMA', label: 'Plataforma y SIM', corto: 'Plataforma o SIM' },
   { value: 'MAS', label: 'Más productos', corto: 'Producto' },
 ];
 
@@ -206,8 +207,11 @@ export interface Equipo {
   origen?: string;
 }
 
-/** Producto del catálogo de favoritos de Dropi (V9 y DropiSync): slug «d» + id de Dropi. */
-export const deDropi = (e: Equipo) => /^d\d+$/.test(e.slug);
+/**
+ * Producto de un catálogo grande sin compatibilidades declaradas: el feed del CRM (slug «prd-…»), antes los
+ * favoritos de Dropi (slug «d» + id). El configurador los agrupa por tipo y muestra una opción a la vez.
+ */
+export const deDropi = (e: Equipo) => /^(d\d+|prd-)/.test(e.slug);
 
 /** Un accesorio funciona con el rastreador si cualquiera de los dos declara al otro compatible. */
 export function funcionaCon(e: Equipo, gps: Equipo | undefined): boolean {

@@ -13,6 +13,8 @@ import java.math.BigDecimal;
  * Solo se vende hardware: los planes de rastreo (plan-…) se retiraron el 22 nov 2026 y ya no tienen precio.
  */
 @Component
+// Pendiente antes de habilitar el pago (app.checkout-habilitado): estos precios salen de la tabla producto, que
+// ya no se actualiza. Deben salir del feed del CRM, la única fuente desde IOT-CAT-03.
 public class Precios {
 
     public record Linea(Producto producto, String slug, String nombre, BigDecimal precio) {}

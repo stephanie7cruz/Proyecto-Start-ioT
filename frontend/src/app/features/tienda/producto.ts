@@ -25,7 +25,7 @@ import { ACTIVOS, cld, nombreCategoria, nombreVisible } from '../personaliza/con
         </ui-empty-state>
       } @else {
         @let p = producto()!;
-        <ui-breadcrumb [items]="[{ label: 'Inicio', link: '/' }, { label: 'Tienda', link: '/tienda' }, { label: p.nombre }]" />
+        <ui-breadcrumb [items]="[{ label: 'Inicio', link: '/' }, { label: 'Tienda', link: '/tienda' }, { label: nombreVisible(p.nombre) }]" />
         <div class="grid items-start gap-space-xl lg:grid-cols-12">
           <div class="flex flex-col gap-space-sm lg:col-span-7">
             <div class="relative aspect-square overflow-hidden rounded-lg border border-line bg-white" [style.view-transition-name]="'p-' + p.slug">
@@ -51,9 +51,15 @@ import { ACTIVOS, cld, nombreCategoria, nombreVisible } from '../personaliza/con
 
           <div class="flex flex-col gap-space-md lg:col-span-5">
             <ui-badge [tone]="p.categoria === 'GPS' ? 'brand' : 'highlight'">{{ nombreCategoria(p.categoria) }}</ui-badge>
-            <h1 class="text-headline-xl-mobile text-fg md:text-headline-xl">{{ p.nombre }}</h1>
+            <h1 class="text-headline-xl-mobile text-fg md:text-headline-xl">{{ nombreVisible(p.nombre) }}</h1>
             <p class="text-body-lg text-fg-muted">{{ p.descripcion }}</p>
             <p class="tnum text-display text-fg">{{ p.precio | cop }} <span class="text-label-md text-fg-subtle">COP, IVA incluido</span></p>
+            @if (p.bajoPedido) {
+              <p class="flex items-start gap-space-xs rounded-md bg-surface-2 p-space-sm text-body-md text-fg">
+                <ui-icon name="schedule" [size]="20" class="mt-0.5 text-highlight" />
+                <span><span class="block font-semibold">Bajo pedido</span>No lo tenemos en bodega: te confirmamos la fecha de entrega antes de cobrarte.</span>
+              </p>
+            }
 
             <div class="flex items-center gap-space-sm">
               <div class="flex items-center gap-1 rounded-md border border-line">
@@ -81,7 +87,7 @@ import { ACTIVOS, cld, nombreCategoria, nombreVisible } from '../personaliza/con
               @if (voltaje()) {
                 <p class="flex items-start gap-space-sm text-body-md text-fg"><ui-icon name="bolt" class="text-highlight" />Opera de {{ voltaje() }}</p>
               }
-              <p class="flex items-start gap-space-sm text-body-md text-fg"><ui-icon name="local_shipping" class="text-highlight" />Envío a toda Colombia con número de guía.</p>
+              <p class="flex items-start gap-space-sm text-body-md text-fg"><ui-icon name="local_shipping" class="text-highlight" />Envío a toda Colombia con número de guía, cuando el equipo esté listo.</p>
               <p class="flex items-start gap-space-sm text-body-md text-fg"><ui-icon name="verified" class="text-highlight" />Garantía legal y derecho de retracto de 5 días hábiles.</p>
             </ui-card>
 

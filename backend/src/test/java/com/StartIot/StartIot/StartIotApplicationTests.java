@@ -20,7 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.url=jdbc:h2:mem:test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH",
         "wompi.public-key=pub_test_x", "wompi.integrity-secret=test_integrity_x", "wompi.events-secret=test_events_x",
         "app.admin.email=admin@startiot.co", "app.admin.password=clave-admin-de-prueba", "app.tick-ms=3600000",
-        "app.internal-token=token-interno-de-prueba"})
+        "app.internal-token=token-interno-de-prueba", "app.checkout-habilitado=true"})
 @AutoConfigureMockMvc
 class StartIotApplicationTests {
 
@@ -28,7 +28,7 @@ class StartIotApplicationTests {
     @Autowired ObjectMapper mapper;
     @Autowired EnvioRepo envios;
     @Autowired OutboxRepo outbox;
-    @Autowired com.StartIot.StartIot.envio.DropiSync dropiSync;
+    @Autowired com.StartIot.StartIot.pedido.TiendaController tienda;
 
     @Test
     void firmasWompiCoincidenConLaDocumentacion() throws Exception {
@@ -70,12 +70,6 @@ class StartIotApplicationTests {
 
     @Test
     void loQueCambiaEnLaBaseDeDatosSaleEnElPortal() throws Exception {
-        // Tienda: nombre y precio editados en la tabla producto.
-        jdbc.update("UPDATE producto SET nombre = 'GPS Renombrado QA', precio = 123456 WHERE slug = 'strt7'");
-        mvc.perform(get("/api/tienda/productos/strt7")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.producto.nombre").value("GPS Renombrado QA"))
-                .andExpect(jsonPath("$.producto.precio").value(123456))
-                .andExpect(jsonPath("$.producto.instalacion").value("Lo conectas tú en segundos al encendedor."));
         // Start AI: el módulo editado en catalogo_ai cambia en el catálogo y en la cotización.
         String datos = jdbc.queryForObject("SELECT datos FROM catalogo_ai WHERE tipo = 'servicio' AND id_catalogo = 'ANG-02'", String.class);
         jdbc.update("UPDATE catalogo_ai SET datos = ? WHERE tipo = 'servicio' AND id_catalogo = 'ANG-02'",
@@ -85,29 +79,12 @@ class StartIotApplicationTests {
                 .andExpect(jsonPath("$.lineas[0].nombre").value("Nucleus Pro")).andExpect(jsonPath("$.implementacion").value(950000));
         // Se deja como estaba para las demás pruebas.
         jdbc.update("UPDATE catalogo_ai SET datos = ? WHERE tipo = 'servicio' AND id_catalogo = 'ANG-02'", datos);
-        jdbc.update("UPDATE producto SET nombre = 'GPS CIGARRETE', precio = 224000 WHERE slug = 'strt7'");
-    }
-
-    @Test
-    void elCrmCambiaProductosDeLaTiendaConSuToken() throws Exception {
-        String cambio = "{\"productos\":[{\"slug\":\"strt6\",\"nombre\":\"OBD Protrack desde el CRM\",\"precio\":210000},{\"slug\":\"no-existe\",\"precio\":1}]}";
-        mvc.perform(post("/internal/productos").contentType(MediaType.APPLICATION_JSON).content(cambio)).andExpect(status().isUnauthorized());
-        mvc.perform(post("/internal/productos").header("X-Internal-Token", "otro").contentType(MediaType.APPLICATION_JSON).content(cambio))
-                .andExpect(status().isUnauthorized());
-        mvc.perform(post("/internal/productos").header("X-Internal-Token", "token-interno-de-prueba").contentType(MediaType.APPLICATION_JSON).content(cambio))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.actualizados").value(1)).andExpect(jsonPath("$.noEncontrados[0]").value("no-existe"));
-        mvc.perform(get("/api/tienda/productos/strt6")).andExpect(jsonPath("$.producto.nombre").value("OBD Protrack desde el CRM"))
-                .andExpect(jsonPath("$.producto.precio").value(210000));
-        mvc.perform(get("/internal/productos").header("X-Internal-Token", "token-interno-de-prueba")).andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.slug == 'strt6')].nombre").value(org.hamcrest.Matchers.contains("OBD Protrack desde el CRM")));
-        jdbc.update("UPDATE producto SET nombre = 'OBD 6F PROTRACK', precio = 217600 WHERE slug = 'strt6'");
     }
 
     @Test
     void compraCompletaConWebhookFirmado() throws Exception {
-        mvc.perform(get("/api/tienda/productos")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(177));
-        mvc.perform(get("/api/tienda/productos/STRT3")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.producto.precio").value(153051)).andExpect(jsonPath("$.producto.costo").doesNotExist());
+        // Sin catálogo en el backend (IOT-CAT-03): la tienda lee el feed del CRM.
+        mvc.perform(get("/api/tienda/productos")).andExpect(status().is4xxClientError());
 
         // El precio que manda el navegador se ignora.
         String body = """
@@ -191,7 +168,7 @@ class StartIotApplicationTests {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         mvc.perform(get("/api/admin/resumen").header("Authorization", "Bearer " + admin)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.ventas").value(352499)).andExpect(jsonPath("$.porDespachar").value(1));
-        for (String vista : new String[]{"pedidos", "envios", "pagos", "productos", "gastos", "medios"}) {
+        for (String vista : new String[]{"pedidos", "envios", "pagos", "gastos", "medios"}) {
             mvc.perform(get("/api/admin/" + vista).header("Authorization", "Bearer " + admin)).andExpect(status().isOk());
         }
         mvc.perform(get("/api/admin/pedidos").header("Authorization", "Bearer " + admin)).andExpect(jsonPath("$[?(@.codigo == '" + codigo + "')].items").value(org.hamcrest.Matchers.contains(5)));
@@ -199,19 +176,6 @@ class StartIotApplicationTests {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"DESPACHADO\",\"transportadora\":\"Servientrega\",\"guia\":\"123\"}"))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/pedidos/" + codigo).header("Authorization", bearer)).andExpect(jsonPath("$.estado").value("DESPACHADO")).andExpect(jsonPath("$.guia").value("123"));
-        // Alta de productos de seguridad electrónica desde el admin
-        String nuevo = "{\"slug\":\"electroiman-280\",\"nombre\":\"Electroimán 280 kg\",\"categoria\":\"ACCESO\","
-                + "\"activos\":\"casa,negocio\",\"precio\":189000,\"imagen\":\"https://res.cloudinary.com/x/e.png\"}";
-        mvc.perform(post("/api/admin/productos").header("Authorization", bearer)
-                .contentType(MediaType.APPLICATION_JSON).content(nuevo)).andExpect(status().isForbidden());
-        mvc.perform(post("/api/admin/productos").header("Authorization", "Bearer " + admin)
-                .contentType(MediaType.APPLICATION_JSON).content(nuevo)).andExpect(status().isCreated());
-        mvc.perform(post("/api/admin/productos").header("Authorization", "Bearer " + admin)
-                .contentType(MediaType.APPLICATION_JSON).content(nuevo)).andExpect(status().isConflict());
-        mvc.perform(post("/api/admin/productos").header("Authorization", "Bearer " + admin)
-                .contentType(MediaType.APPLICATION_JSON).content(nuevo.replace("ACCESO", "OTRA"))).andExpect(status().isBadRequest());
-        mvc.perform(get("/api/tienda/productos/electroiman-280")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.producto.categoria").value("ACCESO"));
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
     }
 
@@ -235,7 +199,7 @@ class StartIotApplicationTests {
     }
 
     @Test
-    void leadsCuentasYKitsLleganAlCrmPorLaCola() throws Exception {
+    void leadsYCuentasLleganAlCrmPorLaCola() throws Exception {
         // Lead de cotización: se acepta aunque el CRM no esté configurado y queda en la cola.
         mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"contacto\":\"Ana\",\"email\":\"ana@empresa.co\",\"origenLead\":\"landing_saas\",\"apiKey\":\"x\",\"productos\":[{\"nombre\":\"NEXUS\",\"idCatalogo\":\"ANG-01\",\"precioUnitario\":1}]}"))
@@ -251,44 +215,28 @@ class StartIotApplicationTests {
                         .content("{\"nombre\":\"Rosa\",\"correo\":\"rosa@correo.co\",\"contrasena\":\"clave-segura-1\"}"))
                 .andExpect(status().isCreated());
         assertThat(outbox.findAll()).anyMatch(o -> o.getPayload().contains("rosa@correo.co") && o.getPayload().contains("\"cuenta\""));
-        // Kit guardado con correo → CRM; sin correo solo se guarda.
-        mvc.perform(post("/api/kits").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"linea\":\"startiot\",\"activo\":\"carro\",\"email\":\"kit@correo.co\",\"items\":[{\"slug\":\"d1732621\",\"cantidad\":1}]}"))
-                .andExpect(status().isCreated());
-        assertThat(outbox.findAll()).anyMatch(o -> o.getPayload().contains("kit@correo.co") && o.getPayload().contains("\"kit\""));
     }
 
     @Test
-    void catalogoDropiYSincronizacion() throws Exception {
-        // V9: los favoritos de Dropi se venden con su precio sugerido; los de juguetes van en MAS.
-        mvc.perform(get("/api/tienda/productos/d1732621")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.producto.categoria").value("GPS")).andExpect(jsonPath("$.producto.precio").value(30000));
-        mvc.perform(get("/api/tienda/productos/d571076")).andExpect(jsonPath("$.producto.categoria").value("MAS"));
-        // Sincronización: actualiza precio, stock e imagen; si se agota, se despublica.
-        JsonNode p = mapper.readTree("""
-                {"id":1732621,"name":"MINI RASTREADOR GPS","type":"SIMPLE","sale_price":"15600.00","suggested_price":"32000.00","active":true,
-                 "gallery":[{"urlS3":"colombia/products/1/a.jpg","main":false},{"urlS3":"colombia/products/1/b.jpg","main":true}],
-                 "warehouse_product":[{"stock":10,"warehouse":{"city":{"name":"BOGOTA"}}},{"stock":5}]}""");
-        var pr = dropiSync.aplicar(p);
-        assertThat(pr.getPrecio()).isEqualByComparingTo("32000");
-        assertThat(pr.getImagen()).isEqualTo("https://d39ru7awumhhs2.cloudfront.net/colombia/products/1/b.jpg");
-        assertThat(pr.getSpecs()).isEqualTo("Despacho desde Bogota,Stock 15");
-        assertThat(pr.isPublicado()).isTrue();
-        ((com.fasterxml.jackson.databind.node.ObjectNode) p).putArray("warehouse_product");
-        ((com.fasterxml.jackson.databind.node.ObjectNode) p).put("stock", 0);
-        assertThat(dropiSync.aplicar(p).isPublicado()).isFalse();
-        // Favorito nuevo: entra sin publicar para que el admin lo clasifique.
-        var nuevo = dropiSync.aplicar(mapper.readTree("{\"id\":999,\"name\":\"Nuevo\",\"sale_price\":\"1000\",\"suggested_price\":\"2000\",\"stock\":3}"));
-        assertThat(nuevo.isPublicado()).isFalse();
-        assertThat(nuevo.getSlug()).isEqualTo("d999");
-        // La respuesta de Dropi por id puede traer el producto en objects (objeto o lista), en data o suelto.
-        for (String r : new String[]{"{\"isSuccess\":true,\"objects\":{\"id\":7,\"name\":\"X\"}}", "{\"objects\":[{\"id\":7}]}",
-                "{\"data\":{\"id\":7}}", "{\"id\":7}"}) {
-            assertThat(com.StartIot.StartIot.envio.DropiSync.producto(mapper.readTree(r)).path("id").asInt()).isEqualTo(7);
+    void sinPagoHabilitadoElCheckoutResponde503() throws Exception {
+        // Así queda en todos los ambientes mientras no haya pasarela aprobada (app.checkout-habilitado=false por defecto).
+        org.springframework.test.util.ReflectionTestUtils.setField(tienda, "checkoutHabilitado", false);
+        try {
+            String bearer = "Bearer " + token(mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"nombre\":\"Caro\",\"correo\":\"caro@example.com\",\"contrasena\":\"clave-larga-caro\"}"))
+                    .andReturn().getResponse().getContentAsString());
+            mvc.perform(post("/api/pedidos").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content("""
+                            {"cliente":{"nombre":"Caro","email":"caro@example.com","telefono":"3001234567"},
+                             "direccion":{"departamento":"Antioquia","ciudad":"Medellín","linea1":"Cra 1 # 2-3"},
+                             "items":[{"slug":"strt100","cantidad":1}],"aceptaTerminos":true}"""))
+                    .andExpect(status().isServiceUnavailable());
+            mvc.perform(post("/api/pedidos/SIO-00000000/pago").header("Authorization", bearer)).andExpect(status().isServiceUnavailable());
+            // Tampoco hay rutas viejas del catálogo ni del guardado de kits contra la base anterior.
+            mvc.perform(post("/api/kits").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().is4xxClientError());
+            mvc.perform(get("/internal/productos").header("X-Internal-Token", "token-interno-de-prueba")).andExpect(status().is4xxClientError());
+        } finally {
+            org.springframework.test.util.ReflectionTestUtils.setField(tienda, "checkoutHabilitado", true);
         }
-        assertThat(com.StartIot.StartIot.envio.DropiSync.producto(mapper.readTree("{\"isSuccess\":false,\"message\":\"no\"}"))).isNull();
-        assertThat(dropiSync.configurado()).isFalse();
-        assertThat(dropiSync.sincronizar()).isZero();
     }
 
     private String token(String json) throws Exception {

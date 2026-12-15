@@ -501,7 +501,8 @@ export class Inicio {
   /** Edifica del mismo ambiente: login y, al entrar, el checkout con el código de referido prellenado. */
   protected readonly urlEdifica = `${environment.edificaUrl}/login?redirect=${encodeURIComponent('/checkout?ref=' + REFERIDO)}&ref=${REFERIDO}`;
   protected readonly confianza = [
-    { i: 'lock', t: 'Pago seguro', d: 'Tarjeta, PSE y Nequi con Wompi.' },
+    // El pago en línea está bloqueado (IOT-CAT-03): no se promete Wompi hasta que se habilite.
+    { i: 'chat', t: 'Pides por WhatsApp', d: 'Te confirmamos la fecha de entrega y cómo pagar.' },
     { i: 'local_shipping', t: 'Envío a toda Colombia', d: 'Sigue tu pedido con su código.' },
     { i: 'apartment', t: 'Empresa colombiana', d: `${EMPRESA.razonSocial} · NIT ${EMPRESA.nit}` },
     { i: 'verified_user', t: 'Garantía', d: 'Cambios y devoluciones según la ley.' },
