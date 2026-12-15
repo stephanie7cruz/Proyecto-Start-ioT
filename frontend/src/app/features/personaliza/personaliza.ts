@@ -2,10 +2,11 @@ import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { whatsapp } from '../../core/brand/empresa';
 import { CartService } from '../../core/cart/cart.service';
 import { Producto, TiendaService } from '../../core/services/tienda.service';
 import { CopPipe, UiButton, UiIcon, UiIconButton } from '../../shared/ui';
-import { ACTIVOS, ActivoId, Equipo, accesoriosDe, cld, deDropi, equiposDeEspacio, nombreVisible, funcionaCon, nombreCategoria, rastreadoresDe, requisitosDe } from './configurador.data';
+import { ACTIVOS, ActivoId, Equipo, accesoriosDe, cld, deDropi, equiposDeEspacio, nombreVisible, funcionaCon, nombreCategoria, paraQue, rastreadoresDe, requisitosDe } from './configurador.data';
 import { SioKit3d } from './kit-3d';
 import { SioKitFoto, TarjetaKit } from './kit-foto';
 
@@ -25,6 +26,8 @@ const KITS_KEY = 'siot-kits-v1';
  * el kit en curso y Mis kits (tocar uno lo abre en el lienzo para editarlo). Paso 2: resumen → carrito.
  * Solo hardware (sin planes) y sin instalación. `embebido`: dentro del inicio, sin título propio ni cambio de URL.
  */
+const UNIDAD: Partial<Record<ActivoId, string>> = { flotas: 'vehículo de la flota', carga: 'envío', negocio: 'oficina o local', personas: 'persona', mascotas: 'mascota' };
+
 @Component({
   selector: 'app-personaliza',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,7 +48,21 @@ export class Personaliza {
   readonly embebido = input(false);
   private equipoAplicado = false;
 
-  protected readonly activos = ACTIVOS;
+  /**
+   * Solo los escenarios con equipos para elegir. Antes salían los 11 y «Mascotas» no tenía ninguno: el kit prometía lo
+   * que no existe (prueba de usuario de QE, 2026-12-15). Mientras el catálogo carga, o si se cae, se muestran todos.
+   * El elegido se queda aunque no tenga equipos (llegó por ?activo=): la lista dice que no hay y ofrece WhatsApp.
+   */
+  protected readonly activos = computed(() => {
+    const cat = this.catalogo();
+    if (!cat.length) return ACTIVOS;
+    return ACTIVOS.filter((a) =>
+      a.id === this.activoId() ||
+      (a.grupo === 'espacio' ? equiposDeEspacio(a.id, cat) : rastreadoresDe(a.id, cat, a.puntos.length - 1)).length > 0,
+    );
+  });
+  protected readonly paraQue = paraQue;
+  protected readonly whatsappKit = (activo: string) => whatsapp('Hola, quiero armar un kit para ' + activo.toLowerCase() + '. ¿Qué me recomiendan?');
   protected readonly cld = cld;
   protected readonly nombreCategoria = nombreCategoria;
 
@@ -200,6 +217,11 @@ export class Personaliza {
     return k.equipos.reduce((t, e) => t + e.precio, 0) * k.cantidad;
   }
 
+  /** «Uno por cada …»: con la palabra que se cuenta, no el nombre del escenario («Uno por cada flotas»). */
+  protected unidad(id: ActivoId): string {
+    return UNIDAD[id] ?? this.nombreActivo(id).toLowerCase();
+  }
+
   protected nombreActivo(id: ActivoId): string {
     return ACTIVOS.find((a) => a.id === id)?.nombre ?? id;
   }
@@ -209,6 +231,9 @@ export class Personaliza {
   }
 
   protected ir(p: 1 | 2): void {
+    // Q-KIT-01: «Revisar mis kits» con equipos marcados guardaba solo los kits anteriores; el resumen y el carrito
+    // perdían el kit en curso sin aviso y el total bajaba (.442.134 → .067). Ir al resumen lo guarda primero.
+    if (p === 2 && this.seleccionados().length) this.guardarKit();
     if (p === 1 && this.agregadoCarrito()) { this.agregadoCarrito.set(false); this.enviado.set(null); }
     this.paso.set(p);
     if (this.browser && !this.embebido()) window.scrollTo({ top: 0, behavior: 'smooth' });

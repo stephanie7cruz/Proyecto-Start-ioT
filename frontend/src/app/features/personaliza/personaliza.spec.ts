@@ -114,4 +114,41 @@ describe('Personaliza (docs/DISENO_FRONT.md §4.5)', () => {
     expect(cart.list().find((i) => i.slug === 'strt3')?.cantidad).withContext('el GPS del kit guardado y el del kit en curso').toBe(2);
     cart.clear();
   });
+
+  it('Q-KIT-01: guardar un kit, marcar otro y «Revisar mis kits» conserva los dos; el carrito suma lo mismo que el paso 1', () => {
+    const f = crear();
+    const el: HTMLElement = f.nativeElement;
+    const cart = TestBed.inject(CartService);
+    cart.clear();
+    const totalPedido = () => el.querySelector('aside[aria-label="Tu pedido"] p.tnum')?.textContent?.trim();
+    boton(el, 'Elegir BOTÓN SOS').click();
+    f.detectChanges();
+    porTexto(el, 'Guardar kit y armar otro').click();
+    f.detectChanges();
+    boton(el, 'Elegir GPS VT08F (lista)').click();
+    f.detectChanges();
+    const paso1 = totalPedido();
+    porTexto(el, 'Revisar mis kits').click();
+    f.detectChanges();
+    expect(el.textContent).withContext('el resumen muestra el mismo total del paso 1').toContain(paso1!);
+    porTexto(el, 'Agregar al carrito').click();
+    f.detectChanges();
+    expect(el.textContent).toContain(paso1!);
+    const enCarrito = cart.total().toLocaleString('es-CO');
+    expect(paso1).withContext('el carrito recibe lo que se vio en el paso 1').toContain(enCarrito);
+    cart.clear();
+  });
+
+  it('textos: singular y plural de accesorios, «Uno por cada vehículo de la flota» y escenarios sin equipos ocultos', () => {
+    const f = crear();
+    const el: HTMLElement = f.nativeElement;
+    expect(el.textContent).not.toContain('accesorio(s)');
+    const escenarios = [...el.querySelectorAll('[role="radiogroup"] [role="radio"]')].map((b) => b.textContent?.trim());
+    // El catálogo de prueba trae equipos para todos: aquí no se oculta ninguno. Con el feed real (Mascotas en 0) lo
+    // verifica Playwright (IOT_KIT_01_REPORT.md).
+    expect(escenarios.length).toBe(11);
+    f.componentRef.setInput('activo', 'flotas');
+    f.detectChanges();
+    expect(el.textContent).toContain('Uno por cada vehículo de la flota');
+  });
 });

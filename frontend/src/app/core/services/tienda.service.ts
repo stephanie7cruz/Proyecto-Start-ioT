@@ -20,6 +20,7 @@ export interface ProductoFeed {
   disponibilidad?: string;
   stock?: number | null;
   imagen?: string;
+  descripcion?: string;
 }
 
 export interface Medio {
@@ -128,13 +129,34 @@ export function activosDe(categoria: string, nombre: string): string[] {
  */
 const urlImagen = (i?: string) => (i && /^https:\/\//.test(i) && !/=$/.test(i.trim()) ? i.trim() : null);
 
+/**
+ * Nombres del maestro en MAYÚSCULAS → oración, conservando siglas y referencias. Solo cambia mayúsculas: no corrige
+ * ortografía ni traduce («pltaforma», «annual» se arreglan en el CRM). Se aplica en desdeFeed para que la tienda,
+ * el kit, el carrito y el mensaje de WhatsApp muestren el mismo nombre: antes el kit lo normalizaba y el carrito no,
+ * y parecían productos distintos (prueba de usuario de QE, 2026-12-15).
+ */
+export function nombreVisible(n: string): string {
+  if (!n || n !== n.toUpperCase()) return n;
+  const siglas = /^(GPS|NVR|DVR|HD|RFID|IP|WIFI|LED|SOS|GSM|USB|4G|2K|OBD|LTE|BLE|ADAS|PIR|AI|IA)$/;
+  const partes = n.split(' ');
+  return partes
+    .map((p, i) => {
+      // Se conservan siglas, códigos con números (A050, GF07, 64GB, 7") y unidades tras un número (12 V, 2 A).
+      if (siglas.test(p) || /\d/.test(p) || (p.length <= 2 && i > 0 && /\d$/.test(partes[i - 1]))) return p;
+      const m = p.toLowerCase();
+      return i === 0 ? m.charAt(0).toUpperCase() + m.slice(1) : m;
+    })
+    .join(' ');
+}
+
 export function desdeFeed(p: ProductoFeed): Producto {
   const categoria = categoriaDe(p.categoria, p.nombre);
   const disponibilidad = (p.disponibilidad || 'BAJO PEDIDO').toUpperCase();
   return {
     slug: p.id.toLowerCase(),
-    nombre: p.nombre.trim(),
-    descripcion: '',
+    nombre: nombreVisible(p.nombre.trim()),
+    // El feed v27 no trae descripción; si el CRM la agrega, la ficha la muestra sin más cambios.
+    descripcion: (p.descripcion ?? '').trim(),
     categoria,
     activos: activosDe(categoria, p.nombre),
     // El CRM guarda precios con decimales de su fórmula (721067.01): en COP se cobra el peso entero.

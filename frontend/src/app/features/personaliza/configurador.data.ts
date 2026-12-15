@@ -173,22 +173,31 @@ export const CATEGORIAS: { value: string; label: string; corto: string }[] = [
   { value: 'MAS', label: 'Más productos', corto: 'Producto' },
 ];
 
-/** Nombres de proveedor en MAYÚSCULAS → formato de oración (las siglas se conservan). */
-export function nombreVisible(n: string): string {
-  if (!n || n !== n.toUpperCase()) return n;
-  const siglas = /^(GPS|NVR|DVR|HD|RFID|IP|WIFI|LED|SOS|GSM|USB|4G|2K|OBD|LTE|BLE|ADAS|PIR|AI|IA)$/;
-  const partes = n.split(' ');
-  return partes
-    .map((p, i) => {
-      // Se conservan siglas, códigos con números (A050, GF07, 64GB, 7") y unidades tras un número (12 V, 2 A).
-      if (siglas.test(p) || /\d/.test(p) || (p.length <= 2 && i > 0 && /\d$/.test(partes[i - 1]))) return p;
-      const m = p.toLowerCase();
-      return i === 0 ? m.charAt(0).toUpperCase() + m.slice(1) : m;
-    })
-    .join(' ');
-}
+// Vive en TiendaService: el nombre se normaliza una vez al leer el feed (IOT-KIT-01, prueba de usuario de QE).
+export { nombreVisible } from '../../core/services/tienda.service';
 
 export const nombreCategoria = (c: string) => CATEGORIAS.find((x) => x.value === c)?.corto ?? 'Equipo';
+
+/**
+ * Para qué sirve cada tipo de equipo. El feed no trae descripción y la ficha solo decía nombre y precio: «Meitrack
+ * P88L» no le dice nada a quien no es técnico (prueba de usuario de QE, 2026-12-15). Es una frase por categoría, cierta
+ * para cualquier equipo de ese tipo; no describe un modelo concreto.
+ */
+const PARA_QUE: Record<string, string> = {
+  GPS: 'Te muestra en el celular dónde está, en tiempo real.',
+  ACCESORIO: 'Se conecta a tu rastreador GPS y le suma una función.',
+  CAMARA: 'Graba y te deja ver en vivo desde el celular.',
+  ACCESO: 'Controla quién entra: tarjeta, huella o clave.',
+  TELEPORTERO: 'Ves y hablas con quien llega a tu puerta.',
+  CERRADURA: 'Abre la puerta sin llave.',
+  SENSOR: 'Detecta lo que pasa (movimiento, una puerta abierta) y te avisa.',
+  COMPLEMENTO: 'Otro equipo de tu kit lo necesita para funcionar.',
+  ALARMA: 'Suena y te avisa cuando algo pasa.',
+  CORTE: 'Bloquea el encendido del vehículo a distancia.',
+  IA: 'Controla y automatiza tu espacio desde el celular.',
+  PLATAFORMA: 'El servicio con el que ves tus equipos en la app.',
+};
+export const paraQue = (e: Equipo) => e.descripcion || PARA_QUE[e.categoria] || '';
 
 /** Producto del catálogo (forma mínima que usa el configurador; coincide con Producto de TiendaService). */
 export interface Equipo {

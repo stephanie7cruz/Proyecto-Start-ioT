@@ -26,7 +26,7 @@
   <!-- ═══════════ 1 · ELIGE TUS EQUIPOS ═══════════ -->
   @if (p === 1) {
     <div role="radiogroup" aria-label="¿Qué quieres proteger?" class="-mx-4 flex snap-x gap-space-xs overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
-      @for (a of activos; track a.id) {
+      @for (a of activos(); track a.id) {
         @let actual = a.id === c.id;
         <button
           type="button"
@@ -72,8 +72,9 @@
         }
         @if (sinCupo()) {
           <p class="text-body-sm text-fg-muted">
-            {{ gps()?.nombre }} admite {{ sinCupo() }} accesorio(s) más:
-            <a routerLink="/tienda" [queryParams]="{ para: c.id }" class="text-brand-text underline">verlos en la tienda</a>
+            <!-- Antes «(nombre del GPS) admite N accesorio(s) más»: sin GPS empezaba a media frase (QE, 2026-12-15). -->
+            Hay {{ sinCupo() === 1 ? '1 accesorio más compatible' : sinCupo() + ' accesorios más compatibles' }}:
+            <a routerLink="/tienda" [queryParams]="{ para: c.id }" class="text-brand-text underline">{{ sinCupo() === 1 ? 'verlo' : 'verlos' }} en la tienda</a>
           </p>
         }
 
@@ -156,7 +157,13 @@
               }
             </ul>
           } @else if (!tienda.catalogoCaido()) {
-            <p class="text-body-md text-fg-muted" role="status">{{ cargandoCatalogo() ? 'Cargando los equipos…' : 'Aún no tenemos equipos para ' + c.nombre + '. Escríbenos y te asesoramos.' }}</p>
+            <p class="text-body-md text-fg-muted" role="status">{{ cargandoCatalogo() ? 'Cargando los equipos…' : 'Aún no tenemos equipos para ' + c.nombre + ' en la tienda.' }}</p>
+          }
+          <!-- Con 0 o 1 equipo el kit no alcanza para «proteger la finca»: se ofrece armarlo con una persona (QE, 2026-12-15). -->
+          @if (!cargandoCatalogo() && !tienda.catalogoCaido() && tarjetas().length <= 1) {
+            <a [href]="whatsappKit(c.nombre)" target="_blank" rel="noopener" class="mt-space-sm flex min-h-11 items-center gap-space-xs rounded-md border border-line p-space-sm text-label-md font-semibold text-brand-text hover:bg-surface-2">
+              <ui-icon name="chat" [size]="20" />¿No ves lo que buscas? Te armamos el kit por WhatsApp
+            </a>
           }
         </section>
 
@@ -166,7 +173,7 @@
             <ui-icon name="schedule" [size]="18" class="mt-px shrink-0 text-highlight" />Bajo pedido: te confirmamos la fecha de entrega antes de cobrarte.
           </p>
           <div class="flex items-center justify-between gap-space-sm">
-            <span class="text-label-md text-fg" id="cantidad-kit">Kits iguales <span class="block text-body-sm font-normal text-fg-muted">Uno por cada {{ c.nombre.toLowerCase() }}</span></span>
+            <span class="text-label-md text-fg" id="cantidad-kit">Kits iguales <span class="block text-body-sm font-normal text-fg-muted">Uno por cada {{ unidad(c.id) }}</span></span>
             <span class="flex items-center rounded-md border border-line" role="group" aria-labelledby="cantidad-kit">
               <button uiIconButton variant="ghost" type="button" class="size-10" aria-label="Uno menos" [disabled]="cantidad() === 1" (click)="cambiarCantidad(-1)"><ui-icon name="remove" /></button>
               <span class="tnum w-7 text-center text-title-md text-fg" aria-live="polite">{{ cantidad() }}</span>
@@ -313,7 +320,9 @@
       <span class="tnum block text-title-lg font-bold text-brand-text">{{ e.precio | cop }}</span>
     </span>
   </div>
-  <p class="mt-space-xs text-body-sm text-fg-muted">{{ e.descripcion }}</p>
+  @if (paraQue(e)) {
+    <p class="mt-space-xs text-body-sm text-fg-muted">{{ paraQue(e) }}</p>
+  }
   @if (requisitosFicha().length) {
     <div class="mt-space-sm rounded-md bg-surface-2 p-space-sm">
       <p class="text-label-md font-semibold text-fg">Para funcionar necesita</p>
