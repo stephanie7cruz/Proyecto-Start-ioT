@@ -2,7 +2,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, portal-v2]
+    branches: [develop, staging, production, portal-v2]
 
 permissions:
   contents: read

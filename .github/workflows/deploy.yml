@@ -1,12 +1,16 @@
 # Despliegue a Cloud Run con Workload Identity Federation (sin llaves JSON).
-# main → staging automático. Producción: "Run workflow" con entorno=prod (el entorno "prod" de GitHub exige aprobación).
+# Ramas como AgentWallet: develop → staging → production.
+#   develop: solo CI (dev es local, sin costo en GCP).
+#   staging: cada push despliega a startiot-staging.
+#   production: "Run workflow" desde la rama production con entorno=prod. GitHub Free no protege entornos
+#   en repos privados, así que la guarda de rama de abajo es la que impide desplegar prod desde otra rama.
 # Variables de cada ENTORNO de GitHub (staging / prod), como AgentWallet: GCP_PROJECT (startiot-staging | startiot-prod),
 # WIF_PROVIDER y DEPLOYER_SA (salidas de `tf.sh <ambiente> output`), API_URL (api_uri mientras no haya DNS),
 # EDIFICA_URL (landing de AgentWallet del MISMO ambiente: staging → https://aw-landing-staging-714734247929.us-central1.run.app, prod → https://agentwallet.co).
 name: Deploy
 on:
   push:
-    branches: [main]
+    branches: [staging]
   workflow_dispatch:
     inputs:
       entorno:
@@ -29,6 +33,9 @@ jobs:
       REGISTRO: us-central1-docker.pkg.dev/${{ vars.GCP_PROJECT }}/startiot
       SUFIJO: ${{ (inputs.entorno || 'staging') == 'prod' && '' || '-staging' }}
     steps:
+      - name: Guarda de rama
+        if: (inputs.entorno || 'staging') == 'prod' && github.ref != 'refs/heads/production'
+        run: echo "prod solo se despliega desde la rama production" && exit 1
       - uses: actions/checkout@v4
       - uses: google-github-actions/auth@v2
         with:
