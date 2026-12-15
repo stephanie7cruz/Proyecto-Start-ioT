@@ -337,11 +337,23 @@ export class Personaliza {
     this.kits.update((l) => l.map((x) => (x.id === k.id ? { ...x, cantidad: Math.min(99, Math.max(1, x.cantidad + delta)) } : x)));
   }
 
-  /** Lienzo → carrito en un paso: el escudo en curso va directo al carrito y el resumen confirma. */
+  /** Hay algo que llevar al carrito: el kit en curso o alguno guardado. */
+  protected readonly hayAlgo = computed(() => this.seleccionados().length > 0 || this.kits().length > 0);
+  /** Catálogo aún sin llegar (y sin error): la lista dice «Cargando», no «no hay equipos». */
+  protected readonly cargandoCatalogo = computed(() => !this.catalogo().length && !this.tienda.catalogoCaido());
+
+  /**
+   * Lienzo → carrito en un paso: van los kits guardados y el que está en curso, es decir, exactamente lo que suma
+   * «Total de tu pedido». Antes solo iba el kit en curso y los guardados se quedaban atrás aunque el total los
+   * incluía: el carrito no coincidía con el número que el cliente había visto (IOT-KIT-01).
+   */
   protected agregarKitAlCarrito(): void {
-    const kit: Kit = { id: Date.now(), activo: this.activoId(), equipos: this.seleccionados(), cantidad: this.cantidad() };
-    if (this.editando()) this.kits.update((l) => l.filter((x) => x.id !== this.editando()));
-    this.enviar([kit]);
+    const guardados = this.kits().filter((x) => x.id !== this.editando());
+    const actual: Kit[] = this.seleccionados().length
+      ? [{ id: Date.now(), activo: this.activoId(), equipos: this.seleccionados(), cantidad: this.cantidad() }]
+      : [];
+    this.enviar([...guardados, ...actual]);
+    this.kits.set([]);
     this.quitarSeleccion();
     this.ir(2);
   }
