@@ -66,6 +66,8 @@ public class PedidoService {
 
     @Transactional
     public Dto.CheckoutOut crear(Dto.CheckoutIn in, String cuentaCorreo) {
+        // Feed caído (503) o producto ausente (400): la transacción se revierte y no queda nada guardado.
+        Map<String, Precios.Linea> vigentes = precios.vigentes();
         Cliente c = new Cliente();
         c.setNombre(in.cliente().nombre().trim());
         c.setEmail(in.cliente().email().trim().toLowerCase());
@@ -90,10 +92,9 @@ public class PedidoService {
         p.setCuentaCorreo(cuentaCorreo == null ? null : cuentaCorreo.trim().toLowerCase());
         BigDecimal subtotal = BigDecimal.ZERO;
         for (Dto.ItemIn i : in.items()) {
-            Precios.Linea linea = precios.precio(i.slug());
+            Precios.Linea linea = Precios.de(vigentes, i.slug());
             PedidoItem item = new PedidoItem();
             item.setPedido(p);
-            item.setProducto(linea.producto());
             item.setSlug(linea.slug());
             item.setNombre(linea.nombre());
             item.setPrecioUnitario(linea.precio());
@@ -103,7 +104,7 @@ public class PedidoService {
             subtotal = subtotal.add(linea.precio().multiply(BigDecimal.valueOf(i.cantidad())));
         }
         if (subtotal.signum() <= 0) throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "El pedido no tiene valor a pagar.");
-        validarKits(p);
+        validarKits(p, vigentes);
         p.setSubtotal(subtotal);
         p.setEnvio(costoEnvio);
         p.setTotal(subtotal.add(costoEnvio));
@@ -274,24 +275,21 @@ public class PedidoService {
 
     /**
      * Cada equipo llega con lo que necesita para funcionar: un accesorio de vehículo necesita un GPS y cada producto
-     * con «requiere» (ramal, fuente, memoria, panel de alarma…) necesita esos productos en el mismo pedido.
+     * con «requiere» en el feed necesita esos productos en el mismo pedido. Categorías y requisitos salen del feed
+     * (IOT-CAT-06), no de la tabla producto.
      */
-    static void validarKits(Pedido p) {
+    static void validarKits(Pedido p, Map<String, Precios.Linea> vigentes) {
         int gps = 0;
         boolean accesorios = false;
         java.util.Set<String> slugs = new java.util.HashSet<>();
-        for (PedidoItem i : p.getItems()) {
-            if (i.getProducto() != null) slugs.add(i.getProducto().getSlug().toLowerCase());
-        }
+        for (PedidoItem i : p.getItems()) slugs.add(i.getSlug());
         java.util.Set<String> faltan = new java.util.TreeSet<>();
         for (PedidoItem i : p.getItems()) {
-            Producto prod = i.getProducto();
-            if (prod == null) continue;
-            if ("GPS".equals(prod.getCategoria())) gps += i.getCantidad();
-            else if ("ACCESORIO".equals(prod.getCategoria())) accesorios = true;
-            if (prod.getRequiere() == null) continue;
-            for (String r : prod.getRequiere().split(",")) {
-                if (!r.isBlank() && !slugs.contains(r.trim().toLowerCase())) faltan.add(prod.getNombre() + " necesita " + r.trim().toUpperCase());
+            Precios.Linea l = vigentes.get(i.getSlug());
+            if ("GPS".equals(l.categoria())) gps += i.getCantidad();
+            else if ("ACCESORIO".equals(l.categoria())) accesorios = true;
+            for (String r : l.requiere()) {
+                if (!slugs.contains(r)) faltan.add(l.nombre() + " necesita " + r.toUpperCase());
             }
         }
         if (gps == 0 && accesorios) {

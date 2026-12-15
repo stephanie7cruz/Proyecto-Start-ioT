@@ -5,6 +5,7 @@ import com.StartIot.StartIot.repository.Repos.EnvioRepo;
 import com.StartIot.StartIot.repository.Repos.OutboxRepo;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -29,6 +30,22 @@ class StartIotApplicationTests {
     @Autowired EnvioRepo envios;
     @Autowired OutboxRepo outbox;
     @Autowired com.StartIot.StartIot.pedido.TiendaController tienda;
+    @Autowired com.StartIot.StartIot.pedido.Precios precios;
+    @Autowired com.StartIot.StartIot.repository.Repos.PedidoRepo pedidosRepo;
+    /** El feed del CRM (IOT-CAT-06): de aquí salen los precios del pedido. */
+    @org.springframework.test.context.bean.override.mockito.MockitoBean com.StartIot.StartIot.crm.CrmClient crm;
+
+    @BeforeEach
+    void feedDelCrm() throws Exception {
+        org.mockito.Mockito.when(crm.get("productos")).thenReturn("""
+                {"success":true,"data":[
+                 {"id":"PRD-SIOT-STRT3","nombre":"GPS 4G","categoria":"GPS","precio":153051.14},
+                 {"id":"PRD-SIOT-STRT8","nombre":"Relé de corte","categoria":"ACCESORIO","precio":7997},
+                 {"id":"PRD-SIOT-STRT10","nombre":"Ramal","categoria":"CABLE","precio":19200},
+                 {"id":"PRD-SIOT-STRT100","nombre":"Cerradura","categoria":"CONTROL DE ACCESO","precio":250000},
+                 {"id":"PRD-SIOT-STRT201","nombre":"Teleportero","categoria":"CÁMARAS","precio":300000,"requiere":"PRD-SIOT-STRT202"},
+                 {"id":"PRD-SIOT-STRT202","nombre":"Fuente 12 V","categoria":"FUENTE DE ALIMENTACIÓN","precio":30000}]}""");
+    }
 
     @Test
     void firmasWompiCoincidenConLaDocumentacion() throws Exception {
@@ -90,7 +107,7 @@ class StartIotApplicationTests {
         String body = """
                 {"cliente":{"nombre":"Ana Pérez","email":"ana@example.com","telefono":"3001234567"},
                  "direccion":{"departamento":"Antioquia","ciudad":"Medellín","linea1":"Cra 1 # 2-3"},
-                 "items":[{"slug":"STRT3","cantidad":2,"precio":1},{"slug":"STRT8","cantidad":1},{"slug":"strt10","cantidad":2}],
+                 "items":[{"slug":"PRD-SIOT-STRT3","cantidad":2,"precio":1},{"slug":"PRD-SIOT-STRT8","cantidad":1},{"slug":"prd-siot-strt10","cantidad":2}],
                  "aceptaTerminos":true}""";
         // Pagar exige sesión: sin cuenta, 401.
         mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isUnauthorized());
@@ -108,23 +125,23 @@ class StartIotApplicationTests {
         assertThat(url).contains("public-key=pub_test_x").contains("amount-in-cents=35249900").contains("signature:integrity=");
         String referencia = url.replaceAll(".*reference=([^&]+).*", "$1");
 
-        mvc.perform(post("/api/pedidos").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(body.replace("STRT3", "NOEXISTE")))
-                .andExpect(status().isUnprocessableEntity());
+        mvc.perform(post("/api/pedidos").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(body.replace("PRD-SIOT-STRT3", "NOEXISTE")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("NOEXISTE")));
         // Accesorio sin GPS: se rechaza (antes se podía quitar el GPS del carrito y pagar lo demás).
         mvc.perform(post("/api/pedidos").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
-                        .content(body.replace("\"slug\":\"STRT3\",\"cantidad\":2,\"precio\":1", "\"slug\":\"STRT8\",\"cantidad\":1")))
+                        .content(body.replace("\"slug\":\"PRD-SIOT-STRT3\",\"cantidad\":2,\"precio\":1", "\"slug\":\"PRD-SIOT-STRT8\",\"cantidad\":1")))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("GPS")));
         // Ya no se venden planes de rastreo (22 nov 2026).
         mvc.perform(post("/api/pedidos").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
-                        .content(body.replace("\"slug\":\"STRT8\",\"cantidad\":1", "\"slug\":\"plan-start-carro-3\",\"cantidad\":2")))
-                .andExpect(status().isUnprocessableEntity());
+                        .content(body.replace("\"slug\":\"PRD-SIOT-STRT8\",\"cantidad\":1", "\"slug\":\"plan-start-carro-3\",\"cantidad\":2")))
+                .andExpect(status().isBadRequest());
         // Cada producto necesita lo que lo hace funcionar: el teleportero sin su fuente se rechaza.
         mvc.perform(post("/api/pedidos").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
-                        .content(body.replace("{\"slug\":\"STRT3\",\"cantidad\":2,\"precio\":1},{\"slug\":\"STRT8\",\"cantidad\":1},{\"slug\":\"strt10\",\"cantidad\":2}", "{\"slug\":\"strt201\",\"cantidad\":1}")))
+                        .content(body.replace("{\"slug\":\"PRD-SIOT-STRT3\",\"cantidad\":2,\"precio\":1},{\"slug\":\"PRD-SIOT-STRT8\",\"cantidad\":1},{\"slug\":\"prd-siot-strt10\",\"cantidad\":2}", "{\"slug\":\"prd-siot-strt201\",\"cantidad\":1}")))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("STRT202")));
         // Un kit de casa (control de acceso) no necesita GPS.
         mvc.perform(post("/api/pedidos").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
-                        .content(body.replace("{\"slug\":\"STRT3\",\"cantidad\":2,\"precio\":1},{\"slug\":\"STRT8\",\"cantidad\":1},{\"slug\":\"strt10\",\"cantidad\":2}", "{\"slug\":\"strt100\",\"cantidad\":1}")))
+                        .content(body.replace("{\"slug\":\"PRD-SIOT-STRT3\",\"cantidad\":2,\"precio\":1},{\"slug\":\"PRD-SIOT-STRT8\",\"cantidad\":1},{\"slug\":\"prd-siot-strt10\",\"cantidad\":2}", "{\"slug\":\"prd-siot-strt100\",\"cantidad\":1}")))
                 .andExpect(status().isCreated());
         // Reintentar el pago de un pedido pendiente no crea otro pedido.
         mvc.perform(post("/api/pedidos/" + codigo + "/pago").header("Authorization", bearer)).andExpect(status().isOk())
@@ -218,6 +235,24 @@ class StartIotApplicationTests {
     }
 
     @Test
+    void conElFeedCaidoElPedidoNoSeCreaConPreciosViejos() throws Exception {
+        String bearer = "Bearer " + token(mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nombre\":\"Dani\",\"correo\":\"dani@example.com\",\"contrasena\":\"clave-larga-dani\"}"))
+                .andReturn().getResponse().getContentAsString());
+        long antes = pedidosRepo.count();
+        org.springframework.test.util.ReflectionTestUtils.setField(precios, "cache", null); // como si el TTL hubiera vencido
+        org.mockito.Mockito.when(crm.get("productos")).thenThrow(new java.io.IOException("CRM respondió HTTP 500"));
+        mvc.perform(post("/api/pedidos").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"cliente":{"nombre":"Dani","email":"dani@example.com","telefono":"3001234567"},
+                         "direccion":{"departamento":"Antioquia","ciudad":"Medellín","linea1":"Cra 1 # 2-3"},
+                         "items":[{"slug":"prd-siot-strt100","cantidad":1}],"aceptaTerminos":true}"""))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("precios")));
+        assertThat(pedidosRepo.count()).isEqualTo(antes);
+        org.springframework.test.util.ReflectionTestUtils.setField(precios, "cache", null);
+    }
+
+    @Test
     void sinPagoHabilitadoElCheckoutResponde503() throws Exception {
         // Así queda en todos los ambientes mientras no haya pasarela aprobada (app.checkout-habilitado=false por defecto).
         org.springframework.test.util.ReflectionTestUtils.setField(tienda, "checkoutHabilitado", false);
@@ -228,7 +263,7 @@ class StartIotApplicationTests {
             mvc.perform(post("/api/pedidos").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content("""
                             {"cliente":{"nombre":"Caro","email":"caro@example.com","telefono":"3001234567"},
                              "direccion":{"departamento":"Antioquia","ciudad":"Medellín","linea1":"Cra 1 # 2-3"},
-                             "items":[{"slug":"strt100","cantidad":1}],"aceptaTerminos":true}"""))
+                             "items":[{"slug":"prd-siot-strt100","cantidad":1}],"aceptaTerminos":true}"""))
                     .andExpect(status().isServiceUnavailable());
             mvc.perform(post("/api/pedidos/SIO-00000000/pago").header("Authorization", bearer)).andExpect(status().isServiceUnavailable());
             // Tampoco hay rutas viejas del catálogo ni del guardado de kits contra la base anterior.
