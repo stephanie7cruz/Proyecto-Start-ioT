@@ -104,11 +104,11 @@ describe('Personaliza (docs/DISENO_FRONT.md §4.5)', () => {
     f.detectChanges();
     porTexto(el, 'Guardar kit y armar otro').click();
     f.detectChanges();
-    boton(el, 'Elegir GPS VT08F (lista)').click();
+    boton(el, 'Elegir GPS VT08F').click();
     f.detectChanges();
     const total = el.querySelector('aside[aria-label="Tu pedido"] p.tnum')?.textContent;
     expect(total).withContext('guardado 180.248 + en curso').not.toContain('180.248');
-    boton(el, 'Agregar al carrito (barra inferior)').click();
+    porTexto(el, 'Agregar al carrito').click();
     f.detectChanges();
     expect(cart.list().map((i) => i.slug)).toEqual(['strt3', 'strt8', 'strt10']);
     expect(cart.list().find((i) => i.slug === 'strt3')?.cantidad).withContext('el GPS del kit guardado y el del kit en curso').toBe(2);
@@ -125,7 +125,7 @@ describe('Personaliza (docs/DISENO_FRONT.md §4.5)', () => {
     f.detectChanges();
     porTexto(el, 'Guardar kit y armar otro').click();
     f.detectChanges();
-    boton(el, 'Elegir GPS VT08F (lista)').click();
+    boton(el, 'Elegir GPS VT08F').click();
     f.detectChanges();
     const paso1 = totalPedido();
     porTexto(el, 'Revisar mis kits').click();
@@ -150,5 +150,51 @@ describe('Personaliza (docs/DISENO_FRONT.md §4.5)', () => {
     f.componentRef.setInput('activo', 'flotas');
     f.detectChanges();
     expect(el.textContent).toContain('Uno por cada vehículo de la flota');
+  });
+
+  it('IOT-KIT-02: el vehículo no gira solo; lo gira quien lo arrastra', () => {
+    const f = crear();
+    const visor = (f.nativeElement as HTMLElement).querySelector('model-viewer')!;
+    expect(visor).withContext('carro usa el visor 3D').toBeTruthy();
+    expect(visor.hasAttribute('auto-rotate')).withContext('sin auto-rotate (Cristian, 15 dic 2026)').toBeFalse();
+    expect(visor.hasAttribute('rotation-per-second')).toBeFalse();
+    expect(visor.hasAttribute('camera-controls')).withContext('se gira arrastrando').toBeTrue();
+  });
+
+  it('IOT-KIT-02: el GPS se elige en tarjetas visibles con foto y precio; elegir otro reemplaza al anterior', () => {
+    const f = crear();
+    const el: HTMLElement = f.nativeElement;
+    const gps = [...el.querySelectorAll<HTMLButtonElement>('section[aria-labelledby="gps-titulo"] button')];
+    expect(gps.length).withContext('todos los GPS del carro a la vista, no un «Otro GPS» escondido').toBeGreaterThan(1);
+    expect(gps.every((b) => b.querySelector('img') && /\$/.test(b.textContent ?? ''))).withContext('cada uno con foto y precio').toBeTrue();
+    boton(el, 'Elegir GPS VT08F').click();
+    f.detectChanges();
+    boton(el, 'Elegir GPS CIGARRETE').click();
+    f.detectChanges();
+    expect(boton(el, 'Quitar GPS CIGARRETE')).toBeTruthy();
+    expect(boton(el, 'Elegir GPS VT08F')).withContext('un solo GPS por kit').toBeTruthy();
+  });
+
+  it('IOT-KIT-02: tocar un equipo abre su detalle dentro del panel y lo resalta en la vista previa', () => {
+    const f = crear();
+    const el: HTMLElement = f.nativeElement;
+    boton(el, 'Ver detalles de Botón SOS').click();
+    f.detectChanges();
+    const detalle = el.querySelector('aside[aria-label="Tu pedido"] [role="dialog"]');
+    expect(detalle).withContext('el detalle vive en el panel, no en otra página').toBeTruthy();
+    expect(detalle!.querySelector('img')).withContext('foto grande').toBeTruthy();
+    expect(detalle!.textContent).toMatch(/GPS/); // compatibilidad con el GPS
+    expect(boton(el, 'Vista previa de Botón SOS')).withContext('la vista previa del visor muestra el mismo equipo').toBeTruthy();
+    porTexto(detalle as HTMLElement, 'Agregar al kit').click();
+    f.detectChanges();
+    expect(boton(el, 'Quitar BOTÓN SOS')).toBeTruthy();
+  });
+
+  it('IOT-KIT-02 (QE obs. 2): la etiqueta del equipo activo no vive dentro de un punto del visor', () => {
+    const f = crear();
+    const el: HTMLElement = f.nativeElement;
+    // model-viewer apila cada punto por su distancia a la cámara: dentro de uno, la etiqueta quedaba cruzada por otro.
+    expect(el.querySelector('model-viewer .etiqueta')).toBeNull();
+    expect(el.textContent).toMatch(/Agrega accesorios \(\d+\)|Elige tus equipos \(\d+\)/);
   });
 });

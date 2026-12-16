@@ -14,15 +14,16 @@ import { SiteHeader } from './site-header';
   imports: [RouterOutlet, SiteHeader, SiteFooter],
   template: `
     <app-site-header />
-    <main id="contenido" class="flex-1" [class.legacy-sa]="!!brand.routeData()['legacy']">
+    <main id="contenido" class="flex-1" [class]="pantalla() ? 'flex min-h-0 flex-col' : ''" [class.legacy-sa]="!!brand.routeData()['legacy']">
       <router-outlet />
     </main>
     @if (!pantalla()) { <app-site-footer /> }
   `,
-  host: { '[class]': "pantalla() ? 'flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden' : 'flex min-h-dvh flex-col'" },
+  // Pantalla completa también en celular (IOT-KIT-02): la página no se desplaza, solo la lista dentro del panel.
+  host: { '[class]': "pantalla() ? 'flex h-dvh flex-col overflow-hidden' : 'flex min-h-dvh flex-col'" },
 })
 export class PublicLayout {
   protected readonly brand = inject(BrandService);
-  /** Páginas de herramienta (data.pantallaCompleta): caben en una pantalla en escritorio, sin pie ni scroll. */
+  /** Páginas de herramienta (data.pantallaCompleta): caben en una pantalla, sin pie ni scroll de página. */
   protected readonly pantalla = computed(() => !!this.brand.routeData()['pantallaCompleta']);
 }
