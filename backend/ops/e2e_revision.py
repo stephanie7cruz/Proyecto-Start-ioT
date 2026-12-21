@@ -1,7 +1,7 @@
 """E2E de registro y privacidad: Chrome + Angular compilado -> API HTTP real aislada.
 
   python ops/e2e_revision.py docker   <evidencias>
-  python ops/e2e_revision.py cloudrun <evidencias>
+  python ops/e2e_revision.py cloudrun <evidencias> [validar]
 
 Requiere `mvnw test-compile`, `ng build` y playwright. No publica imagen: toma de IMAGEN solo la JRE y las
 dependencias, y recibe las clases de este commit por variables de entorno. En Cloud Run crea dos servicios
@@ -26,6 +26,7 @@ ARRANQUE = ('cd /tmp && mkdir o && printf %s "$OV0$OV1$OV2$OV3$OV4$OV5$OV6$OV7" 
             'exec java -cp "o:x/lib/*" revision.RevisionE2E')
 CLAVE = 'clave-ficticia-e2e'
 ARRANCANDO = threading.Lock()
+TOPE = 512 * 1024  # bytes de respuesta por servicio: corta la prueba antes de generar más tráfico de salida
 SALIDA.mkdir(parents=True, exist_ok=True)
 
 
@@ -92,6 +93,9 @@ class Entorno:
                                 'env': [{'name': k, 'value': v} for k, v in self.env.items()],
                                 'resources': {'limits': {'cpu': '1', 'memory': '1Gi'}, 'cpuIdle': True, 'startupCpuBoost': False},
                                 'startupProbe': {'httpGet': salud, 'periodSeconds': 5, 'timeoutSeconds': 2, 'failureThreshold': 36}}]}}
+            if 'validar' in sys.argv:  # no crea nada
+                self.rest('POST', f'{PADRE}/services?validateOnly=true&serviceId={self.nombre}', cuerpo)
+                raise SystemExit
             op = self.rest('POST', f'{PADRE}/services?serviceId={self.nombre}', cuerpo)  # 409 si ya existe: nunca se pisa
             self.creado = True
             self.esperar(op)
@@ -121,6 +125,7 @@ class Entorno:
             def log_message(self, *a): pass
 
             def pasar(self):
+                if yo.bytes > TOPE: return self.send_error(502, 'tope de trafico')
                 cuerpo = self.rfile.read(int(self.headers.get('Content-Length') or 0))
                 cab = {k: v for k, v in self.headers.items() if k.lower() not in ('host', 'connection', 'content-length')}
                 con = (http.client.HTTPSConnection if yo.destino[0] == 'https' else http.client.HTTPConnection)(yo.destino[1], timeout=60)
@@ -389,6 +394,9 @@ def ciclo(e):
     try:
         e.abrir()
         return probar(e)
+    except SystemExit:
+        print('VALIDADO sin crear', e.nombre)
+        return {'servicio': e.nombre, 'pruebas': [], 'traza': []}
     except Exception as x:
         print('ERROR', e.nombre, type(x).__name__, str(x)[:900], flush=True)
         return {'servicio': e.nombre, 'error': type(x).__name__ + ': ' + str(x)[:900], 'pruebas': [], 'traza': e.traza}
