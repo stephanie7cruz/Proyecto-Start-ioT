@@ -20,6 +20,15 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
+import java.security.SecureRandom;
+import java.security.MessageDigest;
+import java.nio.charset.StandardCharsets;
+import java.util.HexFormat;
+import java.util.Base64;
+import java.util.Locale;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Registro (siempre rol CLIENTE) y login. El admin se crea al arrancar desde ADMIN_EMAIL / ADMIN_PASSWORD. */
 @RestController
@@ -35,9 +44,22 @@ public class UsuarioController implements ApplicationRunner {
     private final String adminPassword;
     private final Outbox outbox;
 
-    public UsuarioController(IusuarioRepository usuarios, PasswordEncoder encoder, JwtUtil jwt, Outbox outbox,
+    @Value("${alta.max-correo:5}") private int maxCorreo;
+    @Value("${alta.max-origen:30}") private int maxOrigen;
+    @Value("${alta.ventana-segundos:900}") private int ventana;
+
+    @Value("${alta.verificada:false}") private boolean verificada;
+    @org.springframework.beans.factory.annotation.Autowired private jakarta.validation.Validator validator;
+    private final SecureRandom random = new SecureRandom();
+    private final JdbcTemplate db;
+    private final ObjectProvider<CorreoAlta> entrega;
+
+    public UsuarioController(JdbcTemplate db, ObjectProvider<CorreoAlta> entrega,
+                             IusuarioRepository usuarios, PasswordEncoder encoder, JwtUtil jwt, Outbox outbox,
                              @Value("${app.admin.email:}") String adminEmail,
                              @Value("${app.admin.password:}") String adminPassword) {
+        this.db = db;
+        this.entrega = entrega;
         this.usuarios = usuarios;
         this.encoder = encoder;
         this.jwt = jwt;
@@ -46,16 +68,117 @@ public class UsuarioController implements ApplicationRunner {
         this.adminPassword = adminPassword;
     }
 
-    public record RegistroIn(@NotBlank @Size(max = 120) String nombre, @Size(max = 120) String apellido,
+    public record RegistroIn(@NotBlank @Size(max = 64) String permiso,
+                             @NotBlank @Size(max = 120) String nombre, @Size(max = 120) String apellido,
                              @NotBlank @Email @Size(max = 190) String correo,
                              @NotBlank @Size(min = 10, max = 72) String contrasena, @Size(max = 40) String telefono) {}
 
     public record LoginIn(@NotBlank String correo, @NotBlank String contrasena) {}
 
+    public record Solicitud(@NotBlank @Email @Size(max = 190) String correo,
+                            String nombre, String apellido, String contrasena, String telefono) {}
+    public record Verificacion(@NotBlank @Email @Size(max = 190) String correo,
+                               @NotBlank @Size(max = 64) String codigo) {}
+
+    private static String normalizar(String correo) {
+        return correo.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static String huella(String paso, String correo, String valor) {
+        try {
+            byte[] datos = (paso + ":" + valor + ":" + correo).getBytes(StandardCharsets.UTF_8);
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(datos));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void bloquear(String... claves) {
+        // Orden común para evitar interbloqueos entre IP y correo.
+        java.util.Arrays.stream(claves).mapToInt(k -> Integer.parseInt(k.substring(0, 2), 16) % 64)
+                .distinct().sorted().forEach(id ->
+                    db.queryForObject("SELECT id FROM alta_mutex WHERE id = ? FOR UPDATE", Integer.class, id));
+    }
+
+    private static String destino(String correo) {
+        return huella("destino", correo, "");
+    }
+
+    private boolean reservar(String destino, String origen) {
+        bloquear(destino, origen);
+        db.update("DELETE FROM alta_envio WHERE vence <= CURRENT_TIMESTAMP");
+        if (ventana <= 0 || db.queryForObject("SELECT COUNT(*) FROM alta_envio WHERE destino = ?", Long.class, destino) >= maxCorreo
+                || db.queryForObject("SELECT COUNT(*) FROM alta_envio WHERE origen = ?", Long.class, origen) >= maxOrigen)
+            return false;
+        db.update("INSERT INTO alta_envio (destino, origen, vence) VALUES (?, ?, CURRENT_TIMESTAMP + INTERVAL '1' SECOND * CAST(? AS INTEGER))",
+                destino, origen, ventana);
+        return true;
+    }
+
+    private String emitir(String paso, String correo) {
+        byte[] bytes = new byte[18];
+        random.nextBytes(bytes);
+        String valor = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        db.update("INSERT INTO alta_correo (destino, huella, vence) VALUES (?, ?, CURRENT_TIMESTAMP + INTERVAL '10' MINUTE)",
+                destino(correo), huella(paso, correo, valor));
+        return valor;
+    }
+
+    private void consumir(String paso, String correo, String valor) {
+        bloquear(destino(correo));
+        int filas = db.update("DELETE FROM alta_correo WHERE huella = ? AND vence > CURRENT_TIMESTAMP",
+                huella(paso, correo, valor));
+        if (filas != 1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Verificación inválida o vencida");
+    }
+
     @PostMapping("/crear")
-    public ResponseEntity<Map<String, String>> crear(@Valid @RequestBody RegistroIn in) {
-        String correo = in.correo().trim().toLowerCase();
-        if (usuarios.findByCorreo(correo) != null) throw new ResponseStatusException(HttpStatus.CONFLICT, "El correo ya está registrado");
+    @Transactional
+    public ResponseEntity<Map<String, String>> crear(@Valid @RequestBody Solicitud in, jakarta.servlet.http.HttpServletRequest request) {
+        if (!verificada) {
+            if (in.nombre() == null && in.contrasena() == null)
+                return ResponseEntity.ok(Map.of("estado", "directo"));
+            RegistroIn datos = new RegistroIn("directo", in.nombre(), in.apellido(), in.correo(), in.contrasena(), in.telefono());
+            if (!validator.validate(datos).isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+            return guardar(datos, normalizar(in.correo()));
+        }
+        CorreoAlta canal = entrega.getIfAvailable();
+        if (canal == null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        String correo = normalizar(in.correo());
+        // Usar el par de transporte, sin confiar en cabeceras reenviadas.
+        jakarta.servlet.ServletRequest peer = request;
+        while (peer instanceof jakarta.servlet.ServletRequestWrapper wrapper) peer = wrapper.getRequest();
+        String destino = destino(correo);
+        if (!reservar(destino, huella("origen", peer.getRemoteAddr(), "")))
+            return ResponseEntity.accepted().body(Map.of("estado", "solicitado"));
+        db.update("DELETE FROM alta_correo WHERE destino = ? OR vence <= CURRENT_TIMESTAMP", destino);
+        canal.entregar(correo, emitir("correo", correo));
+        return ResponseEntity.accepted().body(Map.of("estado", "solicitado"));
+    }
+
+    @PostMapping("/verificar")
+    @Transactional
+    public Map<String, String> verificar(@Valid @RequestBody Verificacion in) {
+        String correo = normalizar(in.correo());
+        if (!verificada) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        consumir("correo", correo, in.codigo());
+        if (usuarios.findByCorreo(correo) != null) return Map.of("estado", "ingresar");
+        return Map.of("permiso", emitir("alta", correo));
+    }
+
+    @PostMapping("/completar")
+    @Transactional
+    public ResponseEntity<Map<String, String>> completar(@Valid @RequestBody RegistroIn in) {
+        String correo = normalizar(in.correo());
+        if (!verificada) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        consumir("alta", correo, in.permiso());
+        return guardar(in, correo);
+    }
+
+    private ResponseEntity<Map<String, String>> guardar(RegistroIn in, String correo) {
+        if (!verificada && usuarios.findByCorreo(correo) != null)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El correo ya está registrado");
+        if (usuarios.findByCorreo(correo) != null)
+            return ResponseEntity.badRequest().body(Map.of("error", "Verificación inválida o vencida"));
         Usuario u = new Usuario();
         u.setNombre(in.nombre());
         u.setApellido(in.apellido());
@@ -63,7 +186,13 @@ public class UsuarioController implements ApplicationRunner {
         u.setTelefono(in.telefono());
         u.setContrasena(encoder.encode(in.contrasena()));
         u.setRol(Usuario.CLIENTE);
-        usuarios.save(u);
+        try {
+            usuarios.saveAndFlush(u);
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            if (ex.getMostSpecificCause() instanceof java.sql.SQLException sql && "23505".equals(sql.getSQLState()))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Verificación inválida o vencida");
+            throw ex;
+        }
         // Toda cuenta nueva es un contacto gestionable en el CRM (línea Start IoT, tipo cuenta).
         String nombre = (in.nombre() + " " + (in.apellido() == null ? "" : in.apellido())).trim();
         outbox.contacto("startiot", "cuenta", nombre, correo, in.telefono(), null);
@@ -72,7 +201,7 @@ public class UsuarioController implements ApplicationRunner {
 
     @PostMapping("/login")
     public Map<String, String> login(@Valid @RequestBody LoginIn in) {
-        Usuario u = usuarios.findByCorreo(in.correo().trim().toLowerCase());
+        Usuario u = usuarios.findByCorreo(normalizar(in.correo()));
         // Mismo mensaje para correo inexistente o clave errada: no revela qué cuentas existen.
         if (u == null || !encoder.matches(in.contrasena(), u.getContrasena())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos");

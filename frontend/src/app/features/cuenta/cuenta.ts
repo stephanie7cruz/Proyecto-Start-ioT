@@ -31,7 +31,7 @@ const ESTADOS: Record<Seguimiento['estado'], { label: string; tone: Tone }> = {
           <div class="text-center">
             @if (vaAPagar()) {
               <h1 class="text-headline-xl-mobile text-fg md:text-headline-xl">Un paso antes de pagar</h1>
-              <p class="mt-space-xs text-body-md text-fg-muted">Ingresa o crea tu cuenta en un minuto. Así tu pedido queda a tu nombre y sigues su envío desde aquí.</p>
+              <p class="mt-space-xs text-body-md text-fg-muted">Ingresa o crea tu cuenta. Así tu pedido queda a tu nombre y sigues su envío desde aquí.</p>
             } @else {
               <h1 class="text-headline-xl-mobile text-fg md:text-headline-xl">Mi cuenta</h1>
               <p class="mt-space-xs text-body-md text-fg-muted">Ingresa para ver tus pedidos y en qué van.</p>
@@ -41,23 +41,32 @@ const ESTADOS: Record<Seguimiento['estado'], { label: string; tone: Tone }> = {
             class="self-center"
             label="Ingresar o crear cuenta"
             [items]="[{ value: 'ingresar', label: 'Ingresar' }, { value: 'crear', label: 'Crear cuenta' }]"
-            [(value)]="modo"
+            [value]="modo()" (valueChange)="cambiarModo($event)"
           />
           <ui-card padding="lg">
             <form [formGroup]="form" (ngSubmit)="enviar()" class="flex flex-col gap-space-md" novalidate>
-              @if (modo() === 'crear') {
+              @if (modo() === 'crear' && permiso()) {
                 <ui-field for="c-nombre" label="Nombre" required>
                   <input uiInput id="c-nombre" formControlName="nombre" autocomplete="name" />
                 </ui-field>
               }
               <ui-field for="c-correo" label="Correo" required>
-                <input uiInput id="c-correo" type="email" formControlName="correo" autocomplete="email" />
+                <input uiInput id="c-correo" [readOnly]="solicitado()" type="email" formControlName="correo" autocomplete="email" />
               </ui-field>
-              @if (modo() === 'crear') {
+              @if (modo() === 'crear' && permiso()) {
                 <ui-field for="c-tel" label="Celular">
                   <input uiInput id="c-tel" type="tel" formControlName="telefono" autocomplete="tel" />
                 </ui-field>
               }
+              @if (solicitado() && !permiso()) {
+                <ui-field for="c-codigo" label="Código del correo" required hint="Pega el código antes de 10 minutos.">
+                  <input uiInput id="c-codigo" formControlName="codigo" autocomplete="one-time-code" />
+                </ui-field>
+              }
+              @if (solicitado()) {
+                <button type="button" [disabled]="enviando()" (click)="cambiarModo('crear')">Usar otro correo o solicitar otro código</button>
+              }
+              @if (modo() === 'ingresar' || permiso()) {
               <ui-field for="c-clave" label="Contraseña" required [hint]="modo() === 'crear' ? 'Mínimo 10 caracteres.' : ''">
                 <input
                   uiInput
@@ -67,11 +76,12 @@ const ESTADOS: Record<Seguimiento['estado'], { label: string; tone: Tone }> = {
                   [attr.autocomplete]="modo() === 'crear' ? 'new-password' : 'current-password'"
                 />
               </ui-field>
+              }
               @if (error()) {
                 <p role="alert" class="text-body-sm text-danger">{{ error() }}</p>
               }
               <button uiButton type="submit" block [disabled]="enviando()">
-                {{ modo() === 'crear' ? 'Crear cuenta' : 'Ingresar' }}
+                {{ modo() === 'ingresar' ? 'Ingresar' : permiso() ? 'Crear cuenta' : solicitado() ? 'Verificar código' : 'Enviar código' }}
               </button>
             </form>
           </ui-card>
@@ -149,6 +159,7 @@ export class Cuenta {
   protected readonly cargaError = signal('');
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
+    codigo: [''],
     nombre: [''],
     correo: ['', [Validators.required, Validators.email]],
     telefono: [''],
@@ -174,9 +185,61 @@ export class Cuenta {
     return `${n} artículo${n === 1 ? '' : 's'}` + (p.ciudad ? ` · ${p.ciudad}` : '');
   }
 
+  protected readonly solicitado = signal(false);
+  protected readonly permiso = signal('');
+
+  protected cambiarModo(modo: string): void {
+    if (this.enviando()) return;
+    this.modo.set(modo);
+    this.solicitado.set(false);
+    this.permiso.set('');
+    this.form.controls.codigo.reset();
+    this.form.controls.contrasena.reset();
+    this.error.set('');
+  }
+
   protected enviar(): void {
+    if (this.enviando()) return;
     const v = this.form.getRawValue();
     const crear = this.modo() === 'crear';
+    if (crear && !this.permiso()) {
+      if (this.form.controls.correo.invalid) {
+        this.error.set('Escribe un correo válido.');
+        return;
+      }
+      this.error.set('');
+      this.enviando.set(true);
+      if (!this.solicitado()) {
+        this.auth.solicitarAlta(v.correo.trim()).subscribe({
+          next: (r) => {
+            this.solicitado.set(true);
+            if (r.estado === 'directo') this.permiso.set('directo');
+          },
+          error: () => {
+            this.error.set('No se pudo solicitar el código. Intenta más tarde.');
+            this.enviando.set(false);
+          },
+          complete: () => this.enviando.set(false),
+        });
+      } else {
+        this.auth.verificarAlta(v.correo.trim(), v.codigo.trim()).subscribe({
+          next: (r) => {
+            this.enviando.set(false);
+            this.form.controls.codigo.reset();
+            if (r.permiso) this.permiso.set(r.permiso);
+            else {
+              this.cambiarModo('ingresar');
+              this.error.set('Este correo ya tiene cuenta. Ingresa con tu contraseña.');
+            }
+          },
+          error: () => {
+            this.error.set('Código inválido o vencido. Revisa el correo o solicita otro.');
+            this.enviando.set(false);
+          },
+        });
+      }
+      return;
+    }
     if (this.form.invalid || (crear && (!v.nombre.trim() || v.contrasena.length < 10))) {
       this.error.set(crear ? 'Completa nombre, un correo válido y una contraseña de al menos 10 caracteres.' : 'Escribe tu correo y contraseña.');
       return;
@@ -184,16 +247,18 @@ export class Cuenta {
     this.error.set('');
     this.enviando.set(true);
     const req = crear
-      ? this.auth.registrar(v.nombre.trim(), v.correo.trim(), v.contrasena, v.telefono.trim())
+      ? this.auth.registrar(this.permiso(), v.nombre.trim(), v.correo.trim(), v.contrasena, v.telefono.trim())
       : this.auth.login(v.correo.trim(), v.contrasena);
     req.subscribe({
       next: () => {
         this.form.controls.contrasena.reset();
+        this.permiso.set('');
+        this.solicitado.set(false);
         const v = this.volver();
         if (v && v.startsWith('/') && !v.startsWith('//')) this.router.navigateByUrl(v);
       },
       error: (e) => {
-        this.error.set(e?.status === 401 ? 'Correo o contraseña incorrectos.' : e?.status === 409 ? 'Ese correo ya tiene cuenta: ingresa.' : mensajeError(e));
+        this.error.set(e?.status === 401 ? 'Correo o contraseña incorrectos.' : crear && e?.status === 400 ? 'Revisa los datos o solicita otro código.' : mensajeError(e));
         this.enviando.set(false);
       },
       complete: () => this.enviando.set(false),

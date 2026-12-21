@@ -7,7 +7,6 @@ import com.StartIot.StartIot.repository.Repos.RegistroRepo;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -51,7 +50,7 @@ public class RegistroController {
     @PostMapping
     @Transactional
     public ResponseEntity<Map<String, Object>> registrar(@Valid @RequestBody RegistroIn in) {
-        String email = in.email().trim().toLowerCase();
+        String email = in.email().trim().toLowerCase(java.util.Locale.ROOT);
         String tipo = TIPOS.get(in.linea());
         var existente = registros.findByEmailAndLineaAndTipo(email, in.linea(), tipo);
         RegistroLinea r = existente.orElseGet(() -> {
@@ -76,14 +75,13 @@ public class RegistroController {
             outbox.encolar("registrarContacto", r.getCodigo(), payload);
         }
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("codigo", r.getCodigo());
+        // No indicar si el correo ya figuraba en esta línea ni exponer el identificador interno.
         out.put("linea", r.getLinea());
         out.put("tipo", r.getTipo());
-        out.put("nuevo", existente.isEmpty());
         if ("agentwallet".equals(r.getLinea())) {
             out.put("codigoReferido", codigoReferido);
             out.put("url", urlAgentWallet);
         }
-        return ResponseEntity.status(existente.isEmpty() ? HttpStatus.CREATED : HttpStatus.OK).body(out);
+        return ResponseEntity.ok(out);
     }
 }

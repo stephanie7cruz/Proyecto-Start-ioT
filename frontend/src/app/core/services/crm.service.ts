@@ -50,10 +50,8 @@ export interface CrmLeadResponse {
 
 /** Respuesta de POST /api/registros (AgentWallet: referido con código; DriveFlow: lista de espera). */
 export interface RegistroOut {
-  codigo: string;
   linea: 'agentwallet' | 'driveflow';
   tipo: 'referido' | 'lista_espera';
-  nuevo: boolean;
   codigoReferido?: string;
   url?: string;
 }

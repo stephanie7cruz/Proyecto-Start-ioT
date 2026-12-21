@@ -110,7 +110,7 @@ export class LeadForm {
     @if (resultado(); as r) {
       @if (r.codigoReferido) {
         <div role="status" class="flex flex-col gap-space-md">
-          <p class="flex items-center gap-space-sm text-title-md text-fg"><ui-icon name="check_circle" filled class="text-success" />{{ r.nuevo ? '¡Listo! Este es tu código de descuento' : 'Ya estabas registrado. Tu código es' }}</p>
+          <p class="flex items-center gap-space-sm text-title-md text-fg"><ui-icon name="check_circle" filled class="text-success" />¡Listo! Este es tu código de descuento</p>
           <div class="flex items-center justify-between gap-space-sm rounded-md border-2 border-dashed border-brand bg-brand-soft p-space-md">
             <span class="tnum text-headline-md font-bold tracking-wider text-brand-text">{{ r.codigoReferido }}</span>
             <button uiButton variant="outline" size="sm" type="button" (click)="copiar(r.codigoReferido)">
@@ -122,7 +122,7 @@ export class LeadForm {
         </div>
       } @else {
         <p role="status" class="flex items-center gap-space-sm rounded-md bg-success/10 p-space-md text-body-md text-fg">
-          <ui-icon name="check_circle" class="text-success" />{{ r.nuevo ? gracias() : 'Ya estabas en la lista. Te escribimos cuando abra la beta.' }}
+          <ui-icon name="check_circle" class="text-success" />{{ gracias() }}
         </p>
       }
     } @else {

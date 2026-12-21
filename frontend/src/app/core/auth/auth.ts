@@ -37,9 +37,20 @@ export class AuthService {
     }
   });
 
-  registrar(nombre: string, correo: string, contrasena: string, telefono: string) {
-    return this.http
-      .post<Sesion>(`${environment.apiUrl}/usuarios/crear`, { nombre, correo, contrasena, telefono })
+  solicitarAlta(correo: string) {
+    return this.http.post<{ estado: string }>(`${environment.apiUrl}/usuarios/crear`, { correo });
+  }
+
+  verificarAlta(correo: string, codigo: string) {
+    return this.http.post<{ permiso?: string; estado?: string }>(
+      `${environment.apiUrl}/usuarios/verificar`, { correo, codigo });
+  }
+
+  registrar(permiso: string, nombre: string, correo: string, contrasena: string, telefono: string) {
+    const datos = { nombre, correo, contrasena, telefono };
+    return (permiso === 'directo'
+      ? this.http.post<Sesion>(`${environment.apiUrl}/usuarios/crear`, datos)
+      : this.http.post<Sesion>(`${environment.apiUrl}/usuarios/completar`, { ...datos, permiso }))
       .pipe(tap((s) => this.guardar({ ...s, nombre, telefono })));
   }
 

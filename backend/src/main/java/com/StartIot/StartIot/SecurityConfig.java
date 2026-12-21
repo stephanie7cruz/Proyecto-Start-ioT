@@ -27,7 +27,7 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/usuarios/login", "/usuarios/crear").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/usuarios/login", "/usuarios/crear", "/usuarios/verificar", "/usuarios/completar").permitAll()
                         // Pagar y seguir pedidos exige sesión: cada pedido queda a nombre de la cuenta que lo hizo.
                         .requestMatchers(HttpMethod.GET, "/api/tienda/**", "/api/catalogo/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/kits", "/api/leads", "/api/catalogo/cotizar", "/api/registros",

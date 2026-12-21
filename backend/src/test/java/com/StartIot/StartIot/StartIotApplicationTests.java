@@ -17,12 +17,169 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH",
+        "alta.verificada=true",
+        "spring.datasource.url=${test.jdbc:jdbc:h2:mem:test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH}",
         "wompi.public-key=pub_test_x", "wompi.integrity-secret=test_integrity_x", "wompi.events-secret=test_events_x",
         "app.admin.email=admin@startiot.co", "app.admin.password=clave-admin-de-prueba", "app.tick-ms=3600000",
         "app.internal-token=token-interno-de-prueba"})
 @AutoConfigureMockMvc
 class StartIotApplicationTests {
+
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.StartIot.StartIot.controller.CorreoAlta buzon;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate db;
+
+    private String solicitar(String correo) throws Exception {
+        var recibido = new java.util.concurrent.atomic.AtomicReference<String>();
+        org.mockito.Mockito.doAnswer(inv -> {
+            recibido.set(inv.getArgument(1));
+            return null;
+        }).when(buzon).entregar(org.mockito.Mockito.eq(correo), org.mockito.Mockito.anyString());
+        mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(java.util.Map.of("correo", correo))))
+                .andExpect(status().isAccepted()).andExpect(content().json("{\"estado\":\"solicitado\"}", true));
+        return recibido.get();
+    }
+
+    private org.springframework.test.web.servlet.ResultActions verificar(String correo, String codigo) throws Exception {
+        return mvc.perform(post("/usuarios/verificar").contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(java.util.Map.of("correo", correo, "codigo", codigo))));
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder completar(String json, String permiso)
+            throws Exception {
+        var datos = (com.fasterxml.jackson.databind.node.ObjectNode) mapper.readTree(json);
+        return post("/usuarios/completar").contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(datos.put("permiso", permiso)));
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder alta(String json) throws Exception {
+        String correo = mapper.readTree(json).get("correo").asText();
+        String respuesta = verificar(correo, solicitar(correo)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return completar(json, mapper.readTree(respuesta).get("permiso").asText());
+    }
+
+    @Test
+    void propiedadCaducidadYUsoUnico() throws Exception {
+        String correo = "alta@example.invalid";
+        String datos = """
+                {"nombre":"Demo","correo":"alta@example.invalid","contrasena":"clave-ficticia"}
+                """;
+        String vencido = solicitar(correo);
+        db.update("UPDATE alta_correo SET vence = CURRENT_TIMESTAMP");
+        verificar(correo, vencido).andExpect(status().isBadRequest());
+        String codigo = solicitar(correo);
+        verificar("otro@example.invalid", codigo).andExpect(status().isBadRequest());
+        mvc.perform(completar(datos, codigo)).andExpect(status().isBadRequest());
+        var res = verificar(correo, codigo).andExpect(status().isOk()).andExpect(jsonPath("$.token").doesNotExist());
+        verificar(correo, codigo).andExpect(status().isBadRequest());
+        String permiso = mapper.readTree(res.andReturn().getResponse().getContentAsString()).get("permiso").asText();
+        db.update("UPDATE alta_correo SET vence = CURRENT_TIMESTAMP");
+        mvc.perform(completar(datos, permiso)).andExpect(status().isBadRequest());
+        var pendiente = alta(datos.replace("clave-ficticia", "segunda-clave"));
+        var alta = alta(datos);
+        mvc.perform(alta).andExpect(status().isCreated()).andExpect(jsonPath("$.token").isNotEmpty());
+        mvc.perform(alta).andExpect(status().isBadRequest());
+        mvc.perform(pendiente).andExpect(status().isBadRequest());
+        mvc.perform(pendiente).andExpect(status().isBadRequest());
+        String otro = solicitar(correo);
+        verificar(correo, otro).andExpect(content().json("{\"estado\":\"ingresar\"}", true));
+        verificar(correo, otro).andExpect(status().isBadRequest());
+        mvc.perform(post("/usuarios/login").contentType(MediaType.APPLICATION_JSON).content(datos))
+                .andExpect(status().isOk());
+        assertThat(outbox.findAll()).filteredOn(o -> o.getPayload().contains(correo)).hasSize(1);
+    }
+
+    private void enviarDesde(String correo, String ip, String reenviado) throws Exception {
+        mvc.perform(post("/usuarios/crear").with(req -> { req.setRemoteAddr(ip); return req; })
+                        .header("X-Forwarded-For", reenviado).contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(java.util.Map.of("correo", correo))))
+                .andExpect(status().isAccepted()).andExpect(content().json("{\"estado\":\"solicitado\"}", true));
+    }
+
+    @Test
+    void limitesPorCorreoYOrigen() throws Exception {
+        String correo = "tope@example.invalid";
+        for (int i = 1; i <= 6; i++)
+            enviarDesde(i == 6 ? correo.toUpperCase(java.util.Locale.ROOT) : correo, "192.0.2." + i, "198.51.100.1");
+        org.mockito.Mockito.verify(buzon, org.mockito.Mockito.times(5)).entregar(
+                org.mockito.Mockito.eq(correo), org.mockito.Mockito.anyString());
+        for (int i = 1; i <= 31; i++)
+            enviarDesde("ip" + i + "@example.invalid", "192.0.2.90", "198.51.100." + i);
+        org.mockito.Mockito.verify(buzon, org.mockito.Mockito.times(30)).entregar(
+                org.mockito.Mockito.startsWith("ip"), org.mockito.Mockito.anyString());
+        db.update("UPDATE alta_envio SET vence = CURRENT_TIMESTAMP");
+        enviarDesde(correo, "192.0.2.90", "198.51.100.1");
+        org.mockito.Mockito.verify(buzon, org.mockito.Mockito.times(6)).entregar(
+                org.mockito.Mockito.eq(correo), org.mockito.Mockito.anyString());
+    }
+
+    @Test
+    void reenvioYFinalizacionConcurrente() throws Exception {
+        String correo = "carrera@example.invalid";
+        String viejo = solicitar(correo);
+        String nuevo = solicitar(correo);
+        verificar(correo, viejo).andExpect(status().isBadRequest());
+        String permiso = mapper.readTree(verificar(correo, nuevo).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).get("permiso").asText();
+        String datos = """
+                {"nombre":"Prueba","correo":"carrera@example.invalid","contrasena":"clave-ficticia"}
+                """;
+        var barrera = new java.util.concurrent.CyclicBarrier(2);
+        java.util.concurrent.Callable<Integer> finalizar = () -> {
+            barrera.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            return mvc.perform(completar(datos, permiso)).andReturn().getResponse().getStatus();
+        };
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var a = pool.submit(finalizar);
+            var b = pool.submit(finalizar);
+            assertThat(java.util.List.of(a.get(), b.get())).containsExactlyInAnyOrder(201, 400);
+        }
+        assertThat(outbox.findAll()).filteredOn(o -> o.getPayload().contains(correo)).hasSize(1);
+    }
+
+    @Test
+    void limiteSimultaneo() throws Exception {
+        String correo = "simultaneo@example.invalid";
+        var barrera = new java.util.concurrent.CyclicBarrier(6);
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(6)) {
+            var tareas = new java.util.ArrayList<java.util.concurrent.Future<Void>>();
+            for (int i = 0; i < 6; i++) {
+                String origen = "203.0.113." + (i + 1);
+                tareas.add(pool.submit(() -> {
+                    barrera.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                    enviarDesde(correo, origen, "192.0.2.1");
+                    return null;
+                }));
+            }
+            for (var tarea : tareas) tarea.get();
+        }
+        org.mockito.Mockito.verify(buzon, org.mockito.Mockito.times(5)).entregar(
+                org.mockito.Mockito.eq(correo), org.mockito.Mockito.anyString());
+    }
+
+    @Autowired com.StartIot.StartIot.controller.UsuarioController controlador;
+
+    @Test
+    void compatibilidadAltaAnterior() throws Exception {
+        String datos = """
+                {"nombre":"Compat","correo":"compat@example.invalid","contrasena":"clave-ficticia"}
+                """;
+        var destino = org.springframework.test.util.AopTestUtils.getUltimateTargetObject(controlador);
+        org.springframework.test.util.ReflectionTestUtils.setField(destino, "verificada", false);
+        try {
+            mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"correo\":\"compat@example.invalid\"}"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("directo"));
+            mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON).content(datos))
+                    .andExpect(status().isCreated()).andExpect(jsonPath("$.token").isNotEmpty());
+            mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON).content(datos))
+                    .andExpect(status().isConflict());
+        } finally {
+            org.springframework.test.util.ReflectionTestUtils.setField(destino, "verificada", true);
+        }
+    }
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
@@ -117,8 +274,7 @@ class StartIotApplicationTests {
                  "aceptaTerminos":true}""";
         // Pagar exige sesión: sin cuenta, 401.
         mvc.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isUnauthorized());
-        String cliente = token(mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"nombre\":\"Ana\",\"correo\":\"ana@example.com\",\"contrasena\":\"una-clave-larga\"}"))
+        String cliente = token(mvc.perform(alta("{\"nombre\":\"Ana\",\"correo\":\"ana@example.com\",\"contrasena\":\"una-clave-larga\"}"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
         String bearer = "Bearer " + cliente;
         String res = mvc.perform(post("/api/pedidos").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(body))
@@ -181,8 +337,7 @@ class StartIotApplicationTests {
         mvc.perform(get("/api/cuenta/direccion").header("Authorization", bearer))
                 .andExpect(jsonPath("$.ciudad").value("Medellín")).andExpect(jsonPath("$.linea1").value("Cra 1 # 2-3"));
         // Otra cuenta no ve ni paga pedidos ajenos (404, no revela que existen).
-        String otra = "Bearer " + token(mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"nombre\":\"Beto\",\"correo\":\"beto@example.com\",\"contrasena\":\"otra-clave-larga\"}"))
+        String otra = "Bearer " + token(mvc.perform(alta("{\"nombre\":\"Beto\",\"correo\":\"beto@example.com\",\"contrasena\":\"otra-clave-larga\"}"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
         mvc.perform(get("/api/pedidos/" + codigo).header("Authorization", otra)).andExpect(status().isNotFound());
         mvc.perform(post("/api/pedidos/" + codigo + "/pago").header("Authorization", otra)).andExpect(status().isNotFound());
@@ -218,15 +373,28 @@ class StartIotApplicationTests {
     @Test
     void registrosDeOtrasLineasVanAlCrmUnaVez() throws Exception {
         String aw = "{\"linea\":\"agentwallet\",\"nombre\":\"Luis\",\"email\":\"Luis@Example.com\",\"aceptaDatos\":true}";
-        mvc.perform(post("/api/registros").contentType(MediaType.APPLICATION_JSON).content(aw))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.tipo").value("referido"))
-                .andExpect(jsonPath("$.codigoReferido").value("STARTIOT")).andExpect(jsonPath("$.url").exists());
-        // Repetir (mismo correo, otra mayúscula) devuelve el mismo registro y no vuelve a encolar.
-        mvc.perform(post("/api/registros").contentType(MediaType.APPLICATION_JSON).content(aw.replace("Luis@", "luis@")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.nuevo").value(false));
-        mvc.perform(post("/api/registros").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"linea\":\"driveflow\",\"nombre\":\"Luis\",\"email\":\"luis@example.com\",\"aceptaDatos\":true}"))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.tipo").value("lista_espera")).andExpect(jsonPath("$.codigoReferido").doesNotExist());
+        for (String linea : java.util.List.of("agentwallet", "driveflow")) {
+            String body = aw.replace("agentwallet", linea);
+            String primera = mvc.perform(post("/api/registros").contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.nuevo").doesNotExist())
+                    .andExpect(jsonPath("$.codigo").doesNotExist())
+                    .andExpect(jsonPath("$.linea").value(linea))
+                    .andReturn().getResponse().getContentAsString();
+            var respuesta = mapper.readTree(primera);
+            if (linea.equals("agentwallet")) {
+                assertThat(respuesta.path("tipo").asText()).isEqualTo("referido");
+                assertThat(respuesta.path("codigoReferido").asText()).isEqualTo("STARTIOT");
+                assertThat(respuesta.path("url").asText()).isNotBlank();
+            } else {
+                assertThat(respuesta.path("tipo").asText()).isEqualTo("lista_espera");
+                assertThat(respuesta.has("codigoReferido")).isFalse();
+            }
+            mvc.perform(post("/api/registros").contentType(MediaType.APPLICATION_JSON)
+                            .content(body.replace("Luis@", "luis@")))
+                    .andExpect(status().isOk())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(primera));
+        }
         mvc.perform(post("/api/registros").contentType(MediaType.APPLICATION_JSON).content(aw.replace("true", "false")))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/registros").contentType(MediaType.APPLICATION_JSON).content(aw.replace("agentwallet", "otra")))
@@ -247,8 +415,7 @@ class StartIotApplicationTests {
         var lead = outbox.findAll().stream().filter(o -> o.getAccion().equals("crearLead")).findFirst().orElseThrow();
         assertThat(lead.getPayload()).contains("NEXUS").contains("\"total\":1785000").doesNotContain("apiKey");
         // Cuenta nueva → contacto de Start IoT en el CRM.
-        mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombre\":\"Rosa\",\"correo\":\"rosa@correo.co\",\"contrasena\":\"clave-segura-1\"}"))
+        mvc.perform(alta("{\"nombre\":\"Rosa\",\"correo\":\"rosa@correo.co\",\"contrasena\":\"clave-segura-1\"}"))
                 .andExpect(status().isCreated());
         assertThat(outbox.findAll()).anyMatch(o -> o.getPayload().contains("rosa@correo.co") && o.getPayload().contains("\"cuenta\""));
         // Kit guardado con correo → CRM; sin correo solo se guarda.
