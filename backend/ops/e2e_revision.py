@@ -1,7 +1,7 @@
 """E2E de registro y privacidad: Chrome + Angular compilado -> API HTTP real aislada.
 
   python ops/e2e_revision.py docker   <evidencias>
-  python ops/e2e_revision.py cloudrun <evidencias> [validar]
+  python ops/e2e_revision.py cloudrun <evidencias> [validar] [solo-verificada]
 
 Requiere `mvnw test-compile`, `ng build` y playwright. No publica imagen: toma de IMAGEN solo la JRE y las
 dependencias, y recibe las clases de este commit por variables de entorno. En Cloud Run crea dos servicios
@@ -61,8 +61,16 @@ class Entorno:
     def rest(self, metodo, ruta, cuerpo=None):
         r = urllib.request.Request(RUN + ruta, json.dumps(cuerpo).encode() if cuerpo else None, method=metodo,
                                    headers={'Authorization': 'Bearer ' + self.acceso, 'Content-Type': 'application/json'})
-        with urllib.request.urlopen(r, timeout=40) as x:
-            return json.load(x)
+        for intento in range(6):  # solo se repite lo idempotente; crear nunca
+            try:
+                with urllib.request.urlopen(r, timeout=40) as x:
+                    return json.load(x)
+            except urllib.error.HTTPError as x:
+                if metodo == 'DELETE' and x.code == 404: return {'done': True}
+                raise
+            except OSError:
+                if metodo == 'POST' or intento == 5: raise
+                time.sleep(3)
 
     def esperar(self, op):
         fin = time.time() + 240
@@ -96,7 +104,13 @@ class Entorno:
             if 'validar' in sys.argv:  # no crea nada
                 self.rest('POST', f'{PADRE}/services?validateOnly=true&serviceId={self.nombre}', cuerpo)
                 raise SystemExit
-            op = self.rest('POST', f'{PADRE}/services?serviceId={self.nombre}', cuerpo)  # 409 si ya existe: nunca se pisa
+            try:
+                op = self.rest('POST', f'{PADRE}/services?serviceId={self.nombre}', cuerpo)
+            except urllib.error.HTTPError:
+                raise  # 409 si ya existe: nunca se pisa ni se borra
+            except OSError:
+                self.creado = True  # pudo crearse aunque se cortara la respuesta
+                raise
             self.creado = True
             self.esperar(op)
             s = self.rest('GET', f'{PADRE}/services/{self.nombre}')
@@ -401,12 +415,14 @@ def ciclo(e):
         print('ERROR', e.nombre, type(x).__name__, str(x)[:900], flush=True)
         return {'servicio': e.nombre, 'error': type(x).__name__ + ': ' + str(x)[:900], 'pruebas': [], 'traza': e.traza}
     finally:
-        e.cerrar()
+        try: e.cerrar()
+        except Exception as x: print('LIMPIEZA PENDIENTE', e.nombre, type(x).__name__, x, flush=True)
 
 
 if __name__ == '__main__':
     t0 = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
-    with ThreadPoolExecutor(2) as x: res = list(x.map(ciclo, [Entorno(False, 18470), Entorno(True, 18480)]))
+    with ThreadPoolExecutor(2) as x: res = list(x.map(ciclo, [Entorno(v, 18470 + 10 * v) for v in (False, True)
+                                                               if 'solo-verificada' not in sys.argv or v]))
     for r in res:
         sec = r.pop('_secretos', [])
         if MODO == 'docker' and sec:
