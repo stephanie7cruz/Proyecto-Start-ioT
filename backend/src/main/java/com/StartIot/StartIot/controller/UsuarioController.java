@@ -1,9 +1,12 @@
 package com.StartIot.StartIot.controller;
 
 import com.StartIot.StartIot.JwtUtil;
+import com.StartIot.StartIot.Origen;
 import com.StartIot.StartIot.crm.Outbox;
+import com.StartIot.StartIot.model.Tienda.RegistroLinea;
 import com.StartIot.StartIot.model.Usuario;
 import com.StartIot.StartIot.repository.IusuarioRepository;
+import com.StartIot.StartIot.repository.Repos.RegistroRepo;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -53,13 +56,17 @@ public class UsuarioController implements ApplicationRunner {
     private final SecureRandom random = new SecureRandom();
     private final JdbcTemplate db;
     private final ObjectProvider<CorreoAlta> entrega;
+    private final Origen origen;
+    private final RegistroRepo registros;
 
-    public UsuarioController(JdbcTemplate db, ObjectProvider<CorreoAlta> entrega,
+    public UsuarioController(JdbcTemplate db, ObjectProvider<CorreoAlta> entrega, Origen origen, RegistroRepo registros,
                              IusuarioRepository usuarios, PasswordEncoder encoder, JwtUtil jwt, Outbox outbox,
                              @Value("${app.admin.email:}") String adminEmail,
                              @Value("${app.admin.password:}") String adminPassword) {
         this.db = db;
         this.entrega = entrega;
+        this.origen = origen;
+        this.registros = registros;
         this.usuarios = usuarios;
         this.encoder = encoder;
         this.jwt = jwt;
@@ -71,14 +78,25 @@ public class UsuarioController implements ApplicationRunner {
     public record RegistroIn(@NotBlank @Size(max = 64) String permiso,
                              @NotBlank @Size(max = 120) String nombre, @Size(max = 120) String apellido,
                              @NotBlank @Email @Size(max = 190) String correo,
-                             @NotBlank @Size(min = 10, max = 72) String contrasena, @Size(max = 40) String telefono) {}
+                             @NotBlank @Size(min = 10, max = 72) String contrasena, @Size(max = 40) String telefono,
+                             Boolean aceptaDatos) {}
 
     public record LoginIn(@NotBlank String correo, @NotBlank String contrasena) {}
 
     public record Solicitud(@NotBlank @Email @Size(max = 190) String correo,
-                            String nombre, String apellido, String contrasena, String telefono) {}
+                            String nombre, String apellido, String contrasena, String telefono,
+                            Boolean aceptaDatos) {}
     public record Verificacion(@NotBlank @Email @Size(max = 190) String correo,
                                @NotBlank @Size(max = 64) String codigo) {}
+
+    /**
+     * El alta verificada exige la autorización. En la anterior solo se rechaza la negativa expresa: la web ya publicada
+     * no envía el campo y dejaría de crear cuentas; esas altas quedan sin fila de autorización.
+     */
+    private void exigirAutorizacion(Boolean acepta) {
+        if (verificada ? !Boolean.TRUE.equals(acepta) : Boolean.FALSE.equals(acepta))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debes autorizar el tratamiento de datos");
+    }
 
     private static String normalizar(String correo) {
         return correo.trim().toLowerCase(Locale.ROOT);
@@ -134,21 +152,19 @@ public class UsuarioController implements ApplicationRunner {
     @PostMapping("/crear")
     @Transactional
     public ResponseEntity<Map<String, String>> crear(@Valid @RequestBody Solicitud in, jakarta.servlet.http.HttpServletRequest request) {
+        exigirAutorizacion(in.aceptaDatos());
         if (!verificada) {
             if (in.nombre() == null && in.contrasena() == null)
                 return ResponseEntity.ok(Map.of("estado", "directo"));
-            RegistroIn datos = new RegistroIn("directo", in.nombre(), in.apellido(), in.correo(), in.contrasena(), in.telefono());
+            RegistroIn datos = new RegistroIn("directo", in.nombre(), in.apellido(), in.correo(), in.contrasena(), in.telefono(), in.aceptaDatos());
             if (!validator.validate(datos).isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
             return guardar(datos, normalizar(in.correo()));
         }
         CorreoAlta canal = entrega.getIfAvailable();
         if (canal == null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
         String correo = normalizar(in.correo());
-        // Usar el par de transporte, sin confiar en cabeceras reenviadas.
-        jakarta.servlet.ServletRequest peer = request;
-        while (peer instanceof jakarta.servlet.ServletRequestWrapper wrapper) peer = wrapper.getRequest();
         String destino = destino(correo);
-        if (!reservar(destino, huella("origen", peer.getRemoteAddr(), "")))
+        if (!reservar(destino, huella("origen", origen.de(request), "")))
             return ResponseEntity.accepted().body(Map.of("estado", "solicitado"));
         db.update("DELETE FROM alta_correo WHERE destino = ? OR vence <= CURRENT_TIMESTAMP", destino);
         canal.entregar(correo, emitir("correo", correo));
@@ -170,6 +186,7 @@ public class UsuarioController implements ApplicationRunner {
     public ResponseEntity<Map<String, String>> completar(@Valid @RequestBody RegistroIn in) {
         String correo = normalizar(in.correo());
         if (!verificada) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        exigirAutorizacion(in.aceptaDatos());
         consumir("alta", correo, in.permiso());
         return guardar(in, correo);
     }
@@ -195,7 +212,18 @@ public class UsuarioController implements ApplicationRunner {
         }
         // Toda cuenta nueva es un contacto gestionable en el CRM (línea Start IoT, tipo cuenta).
         String nombre = (in.nombre() + " " + (in.apellido() == null ? "" : in.apellido())).trim();
-        outbox.contacto("startiot", "cuenta", nombre, correo, in.telefono(), null);
+        String codigo = outbox.contacto("startiot", "cuenta", nombre, correo, in.telefono(), null);
+        if (Boolean.TRUE.equals(in.aceptaDatos())) {
+            // Misma evidencia que Edifica y DriveFlow: la fila solo existe si autorizó, con su fecha.
+            RegistroLinea r = new RegistroLinea();
+            r.setCodigo(codigo);
+            r.setLinea("startiot");
+            r.setTipo("cuenta");
+            r.setNombre(nombre.length() > 160 ? nombre.substring(0, 160) : nombre);
+            r.setEmail(correo);
+            r.setTelefono(in.telefono() == null || in.telefono().isBlank() ? null : in.telefono().trim());
+            registros.save(r);
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("token", jwt.generar(correo, u.getRol()), "rol", u.getRol()));
     }
 

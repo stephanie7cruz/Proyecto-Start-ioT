@@ -57,6 +57,8 @@ class Entorno:
         self.creado, self.cred = False, {}
         self.env = {**paquete(), 'INTERNAL_TOKEN': self.interno, 'JWT_SECRET': secrets.token_hex(48),
                     'CORS_ORIGINS': self.web, 'ALTA_VERIFICADA': str(verificada).lower()}
+        self.visitante = '203.0.113.7'
+        if MODO == 'docker': self.env['K_SERVICE'] = self.nombre  # Cloud Run la define siempre
 
     def rest(self, metodo, ruta, cuerpo=None):
         r = urllib.request.Request(RUN + ruta, json.dumps(cuerpo).encode() if cuerpo else None, method=metodo,
@@ -142,6 +144,9 @@ class Entorno:
                 if yo.bytes > TOPE: return self.send_error(502, 'tope de trafico')
                 cuerpo = self.rfile.read(int(self.headers.get('Content-Length') or 0))
                 cab = {k: v for k, v in self.headers.items() if k.lower() not in ('host', 'connection', 'content-length')}
+                if MODO == 'docker':  # como Cloud Run: añade al final la dirección que ve
+                    previa = cab.pop(next((k for k in cab if k.lower() == 'x-forwarded-for'), ''), None)
+                    cab['X-Forwarded-For'] = f'{previa}, {yo.visitante}' if previa else yo.visitante
                 con = (http.client.HTTPSConnection if yo.destino[0] == 'https' else http.client.HTTPConnection)(yo.destino[1], timeout=60)
                 try:
                     con.request(self.command, self.path, cuerpo or None, {**cab, **yo.cred})
@@ -216,10 +221,12 @@ def probar(e):
         pruebas.append([nombre, bool(cond), str(detalle)])
         print('PASS' if cond else 'FALLA', e.nombre, nombre, detalle, flush=True)
 
-    def crear(correo, **c): return e.pedir('POST', '/usuarios/crear', {'correo': correo, **c})
+    def crear(correo, desde=None, **c):
+        cab = {'X_Forwarded_For': desde} if desde else {}
+        return e.pedir('POST', '/usuarios/crear', {'correo': correo, 'aceptaDatos': True, **c}, **cab)
     def verificar(correo, codigo): return e.pedir('POST', '/usuarios/verificar', {'correo': correo, 'codigo': codigo})
     def completar(correo, permiso):
-        return e.pedir('POST', '/usuarios/completar', {'correo': correo, 'permiso': permiso, 'nombre': 'Prueba', 'contrasena': CLAVE})
+        return e.pedir('POST', '/usuarios/completar', {'correo': correo, 'permiso': permiso, 'nombre': 'Prueba', 'contrasena': CLAVE, 'aceptaDatos': True})
     def login(correo, clave): return e.pedir('POST', '/usuarios/login', {'correo': correo, 'contrasena': clave})
     def ultimo(correo):
         codigos.append(e.buzon(correo)[-1])
@@ -243,6 +250,23 @@ def probar(e):
         def salir():
             p.get_by_role('button', name='Salir').click()
             p.locator('#c-correo').wait_for()
+        casilla = p.locator('app-autoriza-datos input[type=checkbox]')
+
+        def consentir():
+            ok('UI: casilla de cuenta sin premarcar', not casilla.is_checked())
+            antes = len(e.traza)
+            enviar.click()
+            alerta.wait_for()
+            ok('UI: cuenta sin autorización no se envía', len(e.traza) == antes and 'autorización de datos' in alerta.inner_text())
+            foto('cuenta-escritorio')
+            for ancho in (390, 320):
+                p.set_viewport_size({'width': ancho, 'height': 844})
+                foto(f'cuenta-{ancho}')
+                ok(f'UI: sin desborde a {ancho} px', p.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+            p.set_viewport_size({'width': 1280, 'height': 900})
+            casilla.focus(); p.keyboard.press('Space')
+            ok('UI: se marca con teclado', casilla.is_checked())
+
         def dentro(): p.locator('h1').filter(has_text='Hola').wait_for()
 
         p.goto(e.web + '/cuenta', wait_until='networkidle')
@@ -250,6 +274,7 @@ def probar(e):
         if e.verificada:
             correo = 'falla-nueva@example.invalid'
             p.fill('#c-correo', correo)
+            consentir()
             r = pulsar('/usuarios/crear')
             ok('UI: el correo no sale y se avisa', r.status == 503 and 'Intenta más tarde' in alerta.inner_text(), r.status)
             r = pulsar('/usuarios/crear')
@@ -266,6 +291,8 @@ def probar(e):
             ok('UI: código vencido', r.status == 400 and 'inválido o vencido' in alerta.inner_text(), r.status)
             foto('codigo-vencido')
             p.get_by_role('button', name='solicitar otro código').click()
+            ok('UI: al empezar de nuevo la casilla vuelve sin marcar', not casilla.is_checked())
+            casilla.check()
             pulsar('/usuarios/crear')
             p.locator('#c-codigo').wait_for()
             anterior = ultimo(correo)
@@ -284,6 +311,7 @@ def probar(e):
         else:
             correo = 'anterior@example.invalid'
             p.fill('#c-correo', correo)
+            consentir()
             r = pulsar('/usuarios/crear')
             ok('UI: alta directa sin código', r.status == 200 and r.json() == {'estado': 'directo'}, r.status)
         p.fill('#c-nombre', 'Prueba')
@@ -319,6 +347,7 @@ def probar(e):
 
         modo('Crear cuenta')
         p.fill('#c-correo', correo)
+        casilla.check()
         pulsar('/usuarios/crear')
         usuarios = e.interna('GET', '/estado')['usuarios']
         if e.verificada:
@@ -390,14 +419,28 @@ def probar(e):
         c = 'tope@example.invalid'
         r = {crear(c)[:2] for _ in range(6)}
         ok('API: sexto correo no sale y responde igual', len(r) == 1 and len(e.buzon(c)) == 5, f'enviados {len(e.buzon(c))}')
+        for sin in ({'aceptaDatos': None}, {'aceptaDatos': False}):
+            r = crear('sinpermiso@example.invalid', **sin)
+            ok(f"API: solicitar con aceptaDatos {sin['aceptaDatos']}", r[0] == 400 and not e.buzon('sinpermiso@example.invalid'), r[0])
         for i in range(30): r = crear(f'ip{i}@example.invalid')
         ok('API: tope por origen responde igual', r[0] == 202 and not e.buzon('ip29@example.invalid'), r[0])
+        r = [crear(f'falsa{i}@example.invalid', desde=x)[0] for i, x in enumerate(('198.51.100.9', '198.51.100.9, 192.0.2.4'))]
+        ok('API: cabecera falsificada no da otro cupo', r == [202, 202] and not any(e.buzon(f'falsa{i}@example.invalid') for i in (0, 1)), r)
+        if MODO == 'docker':
+            e.visitante = '198.51.100.9'
+            r = crear('vecino@example.invalid')
+            ok('API: otro visitante conserva su cupo', r[0] == 202 and len(e.buzon('vecino@example.invalid')) == 1, r[0])
     else:
         r = verificar(correo, 'x'); s = completar(correo, 'x')
         ok('API: rutas verificadas apagadas', r[0] == s[0] == 404, f'{r[0]}/{s[0]}')
         r = crear('corta@example.invalid', nombre='Prueba', contrasena='corta')
         ok('API: contraseña corta', r[0] == 400, r[0])
+        r = crear('negativa@example.invalid', nombre='Prueba', contrasena=CLAVE, aceptaDatos=False)
+        ok('API: negativa expresa', r[0] == 400, r[0])
+        r = e.pedir('POST', '/usuarios/crear', {'correo': 'web-publicada@example.invalid', 'nombre': 'Prueba', 'contrasena': CLAVE})
+        ok('API: la web publicada, que no envía el campo, sigue creando cuentas', r[0] == 201, r[0])
     estado = e.interna('GET', '/estado')
+    ok('Evidencia: una fila por cada alta autorizada', estado['autorizadas'] == (2 if e.verificada else 1), estado['autorizadas'])
     ok('Base desechable y CRM sin envíos', estado['base'].startswith('jdbc:h2:mem:') and estado['enviados'] == 0, estado)
     return {'servicio': e.nombre, 'revision': getattr(e, 'revision', None), 'sin_credencial': getattr(e, 'sin_credencial', None),
             'chrome': version, 'segundos': round(time.time() - inicio, 1), 'bytes_respuesta': e.bytes, 'pruebas': pruebas,

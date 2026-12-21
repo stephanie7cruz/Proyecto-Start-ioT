@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth';
 import { Seguimiento, TiendaService, mensajeError } from '../../core/services/tienda.service';
+import { AutorizaDatos } from '../../shared/autoriza-datos';
 import { CopPipe, UiButton, UiCard, UiEmptyState, UiField, UiIcon, UiInput, UiSegmented, UiSkeleton, UiStatusPill } from '../../shared/ui';
 import type { Tone } from '../../shared/ui';
 
@@ -23,7 +24,7 @@ const ESTADOS: Record<Seguimiento['estado'], { label: string; tone: Tone }> = {
 @Component({
   selector: 'app-cuenta',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, CopPipe, UiButton, UiCard, UiEmptyState, UiField, UiIcon, UiInput, UiSegmented, UiSkeleton, UiStatusPill],
+  imports: [AutorizaDatos, DatePipe, ReactiveFormsModule, RouterLink, CopPipe, UiButton, UiCard, UiEmptyState, UiField, UiIcon, UiInput, UiSegmented, UiSkeleton, UiStatusPill],
   template: `
     <div class="page-container flex max-w-4xl flex-col gap-space-lg py-space-xl lg:py-space-2xl">
       @if (!auth.activa()) {
@@ -57,6 +58,9 @@ const ESTADOS: Record<Seguimiento['estado'], { label: string; tone: Tone }> = {
                 <ui-field for="c-tel" label="Celular">
                   <input uiInput id="c-tel" type="tel" formControlName="telefono" autocomplete="tel" />
                 </ui-field>
+              }
+              @if (modo() === 'crear' && !solicitado()) {
+                <app-autoriza-datos [control]="form.controls.aceptaDatos" />
               }
               @if (solicitado() && !permiso()) {
                 <ui-field for="c-codigo" label="Código del correo" required hint="Pega el código antes de 10 minutos.">
@@ -164,6 +168,7 @@ export class Cuenta {
     correo: ['', [Validators.required, Validators.email]],
     telefono: [''],
     contrasena: ['', Validators.required],
+    aceptaDatos: [false],
   });
 
   constructor() {
@@ -195,6 +200,7 @@ export class Cuenta {
     this.permiso.set('');
     this.form.controls.codigo.reset();
     this.form.controls.contrasena.reset();
+    this.form.controls.aceptaDatos.reset();
     this.error.set('');
   }
 
@@ -203,8 +209,8 @@ export class Cuenta {
     const v = this.form.getRawValue();
     const crear = this.modo() === 'crear';
     if (crear && !this.permiso()) {
-      if (this.form.controls.correo.invalid) {
-        this.error.set('Escribe un correo válido.');
+      if (this.form.controls.correo.invalid || !v.aceptaDatos) {
+        this.error.set('Completa un correo válido y la autorización de datos.');
         return;
       }
       this.error.set('');

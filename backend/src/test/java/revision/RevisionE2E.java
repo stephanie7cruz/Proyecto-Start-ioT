@@ -67,6 +67,7 @@ public class RevisionE2E implements CorreoAlta {
         ServletRequest par = req;
         while (par instanceof ServletRequestWrapper w) par = w.getRequest();
         return Map.of("par", par.getRemoteAddr(),
+                "autorizadas", db.queryForObject("SELECT COUNT(*) FROM registro_linea WHERE linea = 'startiot' AND tipo = 'cuenta'", Integer.class),
                 "base", db.execute((java.sql.Connection c) -> c.getMetaData().getURL()),
                 "migracion", db.queryForObject("SELECT MAX(CAST(version AS INTEGER)) FROM flyway_schema_history", Integer.class),
                 "usuarios", db.queryForObject("SELECT COUNT(*) FROM usuario", Integer.class),

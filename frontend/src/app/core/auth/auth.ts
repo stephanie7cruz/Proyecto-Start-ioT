@@ -37,8 +37,9 @@ export class AuthService {
     }
   });
 
+  /** Las altas solo se piden con la casilla de autorización marcada. */
   solicitarAlta(correo: string) {
-    return this.http.post<{ estado: string }>(`${environment.apiUrl}/usuarios/crear`, { correo });
+    return this.http.post<{ estado: string }>(`${environment.apiUrl}/usuarios/crear`, { correo, aceptaDatos: true });
   }
 
   verificarAlta(correo: string, codigo: string) {
@@ -47,7 +48,7 @@ export class AuthService {
   }
 
   registrar(permiso: string, nombre: string, correo: string, contrasena: string, telefono: string) {
-    const datos = { nombre, correo, contrasena, telefono };
+    const datos = { nombre, correo, contrasena, telefono, aceptaDatos: true };
     return (permiso === 'directo'
       ? this.http.post<Sesion>(`${environment.apiUrl}/usuarios/crear`, datos)
       : this.http.post<Sesion>(`${environment.apiUrl}/usuarios/completar`, { ...datos, permiso }))

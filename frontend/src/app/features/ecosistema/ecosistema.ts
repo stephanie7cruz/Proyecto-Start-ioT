@@ -7,13 +7,14 @@ import { ESCRITORIO, momento, porPalabras } from '../../core/motion/gsap';
 import { ISOTIPO, LOGO, LOGO_ALTO, LOGO_ANCHO } from './marcaEdifica';
 import { environment } from '../../../environments/environment';
 import { EMPRESA, whatsapp } from '../../core/brand/empresa';
+import { AutorizaDatos } from '../../shared/autoriza-datos';
 import { LogoMarca, MarcaLogo, UiButton, UiCard, UiCtaBand, UiFeatureCard, UiField, UiIcon, UiInput, UiSectionHeader } from '../../shared/ui';
 
 /** Formulario corto que crea un lead en el CRM vía POST /api/leads (el backend agrega la apiKey). */
 @Component({
   selector: 'app-lead-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, UiButton, UiField, UiIcon, UiInput],
+  imports: [AutorizaDatos, ReactiveFormsModule, UiButton, UiField, UiIcon, UiInput],
   template: `
     @if (enviado()) {
       <p role="status" class="flex items-center gap-space-sm rounded-md bg-success/10 p-space-md text-body-md text-fg">
@@ -40,10 +41,7 @@ import { LogoMarca, MarcaLogo, UiButton, UiCard, UiCtaBand, UiFeatureCard, UiFie
             <textarea uiInput multiline [id]="id('m')" formControlName="solicitud"></textarea>
           </ui-field>
         }
-        <label class="flex min-h-11 cursor-pointer items-center gap-space-sm py-space-xs text-body-sm text-fg-muted">
-          <input type="checkbox" formControlName="acepta" class="size-6 shrink-0 cursor-pointer" aria-label="Autorizo el tratamiento de mis datos según la política de privacidad" />
-          <span>Autorizo el tratamiento de mis datos según la <a href="/legal/privacidad" class="inline-flex min-h-11 items-center underline">política de privacidad</a>.</span>
-        </label>
+        <app-autoriza-datos [control]="form.controls.acepta" />
         @if (error()) {
           <p role="alert" class="text-body-sm text-danger">{{ error() }}</p>
         }
@@ -105,7 +103,7 @@ export class LeadForm {
 @Component({
   selector: 'app-registro-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, UiButton, UiField, UiIcon, UiInput],
+  imports: [AutorizaDatos, ReactiveFormsModule, UiButton, UiField, UiIcon, UiInput],
   template: `
     @if (resultado(); as r) {
       @if (r.codigoReferido) {
@@ -138,10 +136,7 @@ export class LeadForm {
         <ui-field [for]="linea() + '-t'" label="Celular">
           <input uiInput [id]="linea() + '-t'" type="tel" formControlName="telefono" autocomplete="tel" />
         </ui-field>
-        <label class="flex min-h-11 cursor-pointer items-center gap-space-sm py-space-xs text-body-sm text-fg-muted">
-          <input type="checkbox" formControlName="aceptaDatos" class="size-6 shrink-0 cursor-pointer" aria-label="Autorizo el tratamiento de mis datos según la política de privacidad" />
-          <span>Autorizo el tratamiento de mis datos según la <a href="/legal/privacidad" class="inline-flex min-h-11 items-center underline">política de privacidad</a>.</span>
-        </label>
+        <app-autoriza-datos [control]="form.controls.aceptaDatos" />
         @if (error()) {
           <p role="alert" class="text-body-sm text-danger">{{ error() }}</p>
         }

@@ -29,6 +29,12 @@ describe('Alta con correo verificado', () => {
     const form = fixture.componentInstance['form'];
     form.controls.correo.setValue('alta@example.invalid');
     expect(root.querySelector('#c-clave')).toBeNull();
+    const casilla = root.querySelector<HTMLInputElement>('app-autoriza-datos input')!;
+    expect(casilla.checked).toBeFalse();
+    enviar();
+    expect(auth.solicitarAlta).not.toHaveBeenCalled();
+    expect(root.querySelector('[role=alert]')!.textContent).toContain('autorización de datos');
+    casilla.click();
     enviar();
     expect(auth.solicitarAlta).toHaveBeenCalledOnceWith('alta@example.invalid');
     expect(root.querySelector('#c-clave')).toBeNull();
@@ -37,5 +43,11 @@ describe('Alta con correo verificado', () => {
     expect(auth.verificarAlta).toHaveBeenCalledOnceWith('alta@example.invalid', 'simulado');
     expect(root.querySelector('#c-clave')).not.toBeNull();
     expect(auth.registrar).not.toHaveBeenCalled();
+    fixture.componentInstance['cambiarModo']('crear');
+    fixture.detectChanges();
+    expect(root.querySelector<HTMLInputElement>('app-autoriza-datos input')!.checked).toBeFalse();
+    fixture.componentInstance['cambiarModo']('ingresar');
+    fixture.detectChanges();
+    expect(root.querySelector('app-autoriza-datos')).toBeNull();
   });
 });

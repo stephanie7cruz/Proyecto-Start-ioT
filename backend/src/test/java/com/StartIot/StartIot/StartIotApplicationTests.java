@@ -36,7 +36,7 @@ class StartIotApplicationTests {
             return null;
         }).when(buzon).entregar(org.mockito.Mockito.eq(correo), org.mockito.Mockito.anyString());
         mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(java.util.Map.of("correo", correo))))
+                        .content(mapper.writeValueAsString(java.util.Map.of("correo", correo, "aceptaDatos", true))))
                 .andExpect(status().isAccepted()).andExpect(content().json("{\"estado\":\"solicitado\"}", true));
         return recibido.get();
     }
@@ -50,7 +50,7 @@ class StartIotApplicationTests {
             throws Exception {
         var datos = (com.fasterxml.jackson.databind.node.ObjectNode) mapper.readTree(json);
         return post("/usuarios/completar").contentType(MediaType.APPLICATION_JSON)
-                .content(mapper.writeValueAsString(datos.put("permiso", permiso)));
+                .content(mapper.writeValueAsString(datos.put("permiso", permiso).put("aceptaDatos", true)));
     }
 
     private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder alta(String json) throws Exception {
@@ -94,8 +94,58 @@ class StartIotApplicationTests {
     private void enviarDesde(String correo, String ip, String reenviado) throws Exception {
         mvc.perform(post("/usuarios/crear").with(req -> { req.setRemoteAddr(ip); return req; })
                         .header("X-Forwarded-For", reenviado).contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(java.util.Map.of("correo", correo))))
+                        .content(mapper.writeValueAsString(java.util.Map.of("correo", correo, "aceptaDatos", true))))
                 .andExpect(status().isAccepted()).andExpect(content().json("{\"estado\":\"solicitado\"}", true));
+    }
+
+    @Autowired com.StartIot.StartIot.repository.Repos.RegistroRepo registros;
+
+    @Test
+    void altaVerificadaExigeAutorizacion() throws Exception {
+        String correo = "autoriza@example.invalid";
+        for (String extra : java.util.List.of("", ",\"aceptaDatos\":false", ",\"aceptaDatos\":null"))
+            mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"correo\":\"" + correo + "\"" + extra + "}")).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error").value("Debes autorizar el tratamiento de datos"));
+        org.mockito.Mockito.verifyNoInteractions(buzon);
+        String permiso = mapper.readTree(verificar(correo, solicitar(correo)).andReturn().getResponse().getContentAsString())
+                .get("permiso").asText();
+        String datos = "{\"nombre\":\"Demo\",\"correo\":\"" + correo + "\",\"contrasena\":\"clave-ficticia\",\"permiso\":\"" + permiso + "\"%s}";
+        mvc.perform(post("/usuarios/completar").contentType(MediaType.APPLICATION_JSON).content(datos.formatted("")))
+                .andExpect(status().isBadRequest());
+        // El rechazo no gasta el permiso.
+        mvc.perform(post("/usuarios/completar").contentType(MediaType.APPLICATION_JSON).content(datos.formatted(",\"aceptaDatos\":true")))
+                .andExpect(status().isCreated());
+        var evidencia = registros.findByEmailAndLineaAndTipo(correo, "startiot", "cuenta").orElseThrow();
+        assertThat(evidencia.getCreadoEn()).isNotNull();
+        assertThat(outbox.findAll()).anyMatch(o -> o.getPayload().contains(evidencia.getCodigo()) && o.getPayload().contains(correo));
+    }
+
+    private void desde(String correo, String... reenviado) throws Exception {
+        var peticion = post("/usuarios/crear").with(req -> { req.setRemoteAddr("169.254.169.126"); return req; })
+                .contentType(MediaType.APPLICATION_JSON).content("{\"correo\":\"" + correo + "\",\"aceptaDatos\":true}");
+        for (String valor : reenviado) peticion.header("X-Forwarded-For", valor);
+        mvc.perform(peticion).andExpect(status().isAccepted()).andExpect(content().json("{\"estado\":\"solicitado\"}", true));
+    }
+
+    @Test
+    void limitePorVisitanteTrasCloudRun() throws Exception {
+        var destino = org.springframework.test.util.AopTestUtils.getUltimateTargetObject(controlador);
+        Object normal = org.springframework.test.util.ReflectionTestUtils.getField(destino, "origen");
+        org.springframework.test.util.ReflectionTestUtils.setField(destino, "origen", new Origen(null, "startiot-api"));
+        try {
+            for (int i = 0; i < 30; i++) desde("a" + i + "@example.invalid", "203.0.113.7");
+            desde("a30@example.invalid", "203.0.113.7");
+            // Falsificar la cabecera, en una o varias líneas, no da otro cupo ni gasta el ajeno.
+            desde("a31@example.invalid", "198.51.100.9, 203.0.113.7");
+            desde("a32@example.invalid", "198.51.100.9", "192.0.2.4, 203.0.113.7");
+            org.mockito.Mockito.verify(buzon, org.mockito.Mockito.times(30)).entregar(
+                    org.mockito.Mockito.startsWith("a"), org.mockito.Mockito.anyString());
+            desde("b0@example.invalid", "203.0.113.7, 198.51.100.9");
+            org.mockito.Mockito.verify(buzon).entregar(org.mockito.Mockito.eq("b0@example.invalid"), org.mockito.Mockito.anyString());
+        } finally {
+            org.springframework.test.util.ReflectionTestUtils.setField(destino, "origen", normal);
+        }
     }
 
     @Test
@@ -176,6 +226,14 @@ class StartIotApplicationTests {
                     .andExpect(status().isCreated()).andExpect(jsonPath("$.token").isNotEmpty());
             mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON).content(datos))
                     .andExpect(status().isConflict());
+            // La web publicada no envía aceptaDatos: crea la cuenta, pero sin evidencia de autorización.
+            assertThat(registros.findByEmailAndLineaAndTipo("compat@example.invalid", "startiot", "cuenta")).isEmpty();
+            String nuevo = datos.replace("compat@", "compat2@").replace("}", ",\"aceptaDatos\":%s}");
+            mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON).content(nuevo.formatted("false")))
+                    .andExpect(status().isBadRequest());
+            mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON).content(nuevo.formatted("true")))
+                    .andExpect(status().isCreated());
+            assertThat(registros.findByEmailAndLineaAndTipo("compat2@example.invalid", "startiot", "cuenta")).isPresent();
         } finally {
             org.springframework.test.util.ReflectionTestUtils.setField(destino, "verificada", true);
         }
