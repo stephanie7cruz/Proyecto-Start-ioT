@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 /**
  * Precio de cada línea del carrito, calculado en el servidor desde la tabla producto.
@@ -26,6 +27,8 @@ public class Precios {
     public Linea precio(String slug) {
         String s = slug.trim().toLowerCase();
         Producto p = productos.findBySlugIgnoreCase(s).filter(Producto::isPublicado).orElseThrow(() -> noExiste(slug));
+        // Sin precio, en 0 o menor a medio peso: no se vende, ni junto a otro producto normal (la regla subtotal>0 no basta).
+        if (p.getPrecio() == null || p.getPrecio().setScale(0, RoundingMode.HALF_UP).signum() <= 0) throw noExiste(slug);
         return new Linea(p, p.getSlug(), p.getNombre(), p.getPrecio());
     }
 
