@@ -90,9 +90,10 @@ describe('TiendaService en el servidor: caché del feed del CRM', () => {
         { ...producto('AGOTADO', 1000), disponibilidad: 'AGOTADO', stock: 0 },
         // 0 unidades informadas: agotado aunque no venga marcado AGOTADO (decisión de Cristian, 2026-12-21).
         { ...producto('CERO', 1000), stock: 0 },
+        { ...producto('FRACCION', 1000), stock: 1.5 },
         producto('CENTAVOS', 0.3),
         producto('DUP', 6068),
-        producto('dup', 24371),
+        producto('dup ', 24371),
       ],
       0,
     );

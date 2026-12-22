@@ -155,7 +155,7 @@ export function desdeFeed(p: ProductoFeed): Producto {
   const categoria = categoriaDe(p.categoria, p.nombre);
   const disponibilidad = (p.disponibilidad || 'BAJO PEDIDO').toUpperCase();
   return {
-    slug: p.id.toLowerCase(),
+    slug: p.id.trim().toLowerCase(),
     nombre: nombreVisible(p.nombre.trim()),
     // El feed v27 no trae descripción; si el CRM la agrega, la ficha la muestra sin más cambios.
     descripcion: (p.descripcion ?? '').trim(),
@@ -257,16 +257,16 @@ export class TiendaService {
         // Mismas reglas que el cobro (Precios.java): precio entero > 0, no AGOTADO y sin ids repetidos
         // (con un id repetido la ficha mostraría una fila y el servidor cobraría otra).
         const veces = new Map<string, number>();
-        r.data.forEach((p) => p?.id && veces.set(p.id.toLowerCase(), (veces.get(p.id.toLowerCase()) ?? 0) + 1));
+        r.data.forEach((p) => p?.id?.trim() && veces.set(p.id.trim().toLowerCase(), (veces.get(p.id.trim().toLowerCase()) ?? 0) + 1));
         return r.data.filter(
           (p) =>
-            p?.id &&
+            p?.id?.trim() &&
             p.nombre &&
             Math.round(Number(p.precio)) > 0 &&
-            (p.disponibilidad ?? '').toUpperCase() !== 'AGOTADO' &&
+            (p.disponibilidad ?? '').trim().toUpperCase() !== 'AGOTADO' &&
             // 0 unidades informadas: agotado aunque no venga marcado AGOTADO (decisión de Cristian, 2026-12-21).
-            !(typeof p.stock === 'number' && p.stock <= 0) &&
-            veces.get(p.id.toLowerCase()) === 1,
+            (p.stock == null || (Number.isInteger(p.stock) && p.stock > 0 && p.stock <= 2147483647)) &&
+            veces.get(p.id.trim().toLowerCase()) === 1,
         );
       }),
     );
