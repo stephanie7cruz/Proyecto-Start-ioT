@@ -30,7 +30,9 @@ class OrigenTest {
     void soloCuentaLoQueAnadeLaPlataforma() {
         assertThat(de(null, "api", "203.0.113.7")).isEqualTo("203.0.113.7");
         assertThat(de(null, "api", "198.51.100.1, 192.0.2.1, 203.0.113.7")).isEqualTo("203.0.113.7");
-        assertThat(de(null, "api", "198.51.100.1", "203.0.113.7")).isEqualTo("203.0.113.7");
+        // Varias líneas: no se sabe en cuál escribió la plataforma, así que todas comparten un cupo.
+        assertThat(de(null, "api", "198.51.100.1", "203.0.113.7")).isEqualTo("varias-cabeceras");
+        assertThat(de(null, "api", "203.0.113.7", "9.9.9.9")).isEqualTo("varias-cabeceras");
         // Balanceador delante de Cloud Run: visitante, balanceador.
         assertThat(de(2, "api", "198.51.100.1, 203.0.113.7, 192.0.2.80")).isEqualTo("203.0.113.7");
     }

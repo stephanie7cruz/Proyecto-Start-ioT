@@ -1,6 +1,10 @@
 package com.StartIot.StartIot.registro;
 
+import com.StartIot.StartIot.Limites;
+import com.StartIot.StartIot.Origen;
 import com.StartIot.StartIot.crm.Outbox;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import com.StartIot.StartIot.model.Tienda.RegistroLinea;
 import com.StartIot.StartIot.pedido.PedidoService;
 import com.StartIot.StartIot.repository.Repos.RegistroRepo;
@@ -31,11 +35,16 @@ public class RegistroController {
     private final Outbox outbox;
     private final String codigoReferido;
     private final String urlAgentWallet;
+    private final Limites limites;
+    private final Origen origen;
+    @Value("${registros.max-origen:10}") private int maxRegistros;
 
-    public RegistroController(RegistroRepo registros, Outbox outbox,
+    public RegistroController(RegistroRepo registros, Outbox outbox, Limites limites, Origen origen,
                               @Value("${agentwallet.codigo-referido}") String codigoReferido,
                               @Value("${agentwallet.url}") String urlAgentWallet) {
         this.registros = registros;
+        this.limites = limites;
+        this.origen = origen;
         this.outbox = outbox;
         this.codigoReferido = codigoReferido;
         this.urlAgentWallet = urlAgentWallet;
@@ -49,7 +58,9 @@ public class RegistroController {
 
     @PostMapping
     @Transactional
-    public ResponseEntity<Map<String, Object>> registrar(@Valid @RequestBody RegistroIn in) {
+    public ResponseEntity<Map<String, Object>> registrar(@Valid @RequestBody RegistroIn in, jakarta.servlet.http.HttpServletRequest request) {
+        if (!limites.usar("registros:" + origen.de(request), maxRegistros))
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Demasiadas solicitudes. Intenta más tarde.");
         String email = in.email().trim().toLowerCase(java.util.Locale.ROOT);
         String tipo = TIPOS.get(in.linea());
         var existente = registros.findByEmailAndLineaAndTipo(email, in.linea(), tipo);

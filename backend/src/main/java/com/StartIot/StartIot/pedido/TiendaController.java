@@ -112,9 +112,11 @@ public class TiendaController {
         k.setActivo(in.activo());
         k.setItems(mapper.writeValueAsString(in.items()));
         k.setTotal(total);
-        k.setEmail(in.email());
+        // Sin autorización expresa el correo ni se guarda ni va al CRM (la web actual no lo envía).
+        boolean conCorreo = in.email() != null && !in.email().isBlank() && Boolean.TRUE.equals(in.aceptaDatos());
+        k.setEmail(conCorreo ? in.email() : null);
         kits.save(k);
-        if (in.email() != null && !in.email().isBlank()) {
+        if (conCorreo) {
             outbox.contacto(in.linea(), "kit", in.email(), in.email().trim().toLowerCase(), null,
                     Map.of("detalle", "Kit " + k.getCodigo() + " · " + in.activo() + " · $" + total.toPlainString() + " · "
                             + in.items().stream().map(i -> i.cantidad() + "x " + i.slug()).collect(java.util.stream.Collectors.joining(", "))));

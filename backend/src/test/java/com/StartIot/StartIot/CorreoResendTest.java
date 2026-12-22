@@ -39,7 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** CorreoResend contra un Resend falso en localhost. Ninguna clave ni correo real: todo se genera aquí. */
 @SpringBootTest(properties = {
         "alta.verificada=true", "correo.proveedor=resend", "correo.timeout-ms=400",
-        "spring.datasource.url=jdbc:h2:mem:resend;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH",
+        "spring.datasource.url=${test.jdbc:jdbc:h2:mem:resend;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH}",
         "wompi.public-key=pub_test_x", "wompi.integrity-secret=test_integrity_x", "wompi.events-secret=test_events_x",
         "app.admin.email=" + CorreoResendTest.ADMIN, "app.admin.password=clave-admin-de-prueba", "app.tick-ms=3600000"})
 @AutoConfigureMockMvc
@@ -122,7 +122,7 @@ class CorreoResendTest {
     private void fallo(ResultActions r) throws Exception {
         r.andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.error").value("No se pudo enviar el código. Intenta más tarde."));
         assertThat(db.queryForObject("SELECT COUNT(*) FROM alta_correo", Long.class)).isZero();
-        assertThat(db.queryForObject("SELECT COUNT(*) FROM alta_envio", Long.class)).isZero();
+        // La reserva por correo y visitante sí queda contada: un proveedor caído no invita a insistir.
         assertThat(db.queryForObject("SELECT COALESCE(SUM(enviados), 0) FROM alta_cupo", Long.class)).isZero();
     }
 

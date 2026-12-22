@@ -32,6 +32,8 @@ import java.util.Locale;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import com.StartIot.StartIot.Limites;
 
 /** Registro (siempre rol CLIENTE) y login. El admin se crea al arrancar desde ADMIN_EMAIL / ADMIN_PASSWORD. */
 @RestController
@@ -50,6 +52,8 @@ public class UsuarioController implements ApplicationRunner {
     @Value("${alta.max-correo:5}") private int maxCorreo;
     @Value("${alta.max-origen:30}") private int maxOrigen;
     @Value("${alta.ventana-segundos:900}") private int ventana;
+    @Value("${login.max-correo:10}") private int maxLoginCorreo;
+    @Value("${login.max-origen:30}") private int maxLoginOrigen;
 
     @Value("${alta.verificada:false}") private boolean verificada;
     @org.springframework.beans.factory.annotation.Autowired private jakarta.validation.Validator validator;
@@ -58,8 +62,13 @@ public class UsuarioController implements ApplicationRunner {
     private final ObjectProvider<CorreoAlta> entrega;
     private final Origen origen;
     private final RegistroRepo registros;
+    private final TransactionTemplate tx;
+    private final Limites limites;
+    /** Hash con el que se compara cuando el correo no existe: el login tarda lo mismo exista o no. */
+    private final String ficticio;
 
     public UsuarioController(JdbcTemplate db, ObjectProvider<CorreoAlta> entrega, Origen origen, RegistroRepo registros,
+                             TransactionTemplate tx, Limites limites,
                              IusuarioRepository usuarios, PasswordEncoder encoder, JwtUtil jwt, Outbox outbox,
                              @Value("${app.admin.email:}") String adminEmail,
                              @Value("${app.admin.password:}") String adminPassword) {
@@ -67,6 +76,9 @@ public class UsuarioController implements ApplicationRunner {
         this.entrega = entrega;
         this.origen = origen;
         this.registros = registros;
+        this.tx = tx;
+        this.limites = limites;
+        this.ficticio = encoder.encode(java.util.UUID.randomUUID().toString());
         this.usuarios = usuarios;
         this.encoder = encoder;
         this.jwt = jwt;
@@ -122,6 +134,11 @@ public class UsuarioController implements ApplicationRunner {
         return huella("destino", correo, "");
     }
 
+    /** Código y permiso van en filas distintas: pedir otro código no anula el permiso ya verificado. */
+    private static String destino(String paso, String correo) {
+        return "correo".equals(paso) ? destino(correo) : huella("destino", correo, paso);
+    }
+
     private boolean reservar(String destino, String origen) {
         bloquear(destino, origen);
         db.update("DELETE FROM alta_envio WHERE vence <= CURRENT_TIMESTAMP");
@@ -137,20 +154,21 @@ public class UsuarioController implements ApplicationRunner {
         byte[] bytes = new byte[18];
         random.nextBytes(bytes);
         String valor = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        db.update("DELETE FROM alta_correo WHERE destino = ? OR vence <= CURRENT_TIMESTAMP", destino(paso, correo));
         db.update("INSERT INTO alta_correo (destino, huella, vence) VALUES (?, ?, CURRENT_TIMESTAMP + INTERVAL '10' MINUTE)",
-                destino(correo), huella(paso, correo, valor));
+                destino(paso, correo), huella(paso, correo, valor));
         return valor;
     }
 
     private void consumir(String paso, String correo, String valor) {
-        bloquear(destino(correo));
+        bloquear(destino(correo));  // el mismo bloqueo para código y permiso
         int filas = db.update("DELETE FROM alta_correo WHERE huella = ? AND vence > CURRENT_TIMESTAMP",
                 huella(paso, correo, valor));
         if (filas != 1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Verificación inválida o vencida");
     }
 
+    /** Sin @Transactional: la entrega va después del commit, sin bloqueos ni conexión ocupada mientras responde el proveedor. */
     @PostMapping("/crear")
-    @Transactional
     public ResponseEntity<Map<String, String>> crear(@Valid @RequestBody Solicitud in, jakarta.servlet.http.HttpServletRequest request) {
         exigirAutorizacion(in.aceptaDatos());
         if (!verificada) {
@@ -158,16 +176,22 @@ public class UsuarioController implements ApplicationRunner {
                 return ResponseEntity.ok(Map.of("estado", "directo"));
             RegistroIn datos = new RegistroIn("directo", in.nombre(), in.apellido(), in.correo(), in.contrasena(), in.telefono(), in.aceptaDatos());
             if (!validator.validate(datos).isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-            return guardar(datos, normalizar(in.correo()));
+            return tx.execute(s -> guardar(datos, normalizar(in.correo())));
         }
         CorreoAlta canal = entrega.getIfAvailable();
         if (canal == null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
         String correo = normalizar(in.correo());
-        String destino = destino(correo);
-        if (!reservar(destino, huella("origen", origen.de(request), "")))
-            return ResponseEntity.accepted().body(Map.of("estado", "solicitado"));
-        db.update("DELETE FROM alta_correo WHERE destino = ? OR vence <= CURRENT_TIMESTAMP", destino);
-        canal.entregar(correo, emitir("correo", correo));
+        String visitante = huella("origen", origen.de(request), "");
+        String codigo = tx.execute(s -> reservar(destino(correo), visitante) ? emitir("correo", correo) : null);
+        if (codigo != null) {
+            try {
+                canal.entregar(correo, codigo);
+            } catch (RuntimeException e) {
+                // El código no llegó: se retira. La reserva queda contada para que un proveedor caído no invite a insistir.
+                db.update("DELETE FROM alta_correo WHERE huella = ?", huella("correo", correo, codigo));
+                throw e;
+            }
+        }
         return ResponseEntity.accepted().body(Map.of("estado", "solicitado"));
     }
 
@@ -228,10 +252,18 @@ public class UsuarioController implements ApplicationRunner {
     }
 
     @PostMapping("/login")
-    public Map<String, String> login(@Valid @RequestBody LoginIn in) {
-        Usuario u = usuarios.findByCorreo(normalizar(in.correo()));
-        // Mismo mensaje para correo inexistente o clave errada: no revela qué cuentas existen.
-        if (u == null || !encoder.matches(in.contrasena(), u.getContrasena())) {
+    public Map<String, String> login(@Valid @RequestBody LoginIn in, jakarta.servlet.http.HttpServletRequest request) {
+        String correo = normalizar(in.correo());
+        String porCorreo = "login-correo:" + correo, porVisitante = "login-origen:" + origen.de(request);
+        // Solo cuentan los fallos; el tope por correo existe tenga cuenta o no.
+        if (limites.agotado(porCorreo, maxLoginCorreo) || limites.agotado(porVisitante, maxLoginOrigen))
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Demasiados intentos. Intenta más tarde.");
+        Usuario u = usuarios.findByCorreo(correo);
+        // Siempre se compara un hash: mismo mensaje y mismo tiempo para correo inexistente o clave errada.
+        boolean valida = encoder.matches(in.contrasena(), u == null ? ficticio : u.getContrasena());
+        if (u == null || !valida) {
+            limites.anotar(porCorreo);
+            limites.anotar(porVisitante);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos");
         }
         // Nombre y celular para prellenar el pago y la cotización.

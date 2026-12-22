@@ -138,14 +138,88 @@ class StartIotApplicationTests {
             desde("a30@example.invalid", "203.0.113.7");
             // Falsificar la cabecera, en una o varias líneas, no da otro cupo ni gasta el ajeno.
             desde("a31@example.invalid", "198.51.100.9, 203.0.113.7");
-            desde("a32@example.invalid", "198.51.100.9", "192.0.2.4, 203.0.113.7");
             org.mockito.Mockito.verify(buzon, org.mockito.Mockito.times(30)).entregar(
                     org.mockito.Mockito.startsWith("a"), org.mockito.Mockito.anyString());
+            // Dos líneas de X-Forwarded-For con valores siempre nuevos no dan cupo nuevo: comparten uno solo.
+            for (int i = 0; i <= 30; i++) desde("m" + i + "@example.invalid", "203.0.113." + i, "9.9.9." + i);
+            org.mockito.Mockito.verify(buzon, org.mockito.Mockito.times(30)).entregar(
+                    org.mockito.Mockito.startsWith("m"), org.mockito.Mockito.anyString());
             desde("b0@example.invalid", "203.0.113.7, 198.51.100.9");
             org.mockito.Mockito.verify(buzon).entregar(org.mockito.Mockito.eq("b0@example.invalid"), org.mockito.Mockito.anyString());
         } finally {
             org.springframework.test.util.ReflectionTestUtils.setField(destino, "origen", normal);
         }
+    }
+
+    @Test
+    void elEnvioVaFueraDeLaTransaccion() throws Exception {
+        var dentro = new java.util.concurrent.atomic.AtomicBoolean(true);
+        org.mockito.Mockito.doAnswer(inv -> {
+            dentro.set(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
+            return null;
+        }).when(buzon).entregar(org.mockito.Mockito.eq("lento@example.invalid"), org.mockito.Mockito.anyString());
+        mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"correo\":\"lento@example.invalid\",\"aceptaDatos\":true}")).andExpect(status().isAccepted());
+        // Un proveedor lento ya no retiene bloqueos de alta_mutex ni una conexión del grupo.
+        assertThat(dentro.get()).isFalse();
+        // Si la entrega falla, el código no queda vivo.
+        org.mockito.Mockito.doThrow(new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE))
+                .when(buzon).entregar(org.mockito.Mockito.eq("cae@example.invalid"), org.mockito.Mockito.anyString());
+        long antes = db.queryForObject("SELECT COUNT(*) FROM alta_correo", Long.class);
+        mvc.perform(post("/usuarios/crear").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"correo\":\"cae@example.invalid\",\"aceptaDatos\":true}")).andExpect(status().isServiceUnavailable());
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM alta_correo", Long.class)).isEqualTo(antes);
+    }
+
+    @Test
+    void otroNoAnulaElPermisoYaVerificado() throws Exception {
+        String correo = "victima@example.invalid";
+        String permiso = mapper.readTree(verificar(correo, solicitar(correo)).andReturn().getResponse().getContentAsString())
+                .get("permiso").asText();
+        enviarDesde(correo, "192.0.2.200", "198.51.100.200");  // un tercero pide otro código para ese correo
+        mvc.perform(completar("{\"nombre\":\"Victima\",\"correo\":\"" + correo + "\",\"contrasena\":\"clave-ficticia\"}", permiso))
+                .andExpect(status().isCreated());
+    }
+
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+    org.springframework.security.crypto.password.PasswordEncoder encoder;
+
+    private org.springframework.test.web.servlet.ResultActions entrar(String ip, String correo, String clave) throws Exception {
+        return mvc.perform(post("/usuarios/login").with(req -> { req.setRemoteAddr(ip); return req; })
+                .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("correo", correo, "contrasena", clave))));
+    }
+
+    @Test
+    void loginLimitaFallosYNoRevelaPorTiempo() throws Exception {
+        // Correo inexistente: también se compara un hash (mismo coste que una cuenta real).
+        org.mockito.Mockito.clearInvocations(encoder);
+        entrar("192.0.2.150", "nadie@example.invalid", "clave-cualquiera").andExpect(status().isUnauthorized());
+        org.mockito.Mockito.verify(encoder).matches(org.mockito.Mockito.eq("clave-cualquiera"), org.mockito.Mockito.anyString());
+        for (int i = 1; i < 10; i++) entrar("192.0.2." + (150 + i), "nadie@example.invalid", "x" + i).andExpect(status().isUnauthorized());
+        entrar("192.0.2.170", "nadie@example.invalid", "otra").andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.error").value("Demasiados intentos. Intenta más tarde."));
+        // Por visitante: 30 fallos con correos distintos y el siguiente, aunque sea el admin con su clave, espera.
+        for (int i = 0; i < 30; i++) entrar("192.0.2.180", "n" + i + "@example.invalid", "x").andExpect(status().isUnauthorized());
+        entrar("192.0.2.180", "admin@startiot.co", "clave-admin-de-prueba").andExpect(status().isTooManyRequests());
+        entrar("192.0.2.181", "admin@startiot.co", "clave-admin-de-prueba").andExpect(status().isOk());
+        db.update("DELETE FROM alta_envio WHERE destino = 'limite'");
+    }
+
+    @Test
+    void leadsYRegistrosTienenTopePorVisitante() throws Exception {
+        String lead = "{\"contacto\":\"Ana\",\"email\":\"tope@empresa.co\",\"aceptaDatos\":true}";
+        for (int i = 0; i < 10; i++)
+            mvc.perform(post("/api/leads").with(req -> { req.setRemoteAddr("192.0.2.190"); return req; })
+                    .contentType(MediaType.APPLICATION_JSON).content(lead)).andExpect(status().isOk());
+        mvc.perform(post("/api/leads").with(req -> { req.setRemoteAddr("192.0.2.190"); return req; })
+                .contentType(MediaType.APPLICATION_JSON).content(lead)).andExpect(status().isTooManyRequests());
+        String reg = "{\"linea\":\"driveflow\",\"nombre\":\"Tope\",\"email\":\"tope@empresa.co\",\"aceptaDatos\":true}";
+        for (int i = 0; i < 10; i++)
+            mvc.perform(post("/api/registros").with(req -> { req.setRemoteAddr("192.0.2.191"); return req; })
+                    .contentType(MediaType.APPLICATION_JSON).content(reg)).andExpect(status().isOk());
+        mvc.perform(post("/api/registros").with(req -> { req.setRemoteAddr("192.0.2.191"); return req; })
+                .contentType(MediaType.APPLICATION_JSON).content(reg)).andExpect(status().isTooManyRequests());
+        db.update("DELETE FROM alta_envio WHERE destino = 'limite'");
     }
 
     @Test
@@ -464,23 +538,33 @@ class StartIotApplicationTests {
     void leadsCuentasYKitsLleganAlCrmPorLaCola() throws Exception {
         // Lead de cotización: se acepta aunque el CRM no esté configurado y queda en la cola.
         mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"contacto\":\"Ana\",\"email\":\"ana@empresa.co\",\"origenLead\":\"landing_saas\",\"apiKey\":\"x\",\"productos\":[{\"nombre\":\"NEXUS\",\"idCatalogo\":\"ANG-01\",\"precioUnitario\":1}]}"))
+                        .content("{\"contacto\":\"Ana\",\"email\":\"ana@empresa.co\",\"aceptaDatos\":true,\"origenLead\":\"landing_saas\",\"apiKey\":\"x\",\"productos\":[{\"nombre\":\"NEXUS\",\"idCatalogo\":\"ANG-01\",\"precioUnitario\":1}]}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true)).andExpect(jsonPath("$.id").exists());
-        mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON).content("{\"contacto\":\"Ana\",\"email\":\"malo\"}"))
+        // Sin autorización expresa (ausente, false o texto) no se acepta ni se encola.
+        for (String acepta : java.util.List.of("", ",\"aceptaDatos\":false", ",\"aceptaDatos\":\"true\""))
+            mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"contacto\":\"Sin\",\"email\":\"sin-permiso@empresa.co\"" + acepta + "}"))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.success").value(false));
+        assertThat(outbox.findAll()).noneMatch(o -> o.getPayload().contains("sin-permiso@empresa.co"));
+        mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON).content("{\"contacto\":\"Ana\",\"email\":\"malo\",\"aceptaDatos\":true}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"ana@empresa.co\"}"))
                 .andExpect(status().isBadRequest());
         var lead = outbox.findAll().stream().filter(o -> o.getAccion().equals("crearLead")).findFirst().orElseThrow();
-        assertThat(lead.getPayload()).contains("NEXUS").contains("\"total\":1785000").doesNotContain("apiKey");
+        assertThat(lead.getPayload()).contains("NEXUS").contains("\"total\":1785000").doesNotContain("apiKey").contains("\"aceptaDatos\":true");
         // Cuenta nueva → contacto de Start IoT en el CRM.
         mvc.perform(alta("{\"nombre\":\"Rosa\",\"correo\":\"rosa@correo.co\",\"contrasena\":\"clave-segura-1\"}"))
                 .andExpect(status().isCreated());
         assertThat(outbox.findAll()).anyMatch(o -> o.getPayload().contains("rosa@correo.co") && o.getPayload().contains("\"cuenta\""));
-        // Kit guardado con correo → CRM; sin correo solo se guarda.
-        mvc.perform(post("/api/kits").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"linea\":\"startiot\",\"activo\":\"carro\",\"email\":\"kit@correo.co\",\"items\":[{\"slug\":\"d1732621\",\"cantidad\":1}]}"))
+        // Kit con correo y autorización → CRM; con correo sin autorización, el correo se descarta.
+        String kit = "{\"linea\":\"startiot\",\"activo\":\"carro\",\"email\":\"%s\",%s\"items\":[{\"slug\":\"d1732621\",\"cantidad\":1}]}";
+        mvc.perform(post("/api/kits").contentType(MediaType.APPLICATION_JSON).content(kit.formatted("kit@correo.co", "\"aceptaDatos\":true,")))
                 .andExpect(status().isCreated());
         assertThat(outbox.findAll()).anyMatch(o -> o.getPayload().contains("kit@correo.co") && o.getPayload().contains("\"kit\""));
+        mvc.perform(post("/api/kits").contentType(MediaType.APPLICATION_JSON).content(kit.formatted("kit-sin@correo.co", "")))
+                .andExpect(status().isCreated());
+        assertThat(outbox.findAll()).noneMatch(o -> o.getPayload().contains("kit-sin@correo.co"));
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM kit_configurado WHERE email = 'kit-sin@correo.co'", Long.class)).isZero();
     }
 
     @Test

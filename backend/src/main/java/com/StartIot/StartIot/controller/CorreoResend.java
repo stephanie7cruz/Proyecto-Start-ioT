@@ -9,6 +9,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
@@ -40,6 +41,7 @@ public class CorreoResend implements CorreoAlta {
     static final String NO_ENVIADO = "No se pudo enviar el código. Intenta más tarde.";
 
     private final JdbcTemplate db;
+    private final TransactionTemplate tx;
     private final ObjectMapper mapper;
     private final HttpClient http;
     private final URI url;
@@ -49,7 +51,7 @@ public class CorreoResend implements CorreoAlta {
     private final int limiteDia;
     private final int limiteMes;
 
-    public CorreoResend(JdbcTemplate db, ObjectMapper mapper,
+    public CorreoResend(JdbcTemplate db, TransactionTemplate tx, ObjectMapper mapper,
                         @Value("${correo.resend.clave:}") String clave,
                         @Value("${correo.resend.url:https://api.resend.com}") String base,
                         @Value("${correo.remitente:Start IoT <no-reply@startaisoft.com>}") String remitente,
@@ -58,6 +60,7 @@ public class CorreoResend implements CorreoAlta {
                         @Value("${correo.limite-mes:3000}") int limiteMes) {
         if (clave.isBlank()) throw new IllegalStateException("correo.proveedor=resend exige RESEND_API_KEY");
         this.db = db;
+        this.tx = tx;
         this.mapper = mapper;
         this.clave = clave.trim();
         this.url = URI.create(base.replaceAll("/+$", "") + "/emails");
@@ -70,7 +73,8 @@ public class CorreoResend implements CorreoAlta {
 
     @Override
     public void entregar(String correo, String codigo) {
-        reservarCupo();
+        LocalDate hoy = LocalDate.now(ZoneOffset.UTC);
+        tx.executeWithoutResult(s -> reservarCupo(hoy));
         HttpRequest pedido = HttpRequest.newBuilder(url).timeout(espera)
                 .header("Authorization", "Bearer " + clave)
                 .header("Content-Type", "application/json")
@@ -100,17 +104,17 @@ public class CorreoResend implements CorreoAlta {
             }
             if (intento == 1 && !pausar(pausa)) break;
         }
-        // La transacción del alta se deshace: ni código ni reserva ni cupo quedan gastados.
+        // No salió: se devuelve el cupo (el alta retira el código).
+        db.update("UPDATE alta_cupo SET enviados = enviados - 1 WHERE dia = ? AND enviados > 0", hoy);
         throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, NO_ENVIADO);
     }
 
     /**
      * Cupo del plan gratuito (UTC, como lo cuenta Resend). Va en la base para que cuente entre instancias.
      * Al superarlo responde igual para cualquier correo, exista la cuenta o no.
-     * ponytail: una fila de bloqueo serializa los envíos; con 100 al día sobra, partir el contador si crece.
+     * Transacción corta, antes de llamar a Resend: no se retiene el bloqueo durante la petición HTTP.
      */
-    private void reservarCupo() {
-        LocalDate hoy = LocalDate.now(ZoneOffset.UTC);
+    private void reservarCupo(LocalDate hoy) {
         LocalDate mes = hoy.withDayOfMonth(1);
         db.queryForObject("SELECT id FROM alta_mutex WHERE id = 64 FOR UPDATE", Integer.class);
         db.update("DELETE FROM alta_cupo WHERE dia < ?", mes);

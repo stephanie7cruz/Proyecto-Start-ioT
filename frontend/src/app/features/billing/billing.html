@@ -56,13 +56,13 @@
         <ui-field for="mainChallenge" label="¿Qué quieres resolver?" required hint="Mientras más detalle, más precisa la propuesta.">
           <textarea uiInput multiline id="mainChallenge" name="mainChallenge" rows="4" [(ngModel)]="mainChallenge" required></textarea>
         </ui-field>
+        <app-autoriza-datos [control]="acepta" />
         @if (toastType === 'error' && toastMessage) {
           <p role="alert" class="rounded-md bg-danger/10 p-space-sm text-body-sm text-danger">{{ toastMessage }}</p>
         }
         <button uiButton size="lg" type="submit" [disabled]="!isFormValid() || submitting">
           <ui-icon name="send" [size]="18" />{{ submitting ? 'Enviando…' : 'Enviar solicitud' }}
         </button>
-        <p class="text-body-sm text-fg-subtle">Al enviar aceptas que nuestro equipo te contacte.</p>
       </form>
 
       <aside class="flex flex-col gap-space-sm rounded-lg border border-line bg-surface p-space-lg lg:sticky lg:top-24 lg:col-span-5">

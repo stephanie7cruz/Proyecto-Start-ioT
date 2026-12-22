@@ -46,3 +46,32 @@ El backend sale por Cloud NAT con una IP reservada (`google_compute_address.sali
 - El plan gratuito de GitHub no permite revisores obligatorios en repos privados: `prod` solo se protege por rama (`main`).
 - `API_URL` de staging: `https://startiot-api-staging-583809193066.us-central1.run.app` (formato fijo de Cloud Run por número de proyecto).
 - Imágenes en `us-central1-docker.pkg.dev/startiot-staging/startiot/{api,web}`.
+
+## Correo del alta verificada con Resend (21 dic 2026)
+Por defecto no se envía ningún correo real: sin `CORREO_PROVEEDOR` no hay proveedor y, con `ALTA_VERIFICADA=false` (valor por defecto), sigue activa el alta anterior. Las pruebas y el arnés E2E ponen su propio buzón simulado.
+
+- **Dominio:** `startaisoft.com` en Cloudflare ya tiene DKIM (`resend._domainkey`), MX y SPF de `send.startaisoft.com` y DMARC `p=none`. No hay que tocar el DNS.
+- **Secreto:** `startiot-staging-resend-api-key` (en producción, `startiot-resend-api-key`), expuesto como `RESEND_API_KEY`. La clave nunca va en el repo, los registros ni las pruebas.
+- **Variables opcionales:** `CORREO_REMITENTE` (por defecto `Start IoT <no-reply@startaisoft.com>`), `CORREO_TIMEOUT_MS` (5000), `CORREO_LIMITE_DIA` (100) y `CORREO_LIMITE_MES` (3000).
+- **Cupo:** el plan gratuito de Resend admite 100 correos al día y 3 000 al mes. El contador vive en `alta_cupo` (V13) y cuenta por día UTC. Si se agota, `/usuarios/crear` responde 503 «No se pudo enviar el código. Intenta más tarde.» para cualquier correo, tenga cuenta o no, y no llama a Resend. Si otra aplicación usa la misma cuenta de Resend (AgentWallet tiene sus propios secretos `core-*-resend-api-key`), el cupo se comparte: baja `CORREO_LIMITE_DIA` y `CORREO_LIMITE_MES`.
+- **Fallos:** un solo reintento ante 5xx, 429 o tiempo agotado, con la misma `Idempotency-Key`, así que el correo no se duplica. Un 4xx no se reintenta. Si falla, se retira el código y se responde 503. Los registros solo guardan el estado HTTP, el tipo de error y el intento.
+
+### Activar en staging (Cristian)
+1. En Resend, en API Keys, crea una clave con permiso **Sending access** y limitada al dominio `startaisoft.com`.
+2. Guarda la clave sin que quede en el historial: `.\infra\scripts\cargar-secretos-gcp.ps1` no la conoce todavía, así que escríbela en un archivo fuera de git y usa `gcloud secrets create startiot-staging-resend-api-key --project startiot-staging --replication-policy=automatic --data-file=<archivo>`. Después borra el archivo.
+3. Da acceso a la API: `gcloud secrets add-iam-policy-binding startiot-staging-resend-api-key --project startiot-staging --member=serviceAccount:startiot-api-staging@startiot-staging.iam.gserviceaccount.com --role=roles/secretmanager.secretAccessor`.
+4. Conecta el proveedor sin activar todavía el alta nueva: `gcloud run services update startiot-api-staging --project startiot-staging --region us-central1 --update-secrets=RESEND_API_KEY=startiot-staging-resend-api-key:latest --update-env-vars=CORREO_PROVEEDOR=resend`. Si la clave falta, la revisión no arranca y el tráfico sigue en la anterior.
+5. Cuando la web nueva esté publicada, revisa el punto «Antes de activar el alta verificada» y luego ejecuta `gcloud run services update startiot-api-staging --project startiot-staging --region us-central1 --update-env-vars=ALTA_VERIFICADA=true`.
+6. Para que dure, agrega `RESEND_API_KEY` a `local.secretos` y `CORREO_PROVEEDOR` y `ALTA_VERIFICADA` como `env` en `infra/terraform/main.tf`. Si no lo haces, el siguiente `tf.sh apply` borra lo que configuraste a mano. No se agregó antes porque Cloud Run exige que cada secreto referenciado tenga valor.
+
+### Revertir
+- **Solo el alta:** `gcloud run services update startiot-api-staging --project startiot-staging --region us-central1 --remove-env-vars=ALTA_VERIFICADA` vuelve al alta anterior y deja de enviar correos.
+- **El proveedor:** añade `--remove-env-vars=CORREO_PROVEEDOR --remove-secrets=RESEND_API_KEY`. Si la clave pudo filtrarse, revócala en Resend.
+- **El código:** `git revert` de los commits. Las tablas `alta_*` son aditivas y la imagen anterior arranca con ellas. `backend/ops/rollback-stg36.sql` solo se usa en una base desechable `stg36`.
+
+### Antes de activar el alta verificada
+- **Cabecera `X-Forwarded-For` en Cloud Run.** Una petición con una sola línea debe contar la IP real. Con dos líneas, todas las peticiones comparten el cupo `varias-cabeceras`, así que nadie gana cupo falsificándolas. Compruébalo en la prueba temporal de staging antes de activar.
+- **Orden de despliegue.** Publica la web antes que la API, o las dos juntas. Desde ahora `/api/leads` exige `aceptaDatos: true`, y una pestaña con la web anterior recibirá 400 con el aviso de contacto.
+
+## Migraciones de ramas en paralelo (21 dic 2026)
+`cat06` y `kit02` traen `V11__pedido_item_costo.sql`; el alta trae V12 y V13. La base de staging está en V10: lo confirman los registros de Flyway del 21 de diciembre, con «Current version of schema "public": 10» a las 23:00 UTC. Ninguna de las tres migraciones se aplicó nunca en la base compartida. Con `spring.flyway.out-of-order=true`, la que llegue después se aplica sin impedir el arranque, sea cual sea el orden de los merges. Sirve porque son independientes, ya que tocan tablas distintas. Cuando las tres ramas estén en `develop`, se puede volver a desactivar.

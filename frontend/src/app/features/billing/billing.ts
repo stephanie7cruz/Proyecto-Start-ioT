@@ -1,7 +1,8 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { AuthService } from '../../core/auth/auth';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormControl, FormsModule } from '@angular/forms';
+import { AutorizaDatos } from '../../shared/autoriza-datos';
 import { RouterLink } from '@angular/router';
 import { CopPipe, UiButton, UiField, UiIcon, UiInput } from '../../shared/ui';
 import { ProposalService, ProposalItem, getCategoryIcon } from '../../core/services/proposal.service';
@@ -10,7 +11,7 @@ import { CrmService, CrmLeadPayload } from '../../core/services/crm.service';
 @Component({
   selector: 'app-billing',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CopPipe, UiButton, UiField, UiIcon, UiInput],
+  imports: [AutorizaDatos, CommonModule, FormsModule, RouterLink, CopPipe, UiButton, UiField, UiIcon, UiInput],
   templateUrl: './billing.html',
   styleUrls: ['./billing.scss']
 })
@@ -38,6 +39,8 @@ export class Billing {
   city = '';
   industry = '';
   mainChallenge = '';
+  /** Autorización expresa de datos (Ley 1581); el backend rechaza el lead sin ella. */
+  readonly acepta = new FormControl(false, { nonNullable: true });
 
   /** Código del lead que devuelve el backend (LEAD-…), el mismo que ve el equipo en el CRM. */
   requestNumber = '';
@@ -103,7 +106,8 @@ export class Billing {
       this.phoneLocal?.trim() &&
       this.company?.trim() &&
       this.industry &&
-      this.mainChallenge?.trim()
+      this.mainChallenge?.trim() &&
+      this.acepta.value
     );
   }
 
@@ -142,6 +146,7 @@ export class Billing {
       presupuestoEstimado: this.total,
       solicitud: this.mainChallenge.trim() || undefined,
       origenLead: 'landing_saas',
+      aceptaDatos: true,
       direccion: undefined,
       pais: this.country,
       ciudad: this.city.trim() || undefined,

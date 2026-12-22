@@ -33,7 +33,11 @@ public class Origen {
         while (original instanceof ServletRequestWrapper w) original = w.getRequest();
         String directa = original.getRemoteAddr();
         if (saltos <= 0 || !(original instanceof HttpServletRequest http)) return normalizar(directa, directa);
-        String[] cadena = Collections.list(http.getHeaders("X-Forwarded-For")).stream()
+        var lineas = Collections.list(http.getHeaders("X-Forwarded-For"));
+        // Con varias líneas no se sabe en cuál añadió el proxy la dirección real: todas comparten un mismo cupo.
+        // Los navegadores no envían la cabecera; un proxy corporativo envía una sola línea.
+        if (lineas.size() > 1) return "varias-cabeceras";
+        String[] cadena = lineas.stream()
                 .flatMap(h -> Arrays.stream(h.split(",", -1))).map(String::trim).toArray(String[]::new);
         return normalizar(cadena.length < saltos ? directa : cadena[cadena.length - saltos], directa);
     }

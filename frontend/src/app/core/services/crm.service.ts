@@ -13,6 +13,8 @@ export interface CrmLeadPayload {
   linkedin?: string;
   solicitud?: string;
   origenLead?: string;
+  /** Autorización expresa de datos: sin ella el backend responde 400. */
+  aceptaDatos?: boolean;
   userId?: string;
   direccion?: string;
   pais?: string;

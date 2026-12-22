@@ -49,5 +49,6 @@ public final class Dto {
             @NotBlank @Pattern(regexp = "startiot|driveflow|agentwallet|start-ai") String linea,
             @NotBlank @Size(max = 30) String activo,
             @NotEmpty @Size(max = 50) List<@Valid ItemIn> items,
-            @Email String email) {}
+            @Email String email,
+            Boolean aceptaDatos) {}
 }

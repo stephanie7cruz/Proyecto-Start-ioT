@@ -7,7 +7,12 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import com.StartIot.StartIot.Limites;
+import com.StartIot.StartIot.Origen;
 import com.StartIot.StartIot.pedido.PedidoService;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 
 import java.util.Map;
 
@@ -19,8 +24,13 @@ public class CrmController {
     private final Outbox outbox;
     private final CatalogoAi catalogoAi;
     private final ObjectMapper mapper;
+    private final Limites limites;
+    private final Origen origen;
+    @Value("${leads.max-origen:10}") private int maxLeads;
 
-    public CrmController(Outbox outbox, CatalogoAi catalogoAi, ObjectMapper mapper) {
+    public CrmController(Outbox outbox, CatalogoAi catalogoAi, ObjectMapper mapper, Limites limites, Origen origen) {
+        this.limites = limites;
+        this.origen = origen;
         this.outbox = outbox;
         this.catalogoAi = catalogoAi;
         this.mapper = mapper;
@@ -41,7 +51,10 @@ public class CrmController {
 
     // Lead (cotización de /billing, contacto, diagnóstico): va por crm_outbox, así no se pierde si el CRM está caído.
     @PostMapping(value = "/leads", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Map<String, Object>> crearLead(@RequestBody Map<String, Object> lead) {
+    public ResponseEntity<Map<String, Object>> crearLead(@RequestBody Map<String, Object> lead, HttpServletRequest request) {
+        // Ley 1581: autorización previa y expresa. Se conserva en el payload como prueba.
+        if (!Boolean.TRUE.equals(lead.get("aceptaDatos")))
+            return ResponseEntity.badRequest().body(Map.of("success", false, "error", "Debes autorizar el tratamiento de datos."));
         // Empresa opcional: las personas naturales no tienen (el CRM ya no crea cuentas "Persona natural").
         for (String campo : new String[]{"contacto", "email"}) {
             Object valor = lead.get(campo);
@@ -62,6 +75,8 @@ public class CrmController {
                     "total", c.path("total").asLong(), "mensualidad", c.path("mensualidad").asLong()));
             lead.put("presupuestoEstimado", c.path("total").asLong());
         }
+        if (!limites.usar("leads:" + origen.de(request), maxLeads))
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("success", false, "error", "Demasiadas solicitudes. Intenta más tarde."));
         String codigo = PedidoService.codigo("LEAD-", 8);
         outbox.encolar("crearLead", codigo, lead);
         return ResponseEntity.ok(Map.of("success", true, "id", codigo, "message", "Recibimos tu solicitud."));
