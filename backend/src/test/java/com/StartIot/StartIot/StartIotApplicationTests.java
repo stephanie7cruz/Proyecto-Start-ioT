@@ -24,6 +24,42 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "app.internal-token=token-interno-de-prueba", "app.checkout-habilitado=true"})
 @AutoConfigureMockMvc
 class StartIotApplicationTests {
+    @Autowired com.StartIot.StartIot.pedido.PedidoService servicio;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate db;
+
+    @Test
+    @org.springframework.test.annotation.DirtiesContext
+    void soloUnPedidoPuedeComprarLasUltimasCinco() throws Exception {
+        var entrada = mapper.readValue("""
+            {"cliente":{"nombre":"Ana Ruiz","email":"ana@example.org","telefono":"3001234567"},
+             "direccion":{"departamento":"Antioquia","ciudad":"Medellin","linea1":"Calle 1"},
+             "aceptaTerminos":true,"origen":"prueba","items":[{"slug":"ultimo","cantidad":5}]}
+            """, com.StartIot.StartIot.pedido.Dto.CheckoutIn.class);
+        var salida = new java.util.concurrent.CyclicBarrier(2);
+        java.util.concurrent.Callable<Integer> compra = () -> {
+            salida.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            try {
+                servicio.crear(entrada);
+                return 200;
+            } catch (org.springframework.web.server.ResponseStatusException e) {
+                return e.getStatusCode().value();
+            }
+        };
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var a = pool.submit(compra);
+            var b = pool.submit(compra);
+            assertThat(java.util.List.of(a.get(), b.get())).containsExactlyInAnyOrder(200, 422);
+        }
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> servicio.crear(entrada))
+                .isInstanceOfSatisfying(org.springframework.web.server.ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode().value()).isEqualTo(422));
+        assertThat(db.update("""
+                update pedido set estado = 'CANCELADO'
+                where id in (select pedido_id from pedido_item where slug = 'ultimo')
+                """)).isOne();
+        assertThat(servicio.crear(entrada).codigo()).isNotBlank();
+    }
+
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
@@ -39,6 +75,7 @@ class StartIotApplicationTests {
     void feedDelCrm() throws Exception {
         org.mockito.Mockito.when(crm.get("productos")).thenReturn("""
                 {"success":true,"data":[
+                 {"id":"ultimo","nombre":"GPS","precio":1000,"stock":5},
                  {"id":"PRD-SIOT-STRT3","nombre":"GPS 4G","categoria":"GPS","precio":153051.14},
                  {"id":"PRD-SIOT-STRT8","nombre":"Relé de corte","categoria":"ACCESORIO","precio":7997},
                  {"id":"PRD-SIOT-STRT10","nombre":"Ramal","categoria":"CABLE","precio":19200},

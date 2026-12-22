@@ -67,7 +67,7 @@ public class PedidoService {
     @Transactional
     public Dto.CheckoutOut crear(Dto.CheckoutIn in, String cuentaCorreo) {
         // Feed caído (503), producto ausente (400) o sin existencias (422): se valida antes de guardar nada.
-        Map<String, Precios.Linea> vigentes = precios.vigentes();
+        Map<String, Precios.Linea> vigentes = precios.actualizar();
         List<Precios.Linea> lineas = in.items().stream().map(i -> Precios.de(vigentes, i.slug())).toList();
         validarExistencias(in.items(), lineas);
         Cliente c = new Cliente();
@@ -99,6 +99,7 @@ public class PedidoService {
             PedidoItem item = new PedidoItem();
             item.setPedido(p);
             item.setSlug(linea.slug());
+            item.setReserva(linea.stock() != null);
             item.setNombre(linea.nombre());
             item.setPrecioUnitario(linea.precio());
             // costoUnitario queda null: el feed público no trae costo y no debe traerlo. Ver IOT_CAT_06_REPORT.md.
@@ -215,6 +216,10 @@ public class PedidoService {
         pago.setTransaccionId(tx.path("id").asText());
         pago.setMetodo(tx.path("payment_method_type").asText(null));
         Pedido p = pago.getPedido();
+        if (p.getEstado() == EstadoPedido.CANCELADO) {
+            log.error("Evento Wompi {} en pedido cancelado {}. Requiere conciliación.", estado, p.getCodigo());
+            return false;
+        }
         if ("APPROVED".equals(estado)) {
             pago.setEstado("APROBADO");
             p.setEstado(EstadoPedido.PAGADO);
@@ -310,13 +315,17 @@ public class PedidoService {
      * Si el feed informa existencias, no se vende más de lo que hay (la misma referencia en varias líneas suma) y el
      * mensaje dice cuántas quedan. Sin existencias informadas (bajo pedido) se acepta (decisión de Cristian, 2026-12-21).
      */
-    static void validarExistencias(List<Dto.ItemIn> items, List<Precios.Linea> lineas) {
+    void validarExistencias(List<Dto.ItemIn> items, List<Precios.Linea> lineas) {
         Map<Precios.Linea, Integer> pedidas = new LinkedHashMap<>();
         for (int n = 0; n < items.size(); n++) pedidas.merge(lineas.get(n), items.get(n).cantidad(), Integer::sum);
+        if (pedidas.keySet().stream().noneMatch(l -> l.stock() != null)) return;
+        pedidos.bloquearInventario();
         pedidas.forEach((l, cantidad) -> {
-            if (l.stock() != null && cantidad > l.stock()) {
-                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, (l.stock() == 1
-                        ? "Solo queda 1 unidad de " : "Solo quedan " + l.stock() + " unidades de ") + l.nombre() + ".");
+            if (l.stock() == null) return;
+            long libres = Math.max(0, l.stock() - pedidos.reservadas(l.slug()));
+            if (cantidad > libres) {
+                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, (libres == 1
+                        ? "Solo queda 1 unidad de " : "Solo quedan " + libres + " unidades de ") + l.nombre() + ".");
             }
         });
     }

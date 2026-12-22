@@ -156,6 +156,7 @@ public final class Tienda {
         @JoinColumn(name = "producto_id")
         @JsonIgnore
         private Producto producto;
+        private boolean reserva;
         private String slug;
         private String nombre;
         private BigDecimal precioUnitario;

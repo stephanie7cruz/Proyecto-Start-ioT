@@ -26,6 +26,8 @@ class PedidoServiceTest {
              {"id":"NORMAL","nombre":"GPS","categoria":"GPS","precio":1000},
              {"id":"CON_STOCK","nombre":"GPS stock 5","categoria":"GPS","precio":1000,"stock":5},
              {"id":"SIN_STOCK","nombre":"GPS stock 0","categoria":"GPS","precio":1000,"stock":0},
+             {"id":"FRACCION","precio":1000,"stock":1.5},
+             {"id":"MARCA","precio":1000,"disponibilidad":" agotado "},
              {"id":"CENTAVOS","nombre":"GPS 0,3","categoria":"GPS","precio":0.3}]}""";
 
     ClienteRepo clientes = mock(ClienteRepo.class);
@@ -59,6 +61,12 @@ class PedidoServiceTest {
             assertThat(e.getStatusCode().value()).isEqualTo(estado);
             assertThat(e.getReason()).contains(mensaje);
         });
+    }
+
+    @Test
+    void descartaFraccionesYAgotados() {
+        rechaza(() -> servicio().crear(pedido(item("FRACCION", 1))), 400);
+        rechaza(() -> servicio().crear(pedido(item("MARCA", 1))), 400);
     }
 
     @Test

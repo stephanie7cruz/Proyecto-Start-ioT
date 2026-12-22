@@ -52,6 +52,12 @@ public class Precios {
     public synchronized Map<String, Linea> vigentes() {
         long ahora = System.currentTimeMillis();
         if (cache != null && ahora - descargadoEn < ttlMs) return cache;
+        return actualizar();
+    }
+
+    /** Confirmar cada compra con el CRM aunque siga vigente la caché. */
+    public synchronized Map<String, Linea> actualizar() {
+        long ahora = System.currentTimeMillis();
         cache = null;
         try {
             JsonNode r = mapper.readTree(crm.get("productos"));
@@ -73,7 +79,10 @@ public class Precios {
                 // El feed v27 no trae «requiere»; si el CRM lo agrega (CSV de ids), validarKits lo exige sin más cambios.
                 List<String> requiere = Arrays.stream(p.path("requiere").asText("").split(","))
                         .map(s -> s.trim().toLowerCase()).filter(s -> !s.isEmpty()).toList();
-                Integer stock = p.path("stock").isNumber() ? p.path("stock").intValue() : null;
+                if ("AGOTADO".equalsIgnoreCase(p.path("disponibilidad").asText("").trim())) continue;
+                JsonNode unidades = p.path("stock");
+                if (p.hasNonNull("stock") && (!unidades.canConvertToInt() || unidades.decimalValue().stripTrailingZeros().scale() > 0)) continue;
+                Integer stock = unidades.isNumber() ? unidades.intValue() : null;
                 // 0 unidades informadas: agotado aunque no venga marcado AGOTADO (decisión de Cristian, 2026-12-21).
                 if (stock != null && stock <= 0) continue;
                 m.put(id, new Linea(id, nombre, categoriaDe(p.path("categoria").asText(""), nombre), precio, requiere, stock));

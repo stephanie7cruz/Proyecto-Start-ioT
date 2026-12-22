@@ -24,6 +24,17 @@ public final class Repos {
     public interface DireccionRepo extends JpaRepository<Direccion, Long> {}
 
     public interface PedidoRepo extends JpaRepository<Pedido, Long> {
+        // Separar el bloqueo de la suma para leer el commit anterior bajo READ COMMITTED.
+        @Query(value = "select id from cierre_inventario where id = 1 for update", nativeQuery = true)
+        int bloquearInventario();
+
+        @Query(value = """
+                select coalesce(sum(i.cantidad), 0) from pedido_item i
+                join pedido p on p.id = i.pedido_id
+                where i.slug = ?1 and i.reserva and p.estado <> 'CANCELADO'
+                """, nativeQuery = true)
+        long reservadas(String slug);
+
         Optional<Pedido> findByCodigo(String codigo);
         List<Pedido> findTop200ByOrderByCreadoEnDesc();
         /** Pedidos hechos con la sesión de esa cuenta (no por el correo del cliente: no hay verificación de correo). */
