@@ -1,313 +1,344 @@
 @let c = cfg();
 @let p = paso();
 
-<div class="flex flex-col gap-space-md" [class]="embebido() ? '' : 'page-container py-space-lg lg:py-space-md'" [style.--resta]="kits().length ? '21rem' : '15.5rem'">
+<!--
+  IOT-KIT-02: una pantalla, sin scroll de página. Escritorio: visor | panel. Celular: visor (45dvh) sobre el panel.
+  Solo se desplaza la lista de equipos dentro del panel.
+-->
+<div class="flex min-h-0 flex-1 flex-col" [class]="embebido() ? 'h-[min(46rem,100dvh)]' : ''">
   @if (tienda.catalogoCaido()) {
-    <p class="flex flex-wrap items-center gap-space-sm rounded-lg border border-line bg-surface p-space-md text-body-md text-fg" role="alert">
-      <ui-icon name="cloud_off" class="text-danger" />
-      <span class="flex-1">No pudimos cargar los equipos y sus precios. Es un problema de conexión de nuestro lado.</span>
-      <button uiButton size="sm" type="button" (click)="tienda.recargar()"><ui-icon name="refresh" [size]="16" />Reintentar</button>
+    <p class="flex items-center gap-space-sm border-b border-line bg-surface px-space-md py-space-xs text-body-sm text-fg" role="alert">
+      <ui-icon name="cloud_off" [size]="18" class="text-danger" />
+      <span class="flex-1">No pudimos cargar los equipos. Es un problema de conexión de nuestro lado.</span>
+      <button uiButton size="sm" variant="outline" type="button" (click)="tienda.recargar()"><ui-icon name="refresh" [size]="16" />Reintentar</button>
     </p>
   }
-  @if (!embebido()) {
-    <div class="flex flex-wrap items-end justify-between gap-space-sm">
-      <div>
-        <h1 class="text-[clamp(1.6rem,2.4vw,2.125rem)] leading-tight font-bold tracking-[-0.02em] text-fg">Blinda lo que más te importa.</h1>
-        <p class="mt-1 text-body-md text-fg-muted">Elige qué proteger, toca cada equipo y mira en 3D dónde se instala.</p>
-      </div>
-      <ol class="flex items-center gap-space-xs text-label-md" aria-label="Pasos">
-        <li [class]="p === 1 ? 'font-bold text-fg' : 'text-fg-muted'" [attr.aria-current]="p === 1 ? 'step' : null">1 · Crea tus escudos</li>
-        <li aria-hidden="true" class="text-fg-subtle">→</li>
-        <li [class]="p === 2 ? 'font-bold text-fg' : 'text-fg-muted'" [attr.aria-current]="p === 2 ? 'step' : null">2 · Revisa y paga</li>
-      </ol>
-    </div>
-  }
 
-  <!-- ═══════════ 1 · CREA TUS ESCUDOS ═══════════ -->
+  <!-- ═══════════ 1 · ARMA TU KIT ═══════════ -->
   @if (p === 1) {
-    <div role="radiogroup" aria-label="¿Qué quieres proteger?" class="-mx-4 flex snap-x gap-space-xs overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
-      @for (a of activos; track a.id) {
-        @let actual = a.id === c.id;
-        <button
-          type="button"
-          role="radio"
-          [attr.aria-checked]="actual"
-          class="flex h-11 shrink-0 cursor-pointer snap-start items-center gap-space-xs rounded-full border px-space-md text-label-md font-semibold whitespace-nowrap transition-colors"
-          [class]="actual ? 'border-transparent bg-action text-white shadow-elev-2' : 'border-line-strong bg-surface text-fg hover:border-brand'"
-          (click)="elegirActivo(a.id)"
-        >
-          <ui-icon [name]="a.icono" [size]="20" [filled]="actual" />{{ a.nombre }}
-        </button>
-      }
-    </div>
-
-    <div class="grid items-start gap-space-md lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <!-- Visor: 3D para vehículos, foto para espacios y personas -->
-      <div class="flex min-w-0 flex-col gap-space-sm">
+    <div class="grid min-h-0 flex-1 grid-cols-1 grid-rows-[38dvh_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_27rem] lg:grid-rows-1 lg:gap-space-md lg:p-space-md">
+      <!-- Visor: dónde va cada equipo. Los escenarios van encima, en una fila. -->
+      <section class="relative min-h-0 overflow-hidden lg:rounded-[16px] lg:shadow-elev-2" aria-label="Vista previa">
         @if (c.modelo3d) {
-          <sio-kit-3d [modelo]="c.modelo3d" [alt]="c.nombre + ' en 3D con los equipos de tu escudo'" [tarjetas]="tarjetas()" [gpsInfo]="gpsInfo()" (elegir)="elegir($event)" (cambiarGps)="cambiarGps()" />
-          <!-- Móvil: los equipos en lista, numerados como en el modelo -->
-          <ul class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface lg:hidden" aria-label="Lista de equipos">
-            @for (t of tarjetas(); track t.equipo.slug; let i = $index) {
-              <li class="flex items-center gap-space-sm p-space-sm">
-                <button type="button" class="flex min-w-0 flex-1 cursor-pointer items-center gap-space-sm text-left" (click)="verFicha(t.equipo)">
-                  <span class="tnum grid size-6 shrink-0 place-items-center rounded-full bg-surface-2 text-label-sm font-bold text-fg">{{ i + 1 }}</span>
-                  <span class="flex min-w-0 flex-col">
-                    <span class="truncate text-label-md font-semibold text-fg">{{ t.equipo.nombre }}</span>
-                    <span class="tnum text-body-sm text-fg-muted">{{ t.equipo.precio | cop }}</span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border-2"
-                  [class]="t.seleccionado ? 'border-transparent bg-action text-white' : 'border-line-strong text-fg-subtle'"
-                  [attr.aria-pressed]="t.seleccionado"
-                  [attr.aria-label]="(t.seleccionado ? 'Quitar ' : 'Elegir ') + t.equipo.nombre + ' (lista)'"
-                  (click)="elegir(t.equipo)"
-                ><ui-icon [name]="t.seleccionado ? 'check' : 'add'" [size]="22" /></button>
-              </li>
-            }
-          </ul>
+          <sio-kit-3d [modelo]="c.modelo3d" [alt]="c.nombre + ' en 3D con los equipos de tu kit'" [tarjetas]="tarjetas()" [activo]="ficha()?.slug ?? null" (ver)="verFicha($event)" />
         } @else {
-          <sio-kit-foto
-            [imagen]="c.imagen"
-            [pos]="c.pos"
-            [credito]="c.credito"
-            [alt]="c.nombre + ' con los equipos de tu escudo'"
-            [tarjetas]="tarjetas()"
-            [prioridad]="!embebido()"
-            [gpsInfo]="gpsInfo()"
-            (elegir)="elegir($event)"
-            (cambiarGps)="cambiarGps()"
-            (ficha)="verFicha($event)"
-          />
+          <sio-kit-foto [imagen]="c.imagen" [pos]="c.pos" [credito]="c.credito" [alt]="c.nombre + ' con los equipos de tu kit'" [tarjetas]="tarjetas()" [prioridad]="!embebido()" [activo]="ficha()?.slug ?? null" (ver)="verFicha($event)" />
         }
-        @if (avisoGps()) {
-          <p class="flex items-start gap-space-xs rounded-md bg-highlight-soft p-space-sm text-body-md text-fg" role="status">
-            <ui-icon name="info" [size]="20" class="text-highlight" />{{ avisoGps() }}
-          </p>
-        }
-        @if (sinCupo()) {
-          <p class="text-body-sm text-fg-muted">
-            {{ gps()?.nombre }} admite {{ sinCupo() }} accesorio(s) más:
-            <a routerLink="/tienda" [queryParams]="{ para: c.id }" class="text-brand-text underline">verlos en la tienda</a>
-          </p>
-        }
-
-        <!-- Mis escudos: tocar uno lo abre en el visor -->
-        @if (kits().length) {
-          <section class="flex flex-col gap-space-xs" aria-label="Mis escudos">
-            <h2 class="text-title-md text-fg">Mis escudos ({{ kits().length }})</h2>
-            <ul class="-mx-4 flex snap-x gap-space-sm overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
-              @for (k of kits(); track k.id) {
-                <li class="relative w-60 shrink-0 snap-start">
-                  <button
-                    type="button"
-                    class="flex w-full cursor-pointer items-center gap-space-xs rounded-[14px] border-2 bg-surface p-space-sm pr-9 text-left transition-colors"
-                    [class]="editando() === k.id ? 'border-highlight' : 'border-line hover:border-brand'"
-                    [attr.aria-label]="'Ver en el visor el escudo de ' + nombreActivo(k.activo)"
-                    (click)="abrirKit(k)"
-                  >
-                    <span class="grid size-9 shrink-0 place-items-center rounded-md bg-action text-white"><ui-icon [name]="iconoActivo(k.activo)" [size]="18" /></span>
-                    <span class="min-w-0">
-                      <span class="block truncate text-label-md font-semibold text-fg">{{ k.cantidad }} × {{ nombreActivo(k.activo) }} · {{ k.equipos.length }} equipos</span>
-                      <span class="tnum block text-body-sm text-fg-muted">{{ subtotal(k) | cop }}</span>
-                    </span>
-                  </button>
-                  <button uiIconButton variant="ghost" type="button" class="absolute top-1/2 right-1 size-8 -translate-y-1/2" [attr.aria-label]="'Quitar escudo de ' + nombreActivo(k.activo)" (click)="quitarKit(k)"><ui-icon name="close" [size]="18" /></button>
-                </li>
-              }
-            </ul>
-          </section>
-        }
-      </div>
-
-      <!-- Tu pedido: total grande, ficha y acciones juntas (Fitts) -->
-      <aside class="flex flex-col gap-space-md rounded-[16px] border border-line bg-surface p-space-md shadow-elev-2 lg:sticky lg:top-20" aria-label="Tu pedido">
-        <div>
-          <p class="text-label-md text-fg-muted">Total de tu pedido</p>
-          @if (totalPedido()) {
-            <p class="tnum text-[44px] leading-none font-extrabold tracking-tight text-fg" aria-live="polite">{{ totalPedido() | cop }}</p>
-          } @else {
-            <p class="text-[28px] leading-tight font-bold tracking-tight text-fg" aria-live="polite">Elige tus equipos</p>
-          }
-          <p class="mt-1 text-body-sm text-fg-muted">
-            {{ kits().length ? kits().length + ' escudo' + (kits().length > 1 ? 's' : '') + ' guardado' + (kits().length > 1 ? 's' : '') : 'Aún sin escudos guardados' }} · envío incluido
-          </p>
-        </div>
-
-        @if (ficha(); as e) {
-          <div class="border-t border-line pt-space-sm" aria-live="polite">
-            <ng-container *ngTemplateOutlet="fichaTpl; context: { $implicit: e }" />
-          </div>
-        }
-
-        <div class="flex flex-col gap-space-sm border-t border-line pt-space-sm">
-          @if (seleccionados().length) {
-            <p class="text-label-md text-fg">
-              {{ editando() ? 'Editando el escudo' : 'Escudo' }} para {{ c.nombre }}:
-              <span class="tnum font-bold">{{ totalKitActual() | cop }}</span>
-              <span class="text-fg-muted">({{ seleccionados().length }} equipo{{ seleccionados().length === 1 ? '' : 's' }})</span>
-            </p>
-          } @else {
-            <p class="text-label-md text-fg-muted">Toca un equipo para sumarlo a tu escudo para {{ c.nombre }}.</p>
-          }
-          <div class="flex items-center gap-space-xs">
-            <span class="flex items-center rounded-md border border-line" aria-label="Escudos iguales">
-              <button uiIconButton variant="ghost" type="button" class="size-10" aria-label="Uno menos" [disabled]="cantidad() === 1" (click)="cambiarCantidad(-1)"><ui-icon name="remove" /></button>
-              <span class="tnum w-7 text-center text-title-md text-fg">{{ cantidad() }}</span>
-              <button uiIconButton variant="ghost" type="button" class="size-10" aria-label="Uno más" (click)="cambiarCantidad(1)"><ui-icon name="add" /></button>
-            </span>
+        <div role="radiogroup" aria-label="¿Qué quieres proteger?" class="sin-barra absolute inset-x-0 top-0 flex snap-x gap-space-xs overflow-x-auto p-space-sm">
+          @for (a of activos(); track a.id) {
+            @let actual = a.id === c.id;
             <button
               type="button"
-              class="flex h-12 flex-1 cursor-pointer items-center justify-center gap-space-xs rounded-md bg-action px-space-md text-title-md font-semibold text-white shadow-elev-2 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-none disabled:bg-surface-2 disabled:text-fg-subtle disabled:shadow-none"
-              [disabled]="!seleccionados().length"
-              (click)="agregarKitAlCarrito()"
+              role="radio"
+              [attr.aria-checked]="actual"
+              class="flex h-10 shrink-0 cursor-pointer snap-start items-center gap-1.5 rounded-full px-space-sm text-label-md font-semibold whitespace-nowrap shadow-elev-2 transition-colors"
+              [class]="actual ? 'bg-action text-white' : 'bg-surface text-fg hover:bg-surface-2'"
+              (click)="elegirActivo(a.id)"
             >
-              <ui-icon name="add_shopping_cart" />Agregar al carrito
+              <ui-icon [name]="a.icono" [size]="18" [filled]="actual" />{{ a.nombre }}
             </button>
-          </div>
-          <button uiButton variant="outline" type="button" [disabled]="!seleccionados().length" (click)="guardarKit()">
-            <ui-icon [name]="editando() ? 'save' : 'shield'" />{{ editando() ? 'Actualizar escudo' : 'Guardar escudo y armar otro' }}
-          </button>
-          @if (seleccionados().length || editando()) {
-            <button uiButton variant="link" size="sm" type="button" class="self-start" (click)="quitarSeleccion()">{{ editando() ? 'Cancelar edición' : 'Empezar de nuevo' }}</button>
-          }
-          @if (kits().length) {
-            <button uiButton variant="outline" size="lg" type="button" (click)="ir(2)"><ui-icon name="shopping_bag" />Revisar y pagar</button>
           }
         </div>
+        <!-- Vista previa del equipo que se está viendo: entra y sale con un fundido corto (reduced-motion: sin animación). -->
+        @for (x of previa(); track x.slug) {
+          <button
+            type="button"
+            animate.enter="previa-entra"
+            animate.leave="previa-sale"
+            class="placa-clara absolute bottom-space-md left-space-md flex max-w-[min(20rem,calc(100%-2rem))] cursor-pointer items-center gap-space-sm rounded-[14px] bg-surface p-1.5 pr-space-sm text-left shadow-elev-3 max-lg:hidden"
+            [attr.aria-label]="'Vista previa de ' + nombreEquipo(x)"
+            (click)="verFicha(x)"
+          >
+            <img [src]="cld(x.imagen, 160)" alt="" class="size-14 shrink-0 rounded-[10px] bg-surface-2 object-contain mix-blend-multiply" />
+            <span class="min-w-0">
+              <span class="block truncate text-label-md font-semibold text-fg">{{ nombreEquipo(x) }}</span>
+              <span class="tnum block text-body-sm text-fg-muted">{{ x.precio | cop }}</span>
+            </span>
+          </button>
+        }
+      </section>
+
+      <!-- Panel: GPS, equipos, total y una sola acción. En celular es una hoja sobre el visor. -->
+      <aside class="relative z-10 flex min-h-0 flex-col bg-surface max-lg:-mt-4 max-lg:rounded-t-[20px] max-lg:shadow-elev-3 lg:rounded-[16px] lg:border lg:border-line lg:shadow-elev-2" aria-label="Tu pedido">
+        <header class="flex items-center justify-between gap-space-sm px-space-md pt-space-md pb-space-xs">
+          @if (embebido()) {
+            <h2 class="text-title-lg font-bold text-fg">Tu kit para {{ c.nombre }}</h2>
+          } @else {
+            <h1 class="text-title-lg font-bold text-fg">Tu kit para {{ c.nombre }}</h1>
+          }
+          @if (kits().length) {
+            <button uiButton variant="ghost" size="sm" type="button" (click)="ir(2)"><ui-icon name="list_alt" [size]="18" />Revisar mis kits</button>
+          }
+        </header>
+
+        <!-- El fundido al pie avisa que la lista sigue (QE, observación 1 de IOT-KIT-02: en 390 los accesorios no se veían). -->
+        <div class="desliza min-h-0 flex-1 overflow-y-auto overscroll-contain px-space-md pb-space-lg">
+          @if (gpsLista().length) {
+            <section class="pb-space-sm" aria-labelledby="gps-titulo">
+              <h2 id="gps-titulo" class="mb-space-xs text-label-md font-semibold text-fg-muted">Elige tu GPS</h2>
+              <ul class="-mx-space-md flex snap-x gap-space-xs overflow-x-auto px-space-md pb-1">
+                @for (g of gpsLista(); track g.slug) {
+                  @let dentro = estaElegido(g);
+                  <li class="w-36 shrink-0 snap-start">
+                    <button
+                      type="button"
+                      class="tarjeta flex h-full w-full cursor-pointer flex-col gap-1 rounded-[14px] border-2 bg-surface p-space-xs text-left"
+                      [class]="dentro ? 'border-action' : 'border-line hover:border-line-strong'"
+                      [attr.aria-pressed]="dentro"
+                      [attr.aria-label]="(dentro ? 'Quitar ' : 'Elegir ') + g.nombre"
+                      (click)="elegirGps(g)"
+                    >
+                      <span class="placa-clara relative grid h-14 w-full place-items-center overflow-hidden rounded-[10px] bg-surface-2 lg:h-auto lg:aspect-[4/3]">
+                        <img [src]="cld(g.imagen, 240)" alt="" class="absolute inset-0 size-full object-contain p-1 mix-blend-multiply" />
+                        @if (dentro) {
+                          <span class="absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-action text-white" animate.enter="marca-entra" aria-hidden="true"><ui-icon name="check" [size]="16" /></span>
+                        }
+                      </span>
+                      <span class="line-clamp-2 text-label-md leading-tight font-semibold text-fg">{{ nombreEquipo(g) }}</span>
+                      <span class="tnum mt-auto text-body-sm font-semibold text-fg">{{ g.precio | cop }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          @if (avisoGps()) {
+            <p class="mb-space-sm flex items-start gap-space-xs rounded-md bg-highlight-soft p-space-sm text-body-sm text-fg" role="status">
+              <ui-icon name="info" [size]="18" class="text-highlight" />{{ avisoGps() }}
+            </p>
+          }
+
+          <section aria-labelledby="equipos-titulo">
+            <h2 id="equipos-titulo" class="mb-space-xs text-label-md font-semibold text-fg-muted">{{ gpsLista().length ? 'Agrega accesorios' : 'Elige tus equipos' }} ({{ equiposLista().length }})</h2>
+            @if (equiposLista().length) {
+              <ul class="flex flex-col gap-space-xs" aria-label="Lista de equipos">
+                @for (t of equiposLista(); track t.equipo.slug) {
+                  <li class="tarjeta flex items-center gap-space-sm rounded-[14px] border-2 p-1.5 pr-space-xs" animate.enter="fila-entra" [class]="t.seleccionado ? 'border-action bg-brand-soft' : 'border-line bg-surface'">
+                    <button type="button" class="flex min-w-0 flex-1 cursor-pointer items-center gap-space-sm text-left" [attr.aria-label]="'Ver detalles de ' + nombreEquipo(t.equipo)" (click)="verFicha(t.equipo)">
+                      <span class="placa-clara grid size-16 shrink-0 place-items-center overflow-hidden rounded-[10px] bg-surface-2">
+                        <img [src]="cld(t.equipo.imagen, 160)" alt="" class="size-full object-contain p-1 mix-blend-multiply" />
+                      </span>
+                      <span class="flex min-w-0 flex-col">
+                        <span class="line-clamp-2 text-label-md leading-tight font-semibold text-fg">{{ nombreEquipo(t.equipo) }}</span>
+                        <span class="tnum text-body-sm font-semibold text-fg">{{ t.equipo.precio | cop }}</span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border-2 transition-colors duration-200 ease-out"
+                      [class]="t.seleccionado ? 'border-transparent bg-action text-white' : 'border-line-strong text-fg-muted hover:border-brand'"
+                      [attr.aria-pressed]="t.seleccionado"
+                      [attr.aria-label]="(t.seleccionado ? 'Quitar ' : 'Elegir ') + t.equipo.nombre"
+                      (click)="elegir(t.equipo)"
+                    ><ui-icon [name]="t.seleccionado ? 'check' : 'add'" [size]="22" /></button>
+                  </li>
+                }
+              </ul>
+            } @else if (!tienda.catalogoCaido()) {
+              <p class="text-body-md text-fg-muted" role="status">{{ cargandoCatalogo() ? 'Cargando los equipos…' : gpsLista().length ? 'Por ahora solo el GPS para ' + c.nombre + '.' : 'Aún no tenemos equipos para ' + c.nombre + ' en la tienda.' }}</p>
+            }
+            @if (sinCupo()) {
+              <p class="mt-space-sm text-body-sm text-fg-muted">
+                Hay {{ sinCupo() === 1 ? '1 accesorio más compatible' : sinCupo() + ' accesorios más compatibles' }}:
+                <a routerLink="/tienda" [queryParams]="{ para: c.id }" class="text-brand-text underline">{{ sinCupo() === 1 ? 'verlo' : 'verlos' }} en la tienda</a>
+              </p>
+            }
+            <!-- Con 0 o 1 equipo el kit no alcanza para «proteger la finca»: se ofrece armarlo con una persona (QE, 2026-12-15). -->
+            @if (!cargandoCatalogo() && !tienda.catalogoCaido() && tarjetas().length <= 1) {
+              <a [href]="whatsappKit(c.nombre)" target="_blank" rel="noopener" class="mt-space-sm flex min-h-11 items-center gap-space-xs rounded-md border border-line p-space-sm text-label-md font-semibold text-brand-text hover:bg-surface-2">
+                <ui-icon name="chat" [size]="20" />Te armamos el kit por WhatsApp
+              </a>
+            }
+          </section>
+
+          @if (kits().length) {
+            <section class="mt-space-md" aria-label="Mis kits">
+              <h2 class="mb-space-xs text-label-md font-semibold text-fg-muted">Mis kits guardados ({{ kits().length }})</h2>
+              <ul class="flex flex-wrap gap-space-xs">
+                @for (k of kits(); track k.id) {
+                  <li class="flex h-9 items-center rounded-full border pl-space-sm" [class]="editando() === k.id ? 'border-highlight' : 'border-line'">
+                    <button type="button" class="cursor-pointer text-label-md text-fg" [attr.aria-label]="'Editar el kit de ' + nombreActivo(k.activo)" (click)="abrirKit(k)">
+                      {{ k.cantidad }} × {{ nombreActivo(k.activo) }} · <span class="tnum">{{ subtotal(k) | cop }}</span>
+                    </button>
+                    <button uiIconButton variant="ghost" type="button" class="size-9" [attr.aria-label]="'Quitar el kit de ' + nombreActivo(k.activo)" (click)="quitarKit(k)"><ui-icon name="close" [size]="16" /></button>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        </div>
+
+        <!-- Total fijo y una sola acción primaria. -->
+        <footer class="flex flex-col gap-space-xs border-t border-line px-space-md pt-space-sm pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div class="flex items-end justify-between gap-space-sm">
+            <div class="min-w-0">
+              <p class="text-body-sm text-fg-muted">Total{{ seleccionados().length ? ' · ' + seleccionados().length + ' equipo' + (seleccionados().length === 1 ? '' : 's') : '' }}</p>
+              <p class="tnum text-headline-md leading-none font-extrabold tracking-tight text-fg" aria-live="polite">{{ totalPedido() | cop }}</p>
+            </div>
+            <div class="flex flex-col items-end">
+              <span class="flex items-center rounded-md border border-line" role="group" aria-labelledby="cantidad-kit">
+                <button uiIconButton variant="ghost" type="button" class="size-9" aria-label="Uno menos" [disabled]="cantidad() === 1" (click)="cambiarCantidad(-1)"><ui-icon name="remove" [size]="18" /></button>
+                <span class="tnum w-6 text-center text-title-md text-fg" aria-live="polite">{{ cantidad() }}</span>
+                <button uiIconButton variant="ghost" type="button" class="size-9" aria-label="Uno más" (click)="cambiarCantidad(1)"><ui-icon name="add" [size]="18" /></button>
+              </span>
+              <span id="cantidad-kit" class="mt-0.5 text-label-sm text-fg-muted">Uno por cada {{ unidad(c.id) }}</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="flex h-12 w-full cursor-pointer items-center justify-center gap-space-xs rounded-md bg-action px-space-md text-title-md font-semibold text-white shadow-elev-2 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-none disabled:bg-surface-2 disabled:text-fg-subtle disabled:shadow-none"
+            [disabled]="!hayAlgo()"
+            (click)="agregarKitAlCarrito()"
+          >
+            <ui-icon name="add_shopping_cart" />Agregar al carrito
+          </button>
+          <div class="flex flex-wrap items-center justify-between gap-x-space-sm text-body-sm">
+            <span class="flex items-center gap-1 text-fg-muted"><ui-icon name="schedule" [size]="16" />Bajo pedido</span>
+            <span class="flex items-center gap-space-sm">
+              @if (seleccionados().length) {
+                <button uiButton variant="link" size="sm" type="button" (click)="guardarKit()">{{ editando() ? 'Actualizar este kit' : 'Guardar kit y armar otro' }}</button>
+              }
+              @if (seleccionados().length || editando()) {
+                <button uiButton variant="link" size="sm" type="button" (click)="quitarSeleccion()">{{ editando() ? 'Cancelar' : 'Empezar de nuevo' }}</button>
+              }
+            </span>
+          </div>
+        </footer>
+
+        <!-- Detalle del equipo: cubre el panel (hoja en celular), sin salir del configurador. -->
+        @if (hoja() && ficha(); as e) {
+          <div
+            class="absolute inset-0 z-20 flex flex-col overflow-y-auto overscroll-contain bg-surface p-space-md max-lg:rounded-t-[20px] lg:rounded-[16px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Detalle del equipo"
+            animate.enter="detalle-entra"
+            animate.leave="detalle-sale"
+            (keydown.escape)="hoja.set(false)"
+          >
+            <div class="flex items-center justify-between">
+              <span class="text-label-md font-semibold text-highlight">{{ nombreCategoria(e.categoria) }}</span>
+              <button #cerrar uiIconButton variant="ghost" type="button" class="-mr-2 size-10" aria-label="Cerrar ficha" (click)="hoja.set(false)"><ui-icon name="close" /></button>
+            </div>
+            <span class="placa-clara mt-space-xs grid aspect-[4/3] max-h-[38%] w-full shrink-0 place-items-center overflow-hidden rounded-[14px] bg-surface-2 max-lg:max-h-[32%]">
+              @if (e.imagen) {
+                <!-- Sin foto en el feed, la ilustración de la categoría va más chica: a tamaño completo parecía un error. -->
+                <img [src]="cld(e.imagen, 640)" [alt]="nombreVisible(e.nombre)" class="object-contain mix-blend-multiply" [class]="e.imagen.startsWith('/categorias/') ? 'size-20 lg:size-28' : 'size-full p-space-sm'" />
+              } @else {
+                <ui-icon name="inventory_2" [size]="48" class="text-fg-subtle" />
+              }
+            </span>
+            <h2 class="mt-space-sm text-title-lg leading-tight font-bold text-fg">{{ nombreVisible(e.nombre) }}</h2>
+            <p class="tnum text-title-lg font-bold text-brand-text">{{ e.precio | cop }}</p>
+            @if (paraQue(e)) {
+              <p class="mt-space-xs text-body-md text-fg">{{ paraQue(e) }}</p>
+            }
+            @if (compatibilidad(e)) {
+              <p class="mt-space-xs flex items-start gap-space-xs text-body-sm text-fg-muted"><ui-icon name="link" [size]="18" class="shrink-0 text-success" />{{ compatibilidad(e) }}</p>
+            }
+            @if (requisitosFicha().length) {
+              <div class="mt-space-sm rounded-md bg-surface-2 p-space-sm">
+                <p class="text-label-md font-semibold text-fg">Para funcionar necesita (se agrega solo)</p>
+                <ul class="mt-1 flex flex-col gap-0.5">
+                  @for (r of requisitosFicha(); track r.slug) {
+                    <li class="flex items-center justify-between gap-space-xs text-body-sm text-fg">
+                      <span>{{ nombreVisible(r.nombre) }}</span><span class="tnum text-fg-muted">{{ r.precio | cop }}</span>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+            <div class="mt-auto flex flex-col gap-space-xs pt-space-md">
+              <button
+                type="button"
+                class="flex h-12 w-full shrink-0 cursor-pointer items-center justify-center gap-space-xs rounded-md text-title-md font-semibold"
+                [class]="estaElegido(e) ? 'border border-line text-fg' : 'bg-action text-white shadow-elev-2'"
+                (click)="alternarDesdeFicha(e)"
+              >
+                <ui-icon [name]="estaElegido(e) ? 'remove' : 'add'" />{{ estaElegido(e) ? 'Quitar del kit' : 'Agregar al kit' }}
+              </button>
+              <div class="flex items-center justify-between">
+                @if (opciones(e).length > 1) {
+                  <button uiButton variant="link" size="sm" type="button" (click)="otraOpcion(e)"><ui-icon name="sync" [size]="16" />Otra opción ({{ opciones(e).indexOf(e) + 1 }} de {{ opciones(e).length }})</button>
+                } @else {
+                  <span></span>
+                }
+                <a [routerLink]="['/manuales', e.slug]" class="text-label-md text-brand-text underline">Ver manual</a>
+              </div>
+            </div>
+          </div>
+        }
       </aside>
     </div>
   }
 
-  <!-- ═══════════ 2 · REVISA Y PAGA ═══════════ -->
+  <!-- ═══════════ 2 · REVISA TU PEDIDO ═══════════ -->
   @if (p === 2) {
-    <div class="grid items-start gap-space-lg lg:grid-cols-12">
-      <div class="flex flex-col gap-space-sm lg:col-span-7">
-        <h2 class="text-headline-md text-fg">Tus escudos</h2>
-        @for (k of kitsResumen(); track k.id) {
-          <div class="flex items-center gap-space-sm rounded-lg border border-line bg-surface p-space-md">
-            <span class="grid size-10 shrink-0 place-items-center rounded-md bg-action text-white"><ui-icon [name]="iconoActivo(k.activo)" [size]="20" /></span>
-            <span class="min-w-0 flex-1">
-              <span class="block text-title-md text-fg">{{ k.cantidad }} escudo{{ k.cantidad > 1 ? 's' : '' }} para {{ nombreActivo(k.activo) }}</span>
-              <span class="block truncate text-body-sm text-fg-muted">{{ k.equipos.map(nombreEquipo).join(' · ') }}</span>
-            </span>
-            @if (!agregadoCarrito()) {
-              <span class="flex items-center">
-                <button uiIconButton variant="ghost" type="button" class="size-9" aria-label="Uno menos" [disabled]="k.cantidad === 1" (click)="cambiarCantidadKit(k, -1)"><ui-icon name="remove" /></button>
-                <button uiIconButton variant="ghost" type="button" class="size-9" aria-label="Uno más" (click)="cambiarCantidadKit(k, 1)"><ui-icon name="add" /></button>
+    <div class="min-h-0 flex-1 overflow-y-auto">
+      <div class="page-container grid grid-cols-1 items-start gap-space-lg py-space-lg lg:grid-cols-12">
+        <div class="flex flex-col gap-space-sm lg:col-span-7">
+          <h1 class="text-headline-md text-fg">Tus kits</h1>
+          @for (k of kitsResumen(); track k.id) {
+            <div class="flex items-center gap-space-sm rounded-lg border border-line bg-surface p-space-md">
+              <span class="grid size-10 shrink-0 place-items-center rounded-md bg-action text-white"><ui-icon [name]="iconoActivo(k.activo)" [size]="20" /></span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-title-md text-fg">{{ k.cantidad }} kit{{ k.cantidad > 1 ? 's' : '' }} para {{ nombreActivo(k.activo) }}</span>
+                <span class="block truncate text-body-sm text-fg-muted">{{ k.equipos.map(nombreEquipo).join(' · ') }}</span>
               </span>
-            }
-            <span class="tnum text-title-md text-fg">{{ subtotal(k) | cop }}</span>
-          </div>
-        } @empty {
-          <p class="text-body-lg text-fg-muted">Aún no tienes escudos guardados.</p>
-        }
-        @if (!agregadoCarrito()) {
-          <div>
-            <button uiButton variant="outline" type="button" (click)="ir(1)"><ui-icon name="arrow_back" />Seguir creando</button>
-          </div>
-        }
-      </div>
-
-      <div class="rounded-lg border border-line bg-surface p-space-lg shadow-elev-2 lg:sticky lg:top-20 lg:col-span-5">
-        <dl class="flex flex-col gap-space-xs text-body-md">
-          <div class="flex justify-between"><dt class="text-fg-muted">Equipos</dt><dd class="tnum text-fg">{{ totalResumen() | cop }}</dd></div>
-          <div class="flex justify-between"><dt class="text-fg-muted">Envío</dt><dd class="text-fg">Incluido</dd></div>
-          <div class="mt-space-xs flex items-baseline justify-between border-t border-line pt-space-sm">
-            <dt class="text-title-md text-fg">Total</dt>
-            <dd class="tnum text-[40px] leading-none font-extrabold text-fg">{{ totalResumen() | cop }}</dd>
-          </div>
-        </dl>
-        @if (agregadoCarrito()) {
-          <div class="mt-space-md flex flex-col gap-space-sm" role="status">
-            <p class="flex items-center gap-space-xs text-title-md text-success"><ui-icon name="check_circle" filled />Escudos agregados al carrito.</p>
-            <div class="flex items-start gap-space-sm rounded-md bg-highlight-soft p-space-sm">
-              <ui-icon name="menu_book" class="mt-0.5 text-highlight" />
-              <p class="text-body-md text-fg">
-                <span class="block font-semibold">Tu compra incluye los manuales de uso</span>
-                Cada equipo llega con su guía paso a paso para conectarlo y sacarle provecho.
-                <a routerLink="/manuales" class="text-brand-text underline">Ver los manuales</a>
-              </p>
+              @if (!agregadoCarrito()) {
+                <span class="flex items-center">
+                  <button uiIconButton variant="ghost" type="button" class="size-9" aria-label="Uno menos" [disabled]="k.cantidad === 1" (click)="cambiarCantidadKit(k, -1)"><ui-icon name="remove" /></button>
+                  <button uiIconButton variant="ghost" type="button" class="size-9" aria-label="Uno más" (click)="cambiarCantidadKit(k, 1)"><ui-icon name="add" /></button>
+                </span>
+              }
+              <span class="tnum text-title-md text-fg">{{ subtotal(k) | cop }}</span>
             </div>
-            <a uiButton routerLink="/carrito"><ui-icon name="shopping_bag" [size]="18" />Ir a pagar</a>
-            <button uiButton variant="outline" type="button" (click)="ir(1)"><ui-icon name="add" />Armar otro escudo</button>
-          </div>
-        } @else {
-          <button
-            type="button"
-            class="mt-space-md flex h-14 w-full cursor-pointer items-center justify-center gap-space-xs rounded-md bg-action text-title-md font-semibold text-white shadow-elev-2 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-            [disabled]="!kits().length"
-            (click)="agregarAlCarrito()"
-          >
-            <ui-icon name="add_shopping_cart" />Agregar al carrito
-          </button>
-          <p class="mt-space-sm flex items-center gap-1 text-body-sm text-fg-muted">
-            <ui-icon name="menu_book" [size]="16" />Te llega listo para conectar, con su manual paso a paso.
-          </p>
-        }
+          } @empty {
+            <p class="text-body-lg text-fg-muted">Aún no tienes kits guardados.</p>
+          }
+          @if (!agregadoCarrito()) {
+            <div>
+              <button uiButton variant="outline" type="button" (click)="ir(1)"><ui-icon name="arrow_back" />Seguir eligiendo</button>
+            </div>
+          }
+        </div>
+
+        <div class="rounded-lg border border-line bg-surface p-space-lg shadow-elev-2 lg:col-span-5">
+          <dl class="flex flex-col gap-space-xs text-body-md">
+            <div class="flex justify-between"><dt class="text-fg-muted">Equipos</dt><dd class="tnum text-fg">{{ totalResumen() | cop }}</dd></div>
+            <div class="flex justify-between gap-space-sm"><dt class="text-fg-muted">Entrega</dt><dd class="text-right text-fg">Bajo pedido</dd></div>
+            <div class="mt-space-xs flex items-baseline justify-between border-t border-line pt-space-sm">
+              <dt class="text-title-md text-fg">Total</dt>
+              <dd class="tnum text-[40px] leading-none font-extrabold text-fg">{{ totalResumen() | cop }}</dd>
+            </div>
+          </dl>
+          @if (agregadoCarrito()) {
+            <div class="mt-space-md flex flex-col gap-space-sm" role="status">
+              <p class="flex items-center gap-space-xs text-title-md text-success"><ui-icon name="check_circle" filled />Kits agregados al carrito.</p>
+              <div class="flex items-start gap-space-sm rounded-md bg-highlight-soft p-space-sm">
+                <ui-icon name="menu_book" class="mt-0.5 text-highlight" />
+                <p class="text-body-md text-fg">
+                  <span class="block font-semibold">Tu compra incluye los manuales de uso</span>
+                  Cada equipo llega con su guía paso a paso.
+                  <a routerLink="/manuales" class="text-brand-text underline">Ver los manuales</a>
+                </p>
+              </div>
+              <a uiButton routerLink="/carrito"><ui-icon name="shopping_bag" [size]="18" />Ver mi carrito</a>
+              <button uiButton variant="outline" type="button" (click)="ir(1)"><ui-icon name="add" />Armar otro kit</button>
+            </div>
+          } @else {
+            <button
+              type="button"
+              class="mt-space-md flex h-14 w-full cursor-pointer items-center justify-center gap-space-xs rounded-md bg-action text-title-md font-semibold text-white shadow-elev-2 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              [disabled]="!kits().length"
+              (click)="agregarAlCarrito()"
+            >
+              <ui-icon name="add_shopping_cart" />Agregar al carrito
+            </button>
+          }
+        </div>
       </div>
     </div>
   }
 </div>
-
-<!-- Ficha en hoja inferior (móvil) -->
-@if (hoja() && fichaDe(); as e) {
-  <div class="fixed inset-0 z-50 flex items-end bg-black/40 lg:hidden" (click)="hoja.set(false)">
-    <div class="max-h-[80vh] w-full overflow-y-auto rounded-t-2xl bg-surface p-space-lg shadow-elev-3" role="dialog" aria-modal="true" aria-label="Ficha del equipo" (click)="$event.stopPropagation()">
-      <div class="flex justify-end">
-        <button uiIconButton variant="ghost" type="button" class="-mt-2 -mr-2 size-9" aria-label="Cerrar ficha" (click)="hoja.set(false)"><ui-icon name="close" /></button>
-      </div>
-      <ng-container *ngTemplateOutlet="fichaTpl; context: { $implicit: e }" />
-    </div>
-  </div>
-}
-
-<ng-template #fichaTpl let-e>
-  <div class="flex gap-space-sm">
-    <span class="placa-clara grid size-20 shrink-0 place-items-center overflow-hidden rounded-md bg-surface-2">
-      @if (e.imagen) {
-        <img [src]="cld(e.imagen, 240)" [alt]="e.nombre" class="size-full object-contain p-1 mix-blend-multiply" />
-      } @else {
-        <ui-icon name="inventory_2" [size]="32" class="text-fg-subtle" />
-      }
-    </span>
-    <span class="min-w-0">
-      <span class="block text-label-sm font-semibold text-highlight">{{ nombreCategoria(e.categoria) }}</span>
-      <h2 class="text-title-md leading-tight text-fg">{{ nombreVisible(e.nombre) }}</h2>
-      <span class="tnum block text-title-lg font-bold text-brand-text">{{ e.precio | cop }}</span>
-    </span>
-  </div>
-  <p class="mt-space-xs text-body-sm text-fg-muted">{{ e.descripcion }}</p>
-  @if (requisitosFicha().length) {
-    <div class="mt-space-sm rounded-md bg-surface-2 p-space-sm">
-      <p class="text-label-md font-semibold text-fg">Para funcionar necesita</p>
-      <ul class="mt-1 flex flex-col gap-0.5">
-        @for (r of requisitosFicha(); track r.slug) {
-          <li class="flex items-center justify-between gap-space-xs text-body-sm text-fg">
-            <span class="flex items-center gap-1"><ui-icon name="check" [size]="16" class="text-success" />{{ r.nombre }}</span>
-            <span class="tnum text-fg-muted">{{ r.precio | cop }}</span>
-          </li>
-        }
-      </ul>
-      <p class="mt-1 text-label-sm text-fg-muted">Se agrega solo a tu escudo.</p>
-    </div>
-  }
-  <div class="mt-space-sm flex items-center gap-space-sm">
-    <button
-      type="button"
-      class="flex h-11 flex-1 cursor-pointer items-center justify-center gap-space-xs rounded-md text-label-lg font-semibold"
-      [class]="estaElegido(e) ? 'border border-line text-fg' : 'bg-brand-soft text-brand-text'"
-      (click)="elegir(e)"
-    >
-      <ui-icon [name]="estaElegido(e) ? 'remove' : 'add'" />{{ estaElegido(e) ? 'Quitar del escudo' : 'Agregar al escudo' }}
-    </button>
-    <a [routerLink]="['/manuales', e.slug]" class="text-label-md text-brand-text underline">Manual</a>
-  </div>
-  @if (opciones(e).length > 1) {
-    <button type="button" class="mt-space-xs flex h-10 w-full cursor-pointer items-center justify-center gap-space-xs rounded-md border border-line text-label-md font-semibold text-fg hover:bg-surface-2" (click)="otraOpcion(e)">
-      <ui-icon name="sync" [size]="18" />Otra opción ({{ opciones(e).indexOf(e) + 1 }} de {{ opciones(e).length }})
-    </button>
-  }
-</ng-template>

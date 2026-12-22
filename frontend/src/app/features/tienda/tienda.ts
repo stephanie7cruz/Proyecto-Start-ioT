@@ -21,6 +21,9 @@ export function aTarjeta(p: Producto): UiProduct {
     compatibilidad: p.activos.map((a) => ACTIVOS.find((x) => x.id === a)?.nombre).filter(Boolean).slice(0, 2).join(' · '),
     compatibilidadIcon: activo?.icono,
     spec: p.specs.slice(0, 2).join(' · '),
+    // Sin stock propio dice «Bajo pedido», nunca «Disponible»: la entrega se confirma al pedir. Se puede pedir igual
+    // (disponible: false deshabilitaría el botón de la tarjeta).
+    stock: { label: p.bajoPedido ? 'Bajo pedido' : 'Disponible', disponible: true },
   };
 }
 
@@ -148,10 +151,11 @@ export class Tienda {
       CAMARA: 'Cámaras para tu vehículo, casa o negocio.',
       ALARMA: 'Alarmas y sensores para avisarte cuando algo pasa.',
       CORTE: 'Relés para apagar el motor a distancia.',
+      PLATAFORMA: 'Plataformas de rastreo, licencias y SIM para que tu GPS reporte.',
     };
     return c
       ? { titulo: c.label + '.', texto: textos[c.value] ?? 'Equipos probados en Colombia. Envío a todo el país.' }
-      : { titulo: 'Tienda.', texto: 'Todo para proteger tu casa, tu negocio y tus vehículos, listo para conectar y con envío a toda Colombia.' };
+      : { titulo: 'Tienda.', texto: 'Todo para proteger tu casa, tu negocio y tus vehículos. Se venden bajo pedido: te confirmamos la fecha de entrega.' };
   });
   protected readonly migas = computed(() =>
     this.categoria()

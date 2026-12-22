@@ -64,7 +64,7 @@ const EDIFICA = `${environment.edificaUrl}/login?redirect=${encodeURIComponent('
       <div class="base">
         <p>© {{ year }} {{ empresa.razonSocial }}. Todos los derechos reservados.</p>
         <ul class="flex flex-wrap gap-x-6 gap-y-2">
-          <li class="garantia"><ui-icon name="lock" [size]="16" />Pago seguro con Wompi</li>
+          <li class="garantia"><ui-icon name="chat" [size]="16" />Pides por WhatsApp y te confirmamos la entrega</li>
           <li class="garantia"><ui-icon name="local_shipping" [size]="16" />Envíos a toda Colombia</li>
           <li class="garantia"><ui-icon name="verified_user" [size]="16" />Garantía de fábrica</li>
         </ul>

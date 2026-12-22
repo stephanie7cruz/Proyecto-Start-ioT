@@ -2,7 +2,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, PLATFORM_ID, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
-import { Seguimiento, TiendaService, mensajeError } from '../../core/services/tienda.service';
+import { Seguimiento, TiendaService } from '../../core/services/tienda.service';
 import { CopPipe, UiBreadcrumb, UiButton, UiCard, UiField, UiIcon, UiInput, UiSkeleton } from '../../shared/ui';
 
 const PASOS = [
@@ -143,23 +143,13 @@ export class PedidoPage {
     });
   }
 
-  /** Mismo pedido, nuevo intento de pago (POST /api/pedidos/{codigo}/pago). */
+  /** Botón «Pagar» de un pedido pendiente: hoy solo explica que el pago en línea no está habilitado. */
   protected pagar(codigo: string): void {
     this.pagando.set(true);
     this.pagoError.set('');
-    this.tienda.reintentarPago(codigo).subscribe({
-      next: (r) => {
-        if (r.checkoutUrl && this.browser) location.assign(r.checkoutUrl);
-        else {
-          this.pagando.set(false);
-          this.pagoError.set('El pago en línea no está disponible en este momento. Escríbenos con tu código ' + codigo + ' y te enviamos el enlace de pago.');
-        }
-      },
-      error: (e) => {
-        this.pagando.set(false);
-        this.pagoError.set(mensajeError(e));
-      },
-    });
+    // Pago en línea bloqueado (IOT-CAT-03): no se llama a la pasarela.
+    this.pagando.set(false);
+    this.pagoError.set('El pago en línea aún no está habilitado. Escríbenos con tu código ' + codigo + ' y te confirmamos cómo pagar.');
   }
 
   protected buscar(codigo: string): void {

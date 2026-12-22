@@ -7,6 +7,7 @@
 # Variables de cada ENTORNO de GitHub (staging / prod), como AgentWallet: GCP_PROJECT (startiot-staging | startiot-prod),
 # WIF_PROVIDER y DEPLOYER_SA (salidas de `tf.sh <ambiente> output`), API_URL (api_uri mientras no haya DNS),
 # EDIFICA_URL (landing de AgentWallet del MISMO ambiente: staging → https://aw-landing-staging-714734247929.us-central1.run.app, prod → https://agentwallet.co).
+# CRM_URL: feed público del CRM (Apps Script, `?action=productos`), la URL del secreto startiot-<ambiente>-crm-url.
 name: Deploy
 on:
   push:
@@ -54,6 +55,9 @@ jobs:
         run: |
           sed -i "s#apiUrl: '.*'#apiUrl: '${{ vars.API_URL }}'#" frontend/src/environments/environment.prod.ts
           sed -i "s#edificaUrl: '.*'#edificaUrl: '${{ vars.EDIFICA_URL }}'#" frontend/src/environments/environment.prod.ts
+          # Catálogo: solo el feed del CRM (IOT-CAT-03). Sin la variable, la tienda mostraría «No pudimos cargar».
+          test -n "${{ vars.CRM_URL }}" || { echo "Falta la variable CRM_URL (feed del CRM)"; exit 1; }
+          sed -i "s#crmUrl: '.*'#crmUrl: '${{ vars.CRM_URL }}'#" frontend/src/environments/environment.prod.ts
           docker build -t $REGISTRO/web:$GITHUB_SHA frontend
           docker push $REGISTRO/web:$GITHUB_SHA
           gcloud run deploy startiot-web$SUFIJO --image $REGISTRO/web:$GITHUB_SHA --region $REGION --quiet

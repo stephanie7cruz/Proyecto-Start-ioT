@@ -1,0 +1,185 @@
+{
+ "_": "Contrato de categoriaDe(): frontend tienda.service.ts y backend Precios.java deben dar lo mismo (IOT-CAT-06). Los corren ng test y mvn test.",
+ "casos": [
+  {
+   "categoria": "GPS",
+   "nombre": "GPS 4G",
+   "esperado": "GPS"
+  },
+  {
+   "categoria": " gps ",
+   "nombre": "Rastreador",
+   "esperado": "GPS"
+  },
+  {
+   "categoria": "GPS RASTREO",
+   "nombre": "x",
+   "esperado": "GPS"
+  },
+  {
+   "categoria": "RASTREO",
+   "nombre": "x",
+   "esperado": "GPS"
+  },
+  {
+   "categoria": "N/A",
+   "nombre": "x",
+   "esperado": "GPS"
+  },
+  {
+   "categoria": "CANDADO GPS",
+   "nombre": "JT701",
+   "esperado": "GPS"
+  },
+  {
+   "categoria": "DISPOSITIVO DE RASTREO",
+   "nombre": "x",
+   "esperado": "GPS"
+  },
+  {
+   "categoria": "DISPOSITIVO DE SEGUIMIENTO GPS",
+   "nombre": "x",
+   "esperado": "GPS"
+  },
+  {
+   "categoria": "COMBO MASCOTA",
+   "nombre": "Collar",
+   "esperado": "GPS"
+  },
+  {
+   "categoria": "PLATAFORMA",
+   "nombre": "Plataforma anual",
+   "esperado": "PLATAFORMA"
+  },
+  {
+   "categoria": "SERVICIO",
+   "nombre": "x",
+   "esperado": "PLATAFORMA"
+  },
+  {
+   "categoria": "SIMCARD",
+   "nombre": "x",
+   "esperado": "PLATAFORMA"
+  },
+  {
+   "categoria": "SIM CARD MULTICARRIER",
+   "nombre": "x",
+   "esperado": "PLATAFORMA"
+  },
+  {
+   "categoria": "ELECTROIMÁN",
+   "nombre": "x",
+   "esperado": "ACCESO"
+  },
+  {
+   "categoria": "ELECTROIMAN",
+   "nombre": "x",
+   "esperado": "ACCESO"
+  },
+  {
+   "categoria": "COMBO ELECTROIMÁN",
+   "nombre": "x",
+   "esperado": "ACCESO"
+  },
+  {
+   "categoria": "SOPORTE ELECTROIMÁN",
+   "nombre": "x",
+   "esperado": "ACCESO"
+  },
+  {
+   "categoria": "CONTROL DE ACCESO",
+   "nombre": "x",
+   "esperado": "ACCESO"
+  },
+  {
+   "categoria": "CIERRA PUERTA",
+   "nombre": "x",
+   "esperado": "ACCESO"
+  },
+  {
+   "categoria": "Controles Remotos",
+   "nombre": "x",
+   "esperado": "ACCESO"
+  },
+  {
+   "categoria": "FUENTE DE ALIMENTACIÓN",
+   "nombre": "Fuente 12 V",
+   "esperado": "ACCESO"
+  },
+  {
+   "categoria": "SEGURIDAD ELECTRONICA",
+   "nombre": "x",
+   "esperado": "ACCESO"
+  },
+  {
+   "categoria": "CAMARA",
+   "nombre": "x",
+   "esperado": "CAMARA"
+  },
+  {
+   "categoria": "CÁMARAS",
+   "nombre": "Cámara IP",
+   "esperado": "CAMARA"
+  },
+  {
+   "categoria": "ACCESORIO",
+   "nombre": "Relé de corte",
+   "esperado": "ACCESORIO"
+  },
+  {
+   "categoria": "ACCESORIOS RASTREO SATELITAL",
+   "nombre": "x",
+   "esperado": "ACCESORIO"
+  },
+  {
+   "categoria": "BATERIA",
+   "nombre": "x",
+   "esperado": "ACCESORIO"
+  },
+  {
+   "categoria": "CABLE",
+   "nombre": "Ramal",
+   "esperado": "ACCESORIO"
+  },
+  {
+   "categoria": "ACCESORIO",
+   "nombre": "Tarjeta de proximidad",
+   "esperado": "ACCESO"
+  },
+  {
+   "categoria": "ACCESORIO",
+   "nombre": "TAG RFID",
+   "esperado": "ACCESO"
+  },
+  {
+   "categoria": "ACCESORIO",
+   "nombre": "Botón de salida",
+   "esperado": "ACCESO"
+  },
+  {
+   "categoria": "ACCESORIO",
+   "nombre": "Control remoto 433",
+   "esperado": "ACCESO"
+  },
+  {
+   "categoria": "ACCESORIO",
+   "nombre": "Soporte MANTAG",
+   "esperado": "ACCESORIO"
+  },
+  {
+   "categoria": "Equipos de Red",
+   "nombre": "x",
+   "esperado": "MAS"
+  },
+  {
+   "categoria": "Redes",
+   "nombre": "x",
+   "esperado": "MAS"
+  },
+  {
+   "categoria": "",
+   "nombre": "x",
+   "esperado": "MAS"
+  }
+ ]
+}

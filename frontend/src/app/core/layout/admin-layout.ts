@@ -21,7 +21,6 @@ import {
 export const ADMIN_NAV: NavItem[] = [
   { label: 'Resumen general', link: '/admin', icon: 'grid_view', exact: true },
   { label: 'Órdenes', link: '/admin/ordenes', icon: 'inventory_2' },
-  { label: 'Catálogo y dispositivos', link: '/admin/catalogo', icon: 'memory' },
   { label: 'Despachos y logística', link: '/admin/despachos', icon: 'local_shipping' },
   { label: 'Pagos y facturación', link: '/admin/pagos', icon: 'account_balance' },
   { label: 'Gastos operativos', link: '/admin/gastos', icon: 'receipt_long' },

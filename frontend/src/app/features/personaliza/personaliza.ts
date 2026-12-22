@@ -1,11 +1,12 @@
-import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, ElementRef, PLATFORM_ID, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { whatsapp } from '../../core/brand/empresa';
 import { CartService } from '../../core/cart/cart.service';
 import { Producto, TiendaService } from '../../core/services/tienda.service';
 import { CopPipe, UiButton, UiIcon, UiIconButton } from '../../shared/ui';
-import { ACTIVOS, ActivoId, Equipo, accesoriosDe, cld, deDropi, equiposDeEspacio, nombreVisible, funcionaCon, nombreCategoria, rastreadoresDe, requisitosDe } from './configurador.data';
+import { ACTIVOS, ActivoId, Equipo, accesoriosDe, cld, deDropi, equiposDeEspacio, nombreVisible, funcionaCon, nombreCategoria, paraQue, rastreadoresDe, requisitosDe } from './configurador.data';
 import { SioKit3d } from './kit-3d';
 import { SioKitFoto, TarjetaKit } from './kit-foto';
 
@@ -20,16 +21,40 @@ export interface Kit {
 const KITS_KEY = 'siot-kits-v1';
 
 /**
- * Configurador "Personaliza tu kit" (docs/IDENTIDAD_LINEAS.md, plan del 22 nov 2026). Una sola pantalla:
- * segmentos en una fila; lienzo con la foto y un nodo por equipo; ficha del último equipo tocado al lado; abajo
- * el kit en curso y Mis kits (tocar uno lo abre en el lienzo para editarlo). Paso 2: resumen → carrito.
- * Solo hardware (sin planes) y sin instalación. `embebido`: dentro del inicio, sin título propio ni cambio de URL.
+ * Configurador "Personaliza tu kit". IOT-KIT-02 (Cristian, 15 dic 2026: «la UI es horrible, no es usable»): una
+ * pantalla sin scroll. Escritorio: visor a la izquierda y panel a la derecha (GPS, equipos, total y una sola acción).
+ * Celular: visor arriba (45dvh) y el panel debajo como hoja; solo se desplaza la lista. Tocar un equipo abre su
+ * detalle dentro del panel y lo resalta en el visor. Paso 2: resumen → carrito. Solo hardware, sin instalación.
  */
+const UNIDAD: Partial<Record<ActivoId, string>> = { flotas: 'vehículo de la flota', carga: 'envío', negocio: 'oficina o local', personas: 'persona', mascotas: 'mascota' };
+
 @Component({
   selector: 'app-personaliza',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, CopPipe, SioKit3d, SioKitFoto, UiButton, UiIcon, UiIconButton],
+  imports: [RouterLink, CopPipe, SioKit3d, SioKitFoto, UiButton, UiIcon, UiIconButton],
   templateUrl: './personaliza.html',
+  host: { class: 'flex min-h-0 flex-1 flex-col' },
+  // Entradas y salidas cortas (200-300 ms, ease-out) al cambiar de equipo; con reduced-motion, sin animación.
+  styles: `
+    .desliza { mask-image: linear-gradient(to bottom, var(--p-white) calc(100% - 2.5rem), transparent); }
+    .sin-barra { scrollbar-width: none; }
+    .tarjeta { transition: border-color .2s ease-out, background-color .2s ease-out, transform .2s ease-out; }
+    .tarjeta:active { transform: scale(.98); }
+    .previa-entra { animation: aparece .26s cubic-bezier(.16, 1, .3, 1); }
+    .previa-sale { animation: desaparece .2s ease-in forwards; }
+    .fila-entra { animation: aparece .24s cubic-bezier(.16, 1, .3, 1); }
+    .marca-entra { animation: aparece .2s ease-out; }
+    .detalle-entra { animation: sube .28s cubic-bezier(.16, 1, .3, 1); }
+    .detalle-sale { animation: baja .2s ease-in forwards; }
+    @keyframes aparece { from { opacity: 0; transform: scale(.94); } }
+    @keyframes desaparece { to { opacity: 0; transform: scale(.94); } }
+    @keyframes sube { from { opacity: 0; transform: translateY(24px); } }
+    @keyframes baja { to { opacity: 0; transform: translateY(24px); } }
+    @media (prefers-reduced-motion: reduce) {
+      .tarjeta { transition: none; }
+      .previa-entra, .previa-sale, .fila-entra, .marca-entra, .detalle-entra, .detalle-sale { animation: none; }
+    }
+  `,
 })
 export class Personaliza {
   private readonly router = inject(Router);
@@ -45,7 +70,21 @@ export class Personaliza {
   readonly embebido = input(false);
   private equipoAplicado = false;
 
-  protected readonly activos = ACTIVOS;
+  /**
+   * Solo los escenarios con equipos para elegir. Antes salían los 11 y «Mascotas» no tenía ninguno: el kit prometía lo
+   * que no existe (prueba de usuario de QE, 2026-12-15). Mientras el catálogo carga, o si se cae, se muestran todos.
+   * El elegido se queda aunque no tenga equipos (llegó por ?activo=): la lista dice que no hay y ofrece WhatsApp.
+   */
+  protected readonly activos = computed(() => {
+    const cat = this.catalogo();
+    if (!cat.length) return ACTIVOS;
+    return ACTIVOS.filter((a) =>
+      a.id === this.activoId() ||
+      (a.grupo === 'espacio' ? equiposDeEspacio(a.id, cat) : rastreadoresDe(a.id, cat, a.puntos.length - 1)).length > 0,
+    );
+  });
+  protected readonly paraQue = paraQue;
+  protected readonly whatsappKit = (activo: string) => whatsapp('Hola, quiero armar un kit para ' + activo.toLowerCase() + '. ¿Qué me recomiendan?');
   protected readonly cld = cld;
   protected readonly nombreCategoria = nombreCategoria;
 
@@ -75,11 +114,8 @@ export class Personaliza {
 
   protected readonly cfg = computed(() => ACTIVOS.find((a) => a.id === this.activoId())!);
   protected readonly esEspacio = computed(() => this.cfg().grupo === 'espacio');
-  private readonly gpsLista = computed(() => rastreadoresDe(this.cfg().id, this.catalogo(), this.cfg().puntos.length - 1));
-  protected readonly gpsInfo = computed(() => {
-    const l = this.gpsLista();
-    return l.length ? { n: ((this.gpsIdx()[this.activoId()] ?? 0) % l.length) + 1, total: l.length } : null;
-  });
+  /** Rastreadores del escenario: el panel los muestra todos para elegir (antes, un «⟳ Otro GPS» que nadie veía). */
+  protected readonly gpsLista = computed(() => rastreadoresDe(this.cfg().id, this.catalogo(), this.cfg().puntos.length - 1));
   protected readonly gps = computed(() => {
     const l = this.gpsLista();
     return l.length ? l[(this.gpsIdx()[this.activoId()] ?? 0) % l.length] : undefined;
@@ -144,8 +180,13 @@ export class Personaliza {
     this.fichaDe.set(sig);
   }
 
+  /** Equipos del panel debajo del GPS (el GPS va en su propio selector). */
+  protected readonly equiposLista = computed(() => this.tarjetas().filter((t) => !t.gps));
+
   /** La ficha muestra el último equipo tocado o, al llegar, el primero del lienzo. */
   protected readonly ficha = computed(() => this.fichaDe() ?? this.tarjetas()[0]?.equipo ?? null);
+  /** La vista previa del visor como lista de uno: al cambiar de equipo, el anterior sale y el nuevo entra. */
+  protected readonly previa = computed(() => (this.ficha() ? [this.ficha()!] : []));
   protected readonly seleccionados = computed<Equipo[]>(() => {
     const ids = this.sel()[this.activoId()] ?? [];
     return ids.map((s): Equipo | undefined => this.catalogo().find((p) => p.slug === s)).filter((e): e is Equipo => !!e);
@@ -162,7 +203,11 @@ export class Personaliza {
     return e ? requisitosDe(e, this.catalogo()) : [];
   });
 
+  private readonly cerrar = viewChild<ElementRef<HTMLButtonElement>>('cerrar');
+
   constructor() {
+    // El detalle se abre con el foco en «Cerrar» (teclado y lector de pantalla saben dónde están).
+    effect(() => this.cerrar()?.nativeElement.focus());
     effect(() => {
       const a = this.activo();
       if (a && ACTIVOS.some((x) => x.id === a)) untracked(() => this.activoId.set(a as ActivoId));
@@ -200,6 +245,11 @@ export class Personaliza {
     return k.equipos.reduce((t, e) => t + e.precio, 0) * k.cantidad;
   }
 
+  /** «Uno por cada …»: con la palabra que se cuenta, no el nombre del escenario («Uno por cada flotas»). */
+  protected unidad(id: ActivoId): string {
+    return UNIDAD[id] ?? this.nombreActivo(id).toLowerCase();
+  }
+
   protected nombreActivo(id: ActivoId): string {
     return ACTIVOS.find((a) => a.id === id)?.nombre ?? id;
   }
@@ -209,9 +259,11 @@ export class Personaliza {
   }
 
   protected ir(p: 1 | 2): void {
+    // Q-KIT-01: «Revisar mis kits» con equipos marcados guardaba solo los kits anteriores; el resumen y el carrito
+    // perdían el kit en curso sin aviso y el total bajaba (.442.134 → .067). Ir al resumen lo guarda primero.
+    if (p === 2 && this.seleccionados().length) this.guardarKit();
     if (p === 1 && this.agregadoCarrito()) { this.agregadoCarrito.set(false); this.enviado.set(null); }
     this.paso.set(p);
-    if (this.browser && !this.embebido()) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   protected elegirActivo(id: ActivoId): void {
@@ -267,29 +319,53 @@ export class Personaliza {
     return l.filter((x) => cat.find((p) => p.slug === x)?.categoria !== 'COMPLEMENTO' || necesarios.has(x));
   }
 
-  /** Móvil: tocar en la lista abre la ficha en una hoja inferior. */
+  /** Abre el detalle del equipo dentro del panel (hoja en celular), sin salir del configurador. */
   protected verFicha(e: Equipo): void {
     this.fichaDe.set(e);
     this.hoja.set(true);
   }
 
-  /** ⟳: siguiente GPS. Si el actual estaba elegido, lo reemplaza y quita accesorios incompatibles. */
-  protected cambiarGps(): void {
+  /**
+   * Elegir un GPS lo pone en el kit. Tocar el que ya está, lo quita. Cambiar a otro reemplaza el anterior y quita
+   * los accesorios que no funcionan con el nuevo.
+   */
+  protected elegirGps(g: Equipo): void {
     const a = this.activoId();
     const antes = this.gps();
-    this.gpsIdx.update((g) => ({ ...g, [a]: (g[a] ?? 0) + 1 }));
-    const nuevo = this.gps();
-    this.fichaDe.set(nuevo ?? null);
+    this.fichaDe.set(g);
+    if (antes?.slug === g.slug) {
+      this.elegir(g);
+      return;
+    }
+    const estaba = !!antes && this.estaElegido(antes);
+    this.gpsIdx.update((m) => ({ ...m, [a]: this.gpsLista().findIndex((x) => x.slug === g.slug) }));
+    if (!estaba) {
+      this.elegir(g);
+      return;
+    }
     this.sel.update((s) => {
-      let l = s[a] ?? [];
-      if (antes && nuevo && l.includes(antes.slug)) {
-        l = l.map((x) => (x === antes.slug ? nuevo.slug : x)).filter((x) => {
-          const p = this.catalogo().find((q) => q.slug === x);
-          return !p || p.categoria !== 'ACCESORIO' || funcionaCon(p, nuevo);
-        });
-      }
+      const l = (s[a] ?? []).map((x) => (x === antes!.slug ? g.slug : x)).filter((x) => {
+        const p = this.catalogo().find((q) => q.slug === x);
+        return !p || p.categoria !== 'ACCESORIO' || funcionaCon(p, g);
+      });
       return { ...s, [a]: l };
     });
+  }
+
+  /** Compatibilidad que muestra el detalle: con el GPS del kit, por sí solo o qué le falta. */
+  protected compatibilidad(e: Equipo): string {
+    if (this.esEspacio()) return '';
+    if (e.categoria === 'GPS') return 'Es la base del kit: los accesorios se conectan a él.';
+    if (funcionaCon(e, undefined)) return 'Funciona solo, no necesita GPS.';
+    const g = this.gps();
+    return g && funcionaCon(e, g) ? 'Compatible con tu ' + nombreVisible(g.nombre) + '.' : 'Necesita un GPS compatible: lo agregamos al elegirlo.';
+  }
+
+  /** «Agregar al kit» del detalle: un GPS se elige con su propia regla (reemplaza al anterior). */
+  protected alternarDesdeFicha(e: Equipo): void {
+    if (e.categoria === 'GPS' && !this.esEspacio()) this.elegirGps(e);
+    else this.elegir(e);
+    this.hoja.set(false);
   }
 
   protected estaElegido(e: Equipo): boolean {
@@ -337,16 +413,28 @@ export class Personaliza {
     this.kits.update((l) => l.map((x) => (x.id === k.id ? { ...x, cantidad: Math.min(99, Math.max(1, x.cantidad + delta)) } : x)));
   }
 
-  /** Lienzo → carrito en un paso: el escudo en curso va directo al carrito y el resumen confirma. */
+  /** Hay algo que llevar al carrito: el kit en curso o alguno guardado. */
+  protected readonly hayAlgo = computed(() => this.seleccionados().length > 0 || this.kits().length > 0);
+  /** Catálogo aún sin llegar (y sin error): la lista dice «Cargando», no «no hay equipos». */
+  protected readonly cargandoCatalogo = computed(() => !this.catalogo().length && !this.tienda.catalogoCaido());
+
+  /**
+   * Lienzo → carrito en un paso: van los kits guardados y el que está en curso, es decir, exactamente lo que suma
+   * «Total de tu pedido». Antes solo iba el kit en curso y los guardados se quedaban atrás aunque el total los
+   * incluía: el carrito no coincidía con el número que el cliente había visto (IOT-KIT-01).
+   */
   protected agregarKitAlCarrito(): void {
-    const kit: Kit = { id: Date.now(), activo: this.activoId(), equipos: this.seleccionados(), cantidad: this.cantidad() };
-    if (this.editando()) this.kits.update((l) => l.filter((x) => x.id !== this.editando()));
-    this.enviar([kit]);
+    const guardados = this.kits().filter((x) => x.id !== this.editando());
+    const actual: Kit[] = this.seleccionados().length
+      ? [{ id: Date.now(), activo: this.activoId(), equipos: this.seleccionados(), cantidad: this.cantidad() }]
+      : [];
+    this.enviar([...guardados, ...actual]);
+    this.kits.set([]);
     this.quitarSeleccion();
     this.ir(2);
   }
 
-  /** Resumen → carrito (el backend recalcula precios). */
+  /** Resumen → carrito (precios del feed del CRM). */
   protected agregarAlCarrito(): void {
     this.enviar(this.kits());
     this.kits.set([]);
@@ -354,10 +442,6 @@ export class Personaliza {
 
   private enviar(kits: Kit[]): void {
     for (const k of kits) {
-      // Registro del kit (tabla kit_configurado → CRM). Si falla, la compra sigue igual.
-      this.tienda
-        .guardarKit({ linea: 'startiot', activo: k.activo, items: k.equipos.map((e) => ({ slug: e.slug, cantidad: k.cantidad })) })
-        .subscribe({ error: () => {} });
       for (const e of k.equipos) {
         this.cart.add({ slug: e.slug, nombre: e.nombre, precio: e.precio, imagen: e.imagen, detalle: `Kit ${this.nombreActivo(k.activo)}` }, k.cantidad);
       }

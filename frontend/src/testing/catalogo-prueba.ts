@@ -1,6 +1,6 @@
 /**
  * SOLO PARA PRUEBAS. Copia del catálogo de las migraciones V2, V3 y V8 para las pruebas unitarias del configurador.
- * La app nunca importa este archivo: en ejecución los productos vienen de la base de datos (/api/tienda/productos).
+ * La app nunca importa este archivo: en ejecución los productos vienen del feed del CRM (`?action=productos`).
  */
 import { ActivoId, Equipo } from '../app/features/personaliza/configurador.data';
 import { Producto } from '../app/core/services/tienda.service';
@@ -129,11 +129,11 @@ export const CATALOGO_ESPACIOS: Equipo[] = [
 
 function desdeLocal(d: Dispositivo): Producto {
   const slug = d.id.toLowerCase();
-  return { ...d, slug, compatibles: d.compatibles.map((c) => c.toLowerCase()), requiere: REQUIERE_LEGACY[slug] ?? [], medios: [] };
+  return { ...d, slug, compatibles: d.compatibles.map((c) => c.toLowerCase()), requiere: REQUIERE_LEGACY[slug] ?? [], medios: [], disponibilidad: 'BAJO PEDIDO', bajoPedido: true };
 }
 
 /** Catálogo de prueba con la forma que entrega la API. */
 export const CATALOGO_LOCAL: Producto[] = [
   ...Object.values(CATALOGO).map(desdeLocal),
-  ...CATALOGO_ESPACIOS.map((e) => ({ ...e, medios: [] })),
+  ...CATALOGO_ESPACIOS.map((e) => ({ ...e, medios: [], disponibilidad: 'BAJO PEDIDO', bajoPedido: true })),
 ];

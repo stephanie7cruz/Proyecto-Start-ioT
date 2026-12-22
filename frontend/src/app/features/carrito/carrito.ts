@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
-import { AuthService } from '../../core/auth/auth';
+import { whatsapp } from '../../core/brand/empresa';
 import { CopPipe, UiButton, UiCard, UiEmptyState, UiIcon, UiIconButton } from '../../shared/ui';
 import { Producto, TiendaService } from '../../core/services/tienda.service';
 import { cld } from '../personaliza/configurador.data';
@@ -49,7 +49,7 @@ import { cld } from '../personaliza/configurador.data';
                     <ui-icon name="remove" />
                   </button>
                   <span class="tnum w-7 text-center text-title-md text-fg">{{ i.cantidad }}</span>
-                  <button uiIconButton variant="ghost" type="button" class="size-9" [attr.aria-label]="'Uno más de ' + i.nombre" (click)="cart.setCantidad(i.slug, i.cantidad + 1)">
+                  <button uiIconButton variant="ghost" type="button" class="size-9" [attr.aria-label]="'Uno más de ' + i.nombre" [disabled]="alTope(i.slug, i.cantidad)" (click)="cart.setCantidad(i.slug, i.cantidad + 1)">
                     <ui-icon name="add" />
                   </button>
                 </div>
@@ -61,6 +61,12 @@ import { cld } from '../personaliza/configurador.data';
             }
           </ul>
 
+          @if (sinExistencias(); as aviso) {
+            <div role="alert" class="flex items-start gap-space-sm rounded-lg border border-danger/40 bg-danger/10 p-space-md">
+              <ui-icon name="inventory_2" class="mt-0.5 text-danger" />
+              <p class="flex-1 text-body-md text-fg"><span class="block text-title-md">No hay tantas unidades</span>{{ aviso }} Baja la cantidad para poder pedir.</p>
+            </div>
+          }
           @if (sinGps(); as aviso) {
             <div role="alert" class="flex flex-col gap-space-sm rounded-lg border border-danger/40 bg-danger/10 p-space-md sm:flex-row sm:items-center">
               <ui-icon name="error" class="text-danger" />
@@ -94,14 +100,24 @@ import { cld } from '../personaliza/configurador.data';
                 <dd class="tnum text-headline-lg text-fg">{{ cart.total() | cop }}</dd>
               </div>
             </dl>
-            @if (sinGps()) {
-              <button uiButton size="lg" block class="mt-space-md" type="button" disabled><ui-icon name="lock" />Continuar al pago</button>
-              <p class="mt-space-xs text-body-sm text-danger">Agrega lo que falta o quita el equipo que lo necesita.</p>
+            <!-- Pago en línea bloqueado (IOT-CAT-03): el pedido se confirma por WhatsApp, con fecha de entrega. -->
+            <div class="mt-space-md flex flex-col gap-space-sm rounded-md bg-surface-2 p-space-sm" role="note">
+              <p class="flex items-start gap-space-xs text-body-md text-fg">
+                <ui-icon name="schedule" [size]="20" class="mt-0.5 text-highlight" />
+                <span><span class="block font-semibold">Bajo pedido</span>Te confirmamos la fecha de entrega antes de cobrarte.</span>
+              </p>
+              <p class="flex items-start gap-space-xs text-body-md text-fg">
+                <ui-icon name="lock_clock" [size]="20" class="mt-0.5 text-highlight" />
+                <span><span class="block font-semibold">El pago en línea aún no está habilitado</span>Envíanos tu pedido y te decimos cómo pagar.</span>
+              </p>
+            </div>
+            @if (sinGps() || sinExistencias()) {
+              <button uiButton size="lg" block class="mt-space-md" type="button" disabled><ui-icon name="chat" />Pedir por WhatsApp</button>
+              <p class="mt-space-xs text-body-sm text-danger">
+                {{ sinExistencias() ? 'Baja la cantidad a las unidades disponibles.' : 'Agrega lo que falta o quita el equipo que lo necesita.' }}
+              </p>
             } @else {
-              <a uiButton size="lg" block class="mt-space-md" routerLink="/checkout"><ui-icon name="lock" />{{ auth.activa() ? 'Continuar al pago' : 'Ingresa y paga' }}</a>
-              @if (!auth.activa()) {
-                <p class="mt-space-xs text-body-sm text-fg-muted">Ingresa o crea tu cuenta en un minuto: ahí sigues tu pedido y su envío.</p>
-              }
+              <a uiButton size="lg" block class="mt-space-md" [href]="pedidoWhatsapp()" target="_blank" rel="noopener"><ui-icon name="chat" />Pedir por WhatsApp</a>
             }
             <a uiButton variant="link" size="sm" class="mt-space-sm" routerLink="/personaliza">
               <ui-icon name="tune" [size]="16" />Armar otro kit
@@ -115,8 +131,35 @@ import { cld } from '../personaliza/configurador.data';
 export class Carrito {
   protected readonly cart = inject(CartService);
   protected readonly cld = cld;
-  protected readonly auth = inject(AuthService);
   private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: [] as Producto[] });
+
+  /** Mensaje con el pedido completo: así no hay que volver a escribirlo en el chat. */
+  protected readonly pedidoWhatsapp = computed(() => {
+    const cop = (n: number) => '$' + Math.round(n).toLocaleString('es-CO');
+    const lineas = this.cart.list().map((i) => `- ${i.cantidad} x ${i.nombre} (${cop(i.precio * i.cantidad)})`);
+    return whatsapp(['Hola, quiero hacer este pedido en la tienda de Start:', ...lineas, `Total: ${cop(this.cart.total())}`].join('\n'));
+  });
+
+  /** Unidades informadas del producto; null = bajo pedido, sin límite. */
+  protected stockDe(slug: string): number | null {
+    return this.productos().find((p) => p.slug === slug)?.stock ?? null;
+  }
+
+  /** true si ya se pidieron todas las unidades informadas (el botón «uno más» se apaga). */
+  protected alTope(slug: string, cantidad: number): boolean {
+    const stock = this.stockDe(slug);
+    return stock !== null && cantidad >= stock;
+  }
+
+  /** Con existencias informadas no se pide más de lo que hay (el backend también lo rechaza con 422). */
+  protected readonly sinExistencias = computed(() =>
+    this.cart
+      .list()
+      .map((i) => ({ i, stock: this.stockDe(i.slug) }))
+      .filter(({ i, stock }) => stock !== null && i.cantidad > stock)
+      .map(({ i, stock }) => (stock === 1 ? `Solo queda 1 unidad de ${i.nombre}.` : `Solo quedan ${stock} unidades de ${i.nombre}.`))
+      .join(' '),
+  );
 
   private readonly gps = computed(() =>
     this.cart.list().filter((i) => this.productos().find((p) => p.slug === i.slug)?.categoria === 'GPS'),

@@ -156,9 +156,16 @@ public final class Tienda {
         @JoinColumn(name = "producto_id")
         @JsonIgnore
         private Producto producto;
+        private boolean reserva;
         private String slug;
         private String nombre;
         private BigDecimal precioUnitario;
+        /**
+         * Costo de proveedor al momento de la venta, solo para el margen del admin (nunca sale en el feed ni al cliente).
+         * Antes se leía de producto.costo; desde IOT-CAT-06 la línea ya no apunta a la tabla producto.
+         */
+        @JsonIgnore
+        private BigDecimal costoUnitario;
         private int cantidad;
         private String detalle;
     }

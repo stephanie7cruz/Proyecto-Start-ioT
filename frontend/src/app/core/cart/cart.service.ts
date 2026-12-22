@@ -17,8 +17,7 @@ const KEY = 'siot-carrito-v1';
 
 /**
  * Carrito de la tienda (separado de la propuesta de Start AI). En localStorage solo importan slug y cantidad:
- * nombre, precio e imagen se refrescan con el catálogo de la API (base de datos) al cargar, y lo que ya no
- * está publicado sale del carrito. El servidor recalcula el total al crear el pedido.
+ * nombre, precio e imagen se refrescan con el feed del CRM al cargar, y lo que ya no está publicado sale del carrito.
  */
 @Injectable({ providedIn: 'root' })
 export class CartService {
@@ -32,7 +31,7 @@ export class CartService {
   constructor() {
     if (this.browser) {
       inject(TiendaService).productos$.pipe(takeUntilDestroyed()).subscribe((catalogo) => {
-        if (!catalogo.length) return; // la API no respondió: se deja el carrito como está
+        if (!catalogo.length) return; // el feed no respondió: se deja el carrito como está
         const porSlug = new Map(catalogo.map((p) => [p.slug.toLowerCase(), p]));
         this.items.update((list) =>
           list
@@ -54,7 +53,7 @@ export class CartService {
   }
 
   add(item: Omit<CartItem, 'cantidad'>, cantidad = 1): void {
-    item = { ...item, slug: item.slug.toLowerCase() }; // el backend resuelve slugs sin distinguir mayúsculas
+    item = { ...item, slug: item.slug.toLowerCase() }; // los slugs del feed se guardan en minúscula
     this.items.update((list) => {
       const found = list.find((i) => i.slug === item.slug);
       return found

@@ -66,6 +66,10 @@ public class PedidoService {
 
     @Transactional
     public Dto.CheckoutOut crear(Dto.CheckoutIn in, String cuentaCorreo) {
+        // Feed caído (503), producto ausente (400) o sin existencias (422): se valida antes de guardar nada.
+        Map<String, Precios.Linea> vigentes = precios.actualizar();
+        List<Precios.Linea> lineas = in.items().stream().map(i -> Precios.de(vigentes, i.slug())).toList();
+        validarExistencias(in.items(), lineas);
         Cliente c = new Cliente();
         c.setNombre(in.cliente().nombre().trim());
         c.setEmail(in.cliente().email().trim().toLowerCase());
@@ -89,21 +93,23 @@ public class PedidoService {
         p.setOrigen(in.origen());
         p.setCuentaCorreo(cuentaCorreo == null ? null : cuentaCorreo.trim().toLowerCase());
         BigDecimal subtotal = BigDecimal.ZERO;
-        for (Dto.ItemIn i : in.items()) {
-            Precios.Linea linea = precios.precio(i.slug());
+        for (int n = 0; n < in.items().size(); n++) {
+            Dto.ItemIn i = in.items().get(n);
+            Precios.Linea linea = lineas.get(n);
             PedidoItem item = new PedidoItem();
             item.setPedido(p);
-            item.setProducto(linea.producto());
             item.setSlug(linea.slug());
+            item.setReserva(linea.stock() != null);
             item.setNombre(linea.nombre());
             item.setPrecioUnitario(linea.precio());
+            // costoUnitario queda null: el feed público no trae costo y no debe traerlo. Ver IOT_CAT_06_REPORT.md.
             item.setCantidad(i.cantidad());
             item.setDetalle(i.detalle());
             p.getItems().add(item);
             subtotal = subtotal.add(linea.precio().multiply(BigDecimal.valueOf(i.cantidad())));
         }
         if (subtotal.signum() <= 0) throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "El pedido no tiene valor a pagar.");
-        validarKits(p);
+        validarKits(p, vigentes);
         p.setSubtotal(subtotal);
         p.setEnvio(costoEnvio);
         p.setTotal(subtotal.add(costoEnvio));
@@ -210,6 +216,10 @@ public class PedidoService {
         pago.setTransaccionId(tx.path("id").asText());
         pago.setMetodo(tx.path("payment_method_type").asText(null));
         Pedido p = pago.getPedido();
+        if (p.getEstado() == EstadoPedido.CANCELADO) {
+            log.error("Evento Wompi {} en pedido cancelado {}. Requiere conciliación.", estado, p.getCodigo());
+            return false;
+        }
         if ("APPROVED".equals(estado)) {
             pago.setEstado("APROBADO");
             p.setEstado(EstadoPedido.PAGADO);
@@ -274,24 +284,21 @@ public class PedidoService {
 
     /**
      * Cada equipo llega con lo que necesita para funcionar: un accesorio de vehículo necesita un GPS y cada producto
-     * con «requiere» (ramal, fuente, memoria, panel de alarma…) necesita esos productos en el mismo pedido.
+     * con «requiere» en el feed necesita esos productos en el mismo pedido. Categorías y requisitos salen del feed
+     * (IOT-CAT-06), no de la tabla producto.
      */
-    static void validarKits(Pedido p) {
+    static void validarKits(Pedido p, Map<String, Precios.Linea> vigentes) {
         int gps = 0;
         boolean accesorios = false;
         java.util.Set<String> slugs = new java.util.HashSet<>();
-        for (PedidoItem i : p.getItems()) {
-            if (i.getProducto() != null) slugs.add(i.getProducto().getSlug().toLowerCase());
-        }
+        for (PedidoItem i : p.getItems()) slugs.add(i.getSlug());
         java.util.Set<String> faltan = new java.util.TreeSet<>();
         for (PedidoItem i : p.getItems()) {
-            Producto prod = i.getProducto();
-            if (prod == null) continue;
-            if ("GPS".equals(prod.getCategoria())) gps += i.getCantidad();
-            else if ("ACCESORIO".equals(prod.getCategoria())) accesorios = true;
-            if (prod.getRequiere() == null) continue;
-            for (String r : prod.getRequiere().split(",")) {
-                if (!r.isBlank() && !slugs.contains(r.trim().toLowerCase())) faltan.add(prod.getNombre() + " necesita " + r.trim().toUpperCase());
+            Precios.Linea l = vigentes.get(i.getSlug());
+            if ("GPS".equals(l.categoria())) gps += i.getCantidad();
+            else if ("ACCESORIO".equals(l.categoria())) accesorios = true;
+            for (String r : l.requiere()) {
+                if (!slugs.contains(r)) faltan.add(l.nombre() + " necesita " + r.toUpperCase());
             }
         }
         if (gps == 0 && accesorios) {
@@ -302,6 +309,25 @@ public class PedidoService {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
                     "Falta lo que necesita para funcionar: " + String.join("; ", faltan) + ".");
         }
+    }
+
+    /**
+     * Si el feed informa existencias, no se vende más de lo que hay (la misma referencia en varias líneas suma) y el
+     * mensaje dice cuántas quedan. Sin existencias informadas (bajo pedido) se acepta (decisión de Cristian, 2026-12-21).
+     */
+    void validarExistencias(List<Dto.ItemIn> items, List<Precios.Linea> lineas) {
+        Map<Precios.Linea, Integer> pedidas = new LinkedHashMap<>();
+        for (int n = 0; n < items.size(); n++) pedidas.merge(lineas.get(n), items.get(n).cantidad(), Integer::sum);
+        if (pedidas.keySet().stream().noneMatch(l -> l.stock() != null)) return;
+        pedidos.bloquearInventario();
+        pedidas.forEach((l, cantidad) -> {
+            if (l.stock() == null) return;
+            long libres = Math.max(0, l.stock() - pedidos.reservadas(l.slug()));
+            if (cantidad > libres) {
+                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, (libres == 1
+                        ? "Solo queda 1 unidad de " : "Solo quedan " + libres + " unidades de ") + l.nombre() + ".");
+            }
+        });
     }
 
     public List<Pedido> recientes() {

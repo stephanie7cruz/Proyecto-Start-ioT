@@ -24,6 +24,17 @@ public final class Repos {
     public interface DireccionRepo extends JpaRepository<Direccion, Long> {}
 
     public interface PedidoRepo extends JpaRepository<Pedido, Long> {
+        // Separar el bloqueo de la suma para leer el commit anterior bajo READ COMMITTED.
+        @Query(value = "select id from cierre_inventario where id = 1 for update", nativeQuery = true)
+        int bloquearInventario();
+
+        @Query(value = """
+                select coalesce(sum(i.cantidad), 0) from pedido_item i
+                join pedido p on p.id = i.pedido_id
+                where i.slug = ?1 and i.reserva and p.estado <> 'CANCELADO'
+                """, nativeQuery = true)
+        long reservadas(String slug);
+
         Optional<Pedido> findByCodigo(String codigo);
         List<Pedido> findTop200ByOrderByCreadoEnDesc();
         /** Pedidos hechos con la sesión de esa cuenta (no por el correo del cliente: no hay verificación de correo). */
@@ -33,10 +44,15 @@ public final class Repos {
         @Query("select coalesce(sum(p.total), 0) from Pedido p where p.estado in ('PAGADO','DESPACHADO','ENTREGADO')")
         BigDecimal ventas();
 
-        /** Costo de lo vendido con los costos de proveedor conocidos. */
-        @Query("select coalesce(sum(i.producto.costo * i.cantidad), 0) from PedidoItem i "
-                + "where i.pedido.estado in ('PAGADO','DESPACHADO','ENTREGADO') and i.producto.costo is not null")
+        /** Costo de lo vendido con los costos de proveedor guardados en cada línea (IOT-CAT-06). */
+        @Query("select coalesce(sum(i.costoUnitario * i.cantidad), 0) from PedidoItem i "
+                + "where i.pedido.estado in ('PAGADO','DESPACHADO','ENTREGADO') and i.costoUnitario is not null")
         BigDecimal costoVendido();
+
+        /** Líneas vendidas sin costo conocido: mientras haya alguna, la utilidad del admin está sobreestimada. */
+        @Query("select count(i) from PedidoItem i "
+                + "where i.pedido.estado in ('PAGADO','DESPACHADO','ENTREGADO') and i.costoUnitario is null")
+        long lineasVendidasSinCosto();
     }
 
     public interface PagoRepo extends JpaRepository<Pago, Long> {

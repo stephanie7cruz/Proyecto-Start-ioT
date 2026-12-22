@@ -29,8 +29,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/usuarios/login", "/usuarios/crear", "/usuarios/verificar", "/usuarios/completar").permitAll()
                         // Pagar y seguir pedidos exige sesión: cada pedido queda a nombre de la cuenta que lo hizo.
-                        .requestMatchers(HttpMethod.GET, "/api/tienda/**", "/api/catalogo/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/kits", "/api/leads", "/api/catalogo/cotizar", "/api/registros",
+                        .requestMatchers(HttpMethod.GET, "/api/catalogo/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/leads", "/api/catalogo/cotizar", "/api/registros",
                                 "/api/pagos/wompi/eventos").permitAll()
                         // /internal/** valida X-Internal-Token en cada controlador (Cloud Scheduler y el CRM de Apps Script).
                         .requestMatchers("/internal/**").permitAll()

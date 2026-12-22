@@ -13,12 +13,9 @@ const legal = () => import('./features/legal/legal').then((m) => m.Legal);
  * `title`/`icon` alimentan la página provisional y las migas del admin.
  */
 export const routes: Routes = [
-  {
-    path: 'checkout', title: 'Pago seguro | Start IoT', canActivate: [clienteGuard],
-    loadComponent: () => import('./core/layout/checkout-layout').then((m) => m.CheckoutLayout),
-    data: { brand: 'tienda' },
-    children: [{ path: '', loadComponent: () => import('./features/tienda/checkout').then((m) => m.Checkout) }],
-  },
+  // Pago en línea bloqueado (IOT-CAT-03): no hay pasarela habilitada. El carrito explica cómo pedir; el checkout
+  // con Wompi sigue en el historial de git (features/tienda/checkout.ts) para cuando se habilite.
+  { path: 'checkout', redirectTo: '/carrito' },
   {
     path: 'admin',
     loadComponent: () => import('./core/layout/admin-layout').then((m) => m.AdminLayout),
@@ -31,7 +28,6 @@ export const routes: Routes = [
         children: [
           { path: '', loadComponent: () => admin().then((m) => m.AdminResumen), data: { title: 'Resumen general', icon: 'grid_view' } },
           { path: 'ordenes', loadComponent: () => admin().then((m) => m.AdminOrdenes), data: { title: 'Órdenes', icon: 'inventory_2' } },
-          { path: 'catalogo', loadComponent: () => admin().then((m) => m.AdminCatalogo), data: { title: 'Catálogo y dispositivos', icon: 'memory' } },
           { path: 'despachos', loadComponent: () => admin().then((m) => m.AdminDespachos), data: { title: 'Despachos y logística', icon: 'local_shipping' } },
           { path: 'pagos', loadComponent: () => admin().then((m) => m.AdminPagos), data: { title: 'Pagos y facturación', icon: 'account_balance' } },
           { path: 'gastos', loadComponent: () => admin().then((m) => m.AdminGastos), data: { title: 'Gastos operativos', icon: 'receipt_long' } },
