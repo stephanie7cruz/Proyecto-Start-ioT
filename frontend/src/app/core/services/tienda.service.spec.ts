@@ -82,4 +82,18 @@ describe('TiendaService en el servidor: caché del feed del CRM', () => {
     expect(ultimo).withContext('sin productos de respaldo').toEqual([]);
     expect(svc.catalogoCaido()).toBeTrue();
   });
+
+  it('no muestra lo agotado, ni un precio que redondea a 0, ni un id repetido (la ficha y el cobro no deben diferir)', () => {
+    responder(
+      [
+        producto('PRD-1', 100000),
+        { ...producto('AGOTADO', 1000), disponibilidad: 'AGOTADO', stock: 0 },
+        producto('CENTAVOS', 0.3),
+        producto('DUP', 6068),
+        producto('dup', 24371),
+      ],
+      0,
+    );
+    expect(ultimo.map((p) => p.slug)).toEqual(['prd-1']);
+  });
 });

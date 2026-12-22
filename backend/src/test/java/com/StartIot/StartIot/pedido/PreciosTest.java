@@ -92,4 +92,29 @@ class PreciosTest {
         crm2.respuesta = FEED.replace("153051.14", "160000");
         assertThat(Precios.de(vencido.vigentes(), "prd-siot-strt3").precio()).isEqualByComparingTo("160000");
     }
+
+    /** Riesgo de catálogo: un id repetido haría que la ficha (primera fila) y el cobro (última) difieran. */
+    @Test
+    void unIdRepetidoEnElFeedNoSeVende() {
+        CrmFalso crm = new CrmFalso();
+        crm.respuesta = """
+                {"success":true,"data":[
+                 {"id":"PRD-SIOT-11","nombre":"Barato","categoria":"GPS","precio":6068},
+                 {"id":"prd-siot-11","nombre":"Caro","categoria":"GPS","precio":24371},
+                 {"id":"PRD-SIOT-STRT8","nombre":"Relé","categoria":"GPS","precio":7997}]}""";
+        var v = new Precios(crm, new ObjectMapper(), 300_000).vigentes();
+        assertThatThrownBy(() -> Precios.de(v, "PRD-SIOT-11")).isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode().value()).isEqualTo(400));
+        assertThat(Precios.de(v, "PRD-SIOT-STRT8").precio()).isEqualByComparingTo("7997");
+    }
+
+    /** Un precio menor a 0,5 se redondea a 0: no debe quedar vendible (ni en un carrito mixto). */
+    @Test
+    void unPrecioQueRedondeaACeroNoSeVende() {
+        CrmFalso crm = new CrmFalso();
+        crm.respuesta = FEED.replace("\"precio\":7997", "\"precio\":0.3");
+        var v = new Precios(crm, new ObjectMapper(), 300_000).vigentes();
+        assertThatThrownBy(() -> Precios.de(v, "PRD-SIOT-STRT8")).isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode().value()).isEqualTo(400));
+    }
 }
