@@ -70,8 +70,19 @@ Por defecto no se envía ningún correo real: sin `CORREO_PROVEEDOR` no hay prov
 - **El código:** `git revert` de los commits. Las tablas `alta_*` son aditivas y la imagen anterior arranca con ellas. `backend/ops/rollback-stg36.sql` solo se usa en una base desechable `stg36`.
 
 ### Antes de activar el alta verificada
-- **Cabecera `X-Forwarded-For` en Cloud Run.** Una petición con una sola línea debe contar la IP real. Con dos líneas, todas las peticiones comparten el cupo `varias-cabeceras`, así que nadie gana cupo falsificándolas. Compruébalo en la prueba temporal de staging antes de activar.
-- **Orden de despliegue.** Publica la web antes que la API, o las dos juntas. Desde ahora `/api/leads` exige `aceptaDatos: true`, y una pestaña con la web anterior recibirá 400 con el aviso de contacto.
+- **Cabecera `X-Forwarded-For` en Cloud Run (comprobado el 22 dic en staging, por IPv4 y por IPv6).** Cloud Run junta todas las líneas que envía el cliente en una sola y añade la IP real al final. El backend cuenta ese último valor: IPv4 e IPv6 fueron dos visitantes con cupo propio, y el visitante agotado no consiguió cupo con 0, 1 o 2 líneas falsas. La regla `varias-cabeceras` del backend no se activa en Cloud Run; queda solo como defensa si se pone otro proxy delante.
+- **Cupo global de Resend (aceptado).** Unas 100 solicitudes desde 4 IP agotan el día para todos, que reciben 503 hasta el día UTC siguiente. Hay que vigilarlo al activar en producción y, si hace falta, subir de plan.
+- **Bloqueo del login de una cuenta (aceptado).** Con 10 fallos en 15 minutos, aunque vengan de IP distintas, ese correo recibe 429 incluso con la clave correcta, también la cuenta de administrador. Es lo que impide adivinar la clave rotando IP. Entrar con la clave correcta antes del tope borra los fallos de ese correo.
 
-## Migraciones de ramas en paralelo (21 dic 2026)
-`cat06` y `kit02` traen `V11__pedido_item_costo.sql`; el alta trae V12 y V13. La base de staging está en V10: lo confirman los registros de Flyway del 21 de diciembre, con «Current version of schema "public": 10» a las 23:00 UTC. Ninguna de las tres migraciones se aplicó nunca en la base compartida. Con `spring.flyway.out-of-order=true`, la que llegue después se aplica sin impedir el arranque, sea cual sea el orden de los merges. Sirve porque son independientes, ya que tocan tablas distintas. Cuando las tres ramas estén en `develop`, se puede volver a desactivar.
+### Transición de leads (autorización de datos)
+1. **Esta versión:** `/api/leads` rechaza `aceptaDatos` con cualquier valor distinto de `true`, pero acepta el lead sin el campo. Así no fallan la web publicada ni las pestañas abiertas antes del despliegue. Esos leads llegan al CRM sin `aceptaDatos`, igual que hoy.
+2. **Cuando la web nueva lleve un día publicada:** `gcloud run services update startiot-api-staging --project startiot-staging --region us-central1 --update-env-vars=LEADS_EXIGIR_AUTORIZACION=true`. Desde entonces, un lead sin `aceptaDatos: true` recibe 400. Para revertir, quita la variable.
+3. **En la versión siguiente:** cambia el valor por defecto de `leads.exigir-autorizacion` a `true`.
+
+## Migraciones de ramas en paralelo (22 dic 2026)
+`cat06` y `kit02` traen `V11__pedido_item_costo.sql`; el alta trae V12 y V13. Esta rama incluye esa misma V11, byte a byte, y **no** usa `out-of-order`. `MigracionesParalelasTest` lo comprueba en H2 y en PostgreSQL:
+- la imagen de cat06 (V1–V11, sin `out-of-order`) arranca sobre una base de esta rama, porque ignora V12 y V13 como versiones futuras;
+- esta rama sin rebase arranca sobre una base donde cat06 ya aplicó V11;
+- staging hoy (V10) pasa a V11–V13, y la imagen publicada (V1–V10) vuelve a arrancar encima.
+
+La base de staging está en V10. Los registros de Flyway del 22 dic lo confirman, y la prueba temporal usó H2 en memoria, así que no hay nada aplicado que reescribir. **Regla:** si cat06 cambia su V11 antes del merge, copia aquí la versión nueva; si no, Flyway detectará una suma de comprobación distinta. Las bases desechables donde se aplicaron V12 y V13 sin V11 (revisiones de fce7599 y 9e93dea) hay que recrearlas o revertirlas con `backend/ops/rollback-stg36.sql`, que solo vale en una base `stg36`.

@@ -27,6 +27,7 @@ public class CrmController {
     private final Limites limites;
     private final Origen origen;
     @Value("${leads.max-origen:10}") private int maxLeads;
+    @Value("${leads.exigir-autorizacion:false}") private boolean exigirAutorizacion;
 
     public CrmController(Outbox outbox, CatalogoAi catalogoAi, ObjectMapper mapper, Limites limites, Origen origen) {
         this.limites = limites;
@@ -52,8 +53,11 @@ public class CrmController {
     // Lead (cotización de /billing, contacto, diagnóstico): va por crm_outbox, así no se pierde si el CRM está caído.
     @PostMapping(value = "/leads", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Map<String, Object>> crearLead(@RequestBody Map<String, Object> lead, HttpServletRequest request) {
-        // Ley 1581: autorización previa y expresa. Se conserva en el payload como prueba.
-        if (!Boolean.TRUE.equals(lead.get("aceptaDatos")))
+        // Ley 1581: autorización previa y expresa; se conserva en el payload como prueba. Transición: la web publicada
+        // no envía el campo, así que solo se exige con leads.exigir-autorizacion=true (ver docs/DESPLIEGUE_STAGING.md).
+        // Un valor distinto de true (false, "true", 1) se rechaza siempre.
+        Object acepta = lead.get("aceptaDatos");
+        if ((acepta != null || exigirAutorizacion) && !Boolean.TRUE.equals(acepta))
             return ResponseEntity.badRequest().body(Map.of("success", false, "error", "Debes autorizar el tratamiento de datos."));
         // Empresa opcional: las personas naturales no tienen (el CRM ya no crea cuentas "Persona natural").
         for (String campo : new String[]{"contacto", "email"}) {

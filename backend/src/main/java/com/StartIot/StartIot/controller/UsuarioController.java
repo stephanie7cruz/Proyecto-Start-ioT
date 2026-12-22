@@ -255,17 +255,15 @@ public class UsuarioController implements ApplicationRunner {
     public Map<String, String> login(@Valid @RequestBody LoginIn in, jakarta.servlet.http.HttpServletRequest request) {
         String correo = normalizar(in.correo());
         String porCorreo = "login-correo:" + correo, porVisitante = "login-origen:" + origen.de(request);
-        // Solo cuentan los fallos; el tope por correo existe tenga cuenta o no.
-        if (limites.agotado(porCorreo, maxLoginCorreo) || limites.agotado(porVisitante, maxLoginOrigen))
+        // El intento se anota antes de comparar la clave, de forma atómica: los intentos en paralelo también cuentan.
+        // El tope por correo existe tenga cuenta o no. Entrar bien borra los intentos de ese correo.
+        if (!limites.usar(Map.of(porCorreo, maxLoginCorreo, porVisitante, maxLoginOrigen)))
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Demasiados intentos. Intenta más tarde.");
         Usuario u = usuarios.findByCorreo(correo);
         // Siempre se compara un hash: mismo mensaje y mismo tiempo para correo inexistente o clave errada.
         boolean valida = encoder.matches(in.contrasena(), u == null ? ficticio : u.getContrasena());
-        if (u == null || !valida) {
-            limites.anotar(porCorreo);
-            limites.anotar(porVisitante);
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos");
-        }
+        if (u == null || !valida) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos");
+        limites.olvidar(porCorreo);
         // Nombre y celular para prellenar el pago y la cotización.
         return Map.of("token", jwt.generar(u.getCorreo(), u.getRol()), "rol", u.getRol(),
                 "nombre", u.getNombre() == null ? "" : u.getNombre(), "telefono", u.getTelefono() == null ? "" : u.getTelefono());

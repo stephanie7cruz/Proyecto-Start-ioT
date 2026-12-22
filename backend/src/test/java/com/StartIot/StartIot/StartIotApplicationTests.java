@@ -205,6 +205,60 @@ class StartIotApplicationTests {
         db.update("DELETE FROM alta_envio WHERE destino = 'limite'");
     }
 
+    @Autowired com.StartIot.StartIot.crm.CrmController crmController;
+
+    /** Lanza n peticiones a la vez y devuelve los estados HTTP. */
+    private java.util.List<Integer> aLaVez(int n, java.util.function.IntFunction<org.springframework.test.web.servlet.RequestBuilder> peticion)
+            throws Exception {
+        var salida = new java.util.concurrent.CountDownLatch(1);
+        try (var hilos = java.util.concurrent.Executors.newFixedThreadPool(n)) {
+            var futuros = new java.util.ArrayList<java.util.concurrent.Future<Integer>>();
+            for (int i = 0; i < n; i++) {
+                int k = i;
+                futuros.add(hilos.submit(() -> {
+                    salida.await();
+                    return mvc.perform(peticion.apply(k)).andReturn().getResponse().getStatus();
+                }));
+            }
+            salida.countDown();
+            var estados = new java.util.ArrayList<Integer>();
+            for (var f : futuros) estados.add(f.get());
+            return estados;
+        }
+    }
+
+    @Test
+    void topesAtomicosConPeticionesSimultaneas() throws Exception {
+        // 40 fallos a la vez contra el mismo correo, desde IP distintas: pasan 10, el resto espera.
+        var login = aLaVez(40, i -> post("/usuarios/login").with(req -> { req.setRemoteAddr("198.18.0." + i); return req; })
+                .contentType(MediaType.APPLICATION_JSON).content("{\"correo\":\"rafaga@example.invalid\",\"contrasena\":\"x" + i + "\"}"));
+        assertThat(login.stream().filter(s -> s == 401)).hasSize(10);
+        assertThat(login.stream().filter(s -> s == 429)).hasSize(30);
+        // 40 fallos a la vez desde el mismo visitante con correos distintos: pasan 30.
+        var visitante = aLaVez(40, i -> post("/usuarios/login").with(req -> { req.setRemoteAddr("198.18.1.1"); return req; })
+                .contentType(MediaType.APPLICATION_JSON).content("{\"correo\":\"r" + i + "@example.invalid\",\"contrasena\":\"x\"}"));
+        assertThat(visitante.stream().filter(s -> s == 401)).hasSize(30);
+        String lead = "{\"contacto\":\"Ana\",\"email\":\"rafaga@empresa.co\",\"aceptaDatos\":true}";
+        var leads = aLaVez(30, i -> post("/api/leads").with(req -> { req.setRemoteAddr("198.18.2.1"); return req; })
+                .contentType(MediaType.APPLICATION_JSON).content(lead));
+        assertThat(leads.stream().filter(s -> s == 200)).hasSize(10);
+        String reg = "{\"linea\":\"driveflow\",\"nombre\":\"Rafaga\",\"email\":\"r%d@empresa.co\",\"aceptaDatos\":true}";
+        var regs = aLaVez(30, i -> post("/api/registros").with(req -> { req.setRemoteAddr("198.18.3.1"); return req; })
+                .contentType(MediaType.APPLICATION_JSON).content(reg.formatted(i)));
+        assertThat(regs.stream().filter(s -> s == 200)).hasSize(10);
+        assertThat(regs.stream().filter(s -> s == 429)).hasSize(20);
+        db.update("DELETE FROM alta_envio WHERE destino = 'limite'");
+    }
+
+    @Test
+    void entrarBienBorraLosFallosDeEseCorreo() throws Exception {
+        for (int i = 0; i < 9; i++) entrar("192.0.2.140", "admin@startiot.co", "mala" + i).andExpect(status().isUnauthorized());
+        entrar("192.0.2.141", "admin@startiot.co", "clave-admin-de-prueba").andExpect(status().isOk());
+        for (int i = 0; i < 9; i++) entrar("192.0.2.142", "admin@startiot.co", "otra" + i).andExpect(status().isUnauthorized());
+        entrar("192.0.2.143", "admin@startiot.co", "clave-admin-de-prueba").andExpect(status().isOk());
+        db.update("DELETE FROM alta_envio WHERE destino = 'limite'");
+    }
+
     @Test
     void leadsYRegistrosTienenTopePorVisitante() throws Exception {
         String lead = "{\"contacto\":\"Ana\",\"email\":\"tope@empresa.co\",\"aceptaDatos\":true}";
@@ -540,17 +594,30 @@ class StartIotApplicationTests {
         mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"contacto\":\"Ana\",\"email\":\"ana@empresa.co\",\"aceptaDatos\":true,\"origenLead\":\"landing_saas\",\"apiKey\":\"x\",\"productos\":[{\"nombre\":\"NEXUS\",\"idCatalogo\":\"ANG-01\",\"precioUnitario\":1}]}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true)).andExpect(jsonPath("$.id").exists());
-        // Sin autorización expresa (ausente, false o texto) no se acepta ni se encola.
-        for (String acepta : java.util.List.of("", ",\"aceptaDatos\":false", ",\"aceptaDatos\":\"true\""))
+        // Un valor distinto de true (false, texto, número) se rechaza y no se encola.
+        for (String acepta : java.util.List.of(",\"aceptaDatos\":false", ",\"aceptaDatos\":\"true\"", ",\"aceptaDatos\":1"))
             mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON)
                             .content("{\"contacto\":\"Sin\",\"email\":\"sin-permiso@empresa.co\"" + acepta + "}"))
                     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.success").value(false));
         assertThat(outbox.findAll()).noneMatch(o -> o.getPayload().contains("sin-permiso@empresa.co"));
+        // Transición: la web publicada no envía el campo y sus leads siguen entrando hasta activar la exigencia.
+        String publicada = "{\"contacto\":\"Web\",\"email\":\"web-publicada@empresa.co\",\"origenLead\":\"landing_saas\"}";
+        mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON).content(publicada))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true));
+        var crm = org.springframework.test.util.AopTestUtils.getUltimateTargetObject(crmController);
+        org.springframework.test.util.ReflectionTestUtils.setField(crm, "exigirAutorizacion", true);
+        try {
+            mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON).content(publicada.replace("web-", "web2-")))
+                    .andExpect(status().isBadRequest());
+        } finally {
+            org.springframework.test.util.ReflectionTestUtils.setField(crm, "exigirAutorizacion", false);
+        }
+        assertThat(outbox.findAll()).noneMatch(o -> o.getPayload().contains("web2-publicada@empresa.co"));
         mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON).content("{\"contacto\":\"Ana\",\"email\":\"malo\",\"aceptaDatos\":true}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"ana@empresa.co\"}"))
                 .andExpect(status().isBadRequest());
-        var lead = outbox.findAll().stream().filter(o -> o.getAccion().equals("crearLead")).findFirst().orElseThrow();
+        var lead = outbox.findAll().stream().filter(o -> o.getAccion().equals("crearLead") && o.getPayload().contains("ana@empresa.co")).findFirst().orElseThrow();
         assertThat(lead.getPayload()).contains("NEXUS").contains("\"total\":1785000").doesNotContain("apiKey").contains("\"aceptaDatos\":true");
         // Cuenta nueva → contacto de Start IoT en el CRM.
         mvc.perform(alta("{\"nombre\":\"Rosa\",\"correo\":\"rosa@correo.co\",\"contrasena\":\"clave-segura-1\"}"))
