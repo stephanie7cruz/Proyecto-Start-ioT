@@ -126,8 +126,11 @@ public class DropiSync {
         if (imagen != null) pr.setImagen(imagen);
         String ciudad = p.path("warehouse_product").path(0).path("warehouse").path("city").path("name").asText("");
         pr.setSpecs((ciudad.isBlank() ? "" : "Despacho desde " + titulo(ciudad) + ",") + "Stock " + stock);
-        // Los existentes se publican o despublican según Dropi; los nuevos esperan al admin.
-        if (pr.getId() != null) pr.setPublicado(stock > 0 && p.path("active").asBoolean(true));
+        // Los existentes se publican o despublican según Dropi; los nuevos esperan al admin. Con costo informado (> 0),
+        // solo se publica si el precio lo supera: al costo o por debajo se vendería sin margen o a pérdida.
+        // Sin sale_price el costo queda en 0, como antes, y no se despublica por eso.
+        boolean conMargen = costo.signum() <= 0 || pr.getPrecio().compareTo(costo) > 0;
+        if (pr.getId() != null) pr.setPublicado(stock > 0 && p.path("active").asBoolean(true) && conMargen);
         return productos.save(pr);
     }
 
