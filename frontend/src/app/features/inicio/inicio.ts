@@ -233,9 +233,13 @@ const DF_DATOS = [
               <p class="tnum mt-4 text-[var(--x-tinta)]"><span class="font-semibold">{{ (n.setupFee ?? n.price) | cop }}</span> de implementación@if (n.monthlyFee) { y <span class="font-semibold">{{ n.monthlyFee | cop }}</span> al mes}</p>
             }
             <div class="mt-5 flex flex-wrap items-center gap-4">
-              <button type="button" class="boton-oro" (click)="agregarNexus()" [disabled]="!nexus()">
+              @if (nexus()) {
+              <button type="button" class="boton-oro" (click)="agregarNexus()">
                 <ui-icon [name]="enPropuesta() ? 'check' : 'add'" [size]="18" />{{ enPropuesta() ? 'En tu propuesta' : 'Agregar a mi propuesta' }}
               </button>
+              } @else {
+                <a routerLink="/contacto" class="enlace-claro oro">Consultar disponibilidad de NEXUS</a>
+              }
               @if (enPropuesta()) {
                 <a routerLink="/billing" class="enlace-claro oro">Ver mi propuesta<ui-icon name="chevron_right" [size]="18" /></a>
               }

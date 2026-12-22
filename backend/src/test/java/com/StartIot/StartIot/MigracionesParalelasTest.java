@@ -56,21 +56,21 @@ class MigracionesParalelasTest {
     void cat06SinOutOfOrderSobreLaBaseDeLaRama() throws Exception {
         String rama = "filesystem:" + RAMA.toAbsolutePath();
         arrancar("caso_a", rama);
-        assertThat(arrancar("caso_a", hasta(11))).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13");
+        assertThat(arrancar("caso_a", hasta(11))).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14");
     }
 
     @Test
     void ramaSinRebaseSobreUnaBaseConLaV11DeCat06() throws Exception {
         arrancar("caso_b", hasta(11));
         assertThat(arrancar("caso_b", "filesystem:" + RAMA.toAbsolutePath()))
-                .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13");
+                .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14");
     }
 
     @Test
     void stagingEnV10YVueltaALaImagenPublicada() throws Exception {
         String publicada = hasta(10);
         arrancar("caso_c", publicada);
-        assertThat(arrancar("caso_c", "filesystem:" + RAMA.toAbsolutePath())).hasSize(13);
-        assertThat(arrancar("caso_c", publicada)).hasSize(13);  // la imagen anterior ignora las versiones futuras
+        assertThat(arrancar("caso_c", "filesystem:" + RAMA.toAbsolutePath())).hasSize(14);
+        assertThat(arrancar("caso_c", publicada)).hasSize(14);  // la imagen anterior ignora las versiones futuras
     }
 }

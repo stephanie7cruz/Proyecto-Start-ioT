@@ -71,7 +71,7 @@ public class Tareas {
         try {
             return catalogoAi.sincronizar();
         } catch (Exception e) {
-            log.error("Sincronización del catálogo de Start AI con el CRM falló: {}", e.getMessage());
+            log.error("Sincronización del catálogo de Start AI con el CRM falló: {}", e.getClass().getSimpleName());
             return 0;
         }
     }
@@ -84,21 +84,17 @@ public class Tareas {
                 Map<String, Object> body = new HashMap<>(mapper.readValue(o.getPayload(), new TypeReference<Map<String, Object>>() {}));
                 body.put("action", o.getAccion());
                 String res = crm.post(body);
-                if (!mapper.readTree(res).path("success").asBoolean(false)) throw new IllegalStateException("CRM: " + recorte(res));
+                if (!mapper.readTree(res).path("success").asBoolean(false)) throw new IllegalStateException("Solicitud rechazada por el CRM");
                 o.setEnviadoEn(Instant.now());
                 o.setUltimoError(null);
                 enviados++;
             } catch (Exception e) {
-                o.setUltimoError(recorte(e.getMessage()));
-                log.warn("Outbox {} {} falló (intento {}): {}", o.getAccion(), o.getCodigo(), o.getIntentos() + 1, e.getMessage());
+                o.setUltimoError(e.getClass().getSimpleName());
+                log.warn("Outbox {} {} falló (intento {}): {}", o.getAccion(), o.getCodigo(), o.getIntentos() + 1, e.getClass().getSimpleName());
             }
             o.setIntentos(o.getIntentos() + 1);
             outbox.save(o);
         }
         return enviados;
-    }
-
-    private static String recorte(String s) {
-        return s == null ? null : s.substring(0, Math.min(480, s.length()));
     }
 }

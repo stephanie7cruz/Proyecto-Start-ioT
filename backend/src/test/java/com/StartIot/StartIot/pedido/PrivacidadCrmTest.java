@@ -24,7 +24,7 @@ class PrivacidadCrmTest {
         when(repo.findTop50ByEnviadoEnIsNullAndIntentosLessThanOrderByIdAsc(anyInt()))
                 .thenReturn(List.of(item));
         when(crm.post(anyMap())).thenReturn("{\"success\":false,\"email\":\"fixture@example.invalid\"}");
-        var tareas = new Tareas(repo, null, crm, null, null, null, null, new ObjectMapper(), null, "https://crm.invalid", "");
+        var tareas = new Tareas(repo, crm, null, new ObjectMapper(), "https://crm.invalid", "");
         assertThat(tareas.enviarOutbox()).isZero();
         verify(repo).save(item);
         assertThat(item.getIntentos()).isEqualTo(1);

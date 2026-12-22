@@ -50,5 +50,7 @@ describe('Carrito: existencias', () => {
     const { texto, whatsapp } = await montar(5);
     expect(texto).not.toContain('Solo quedan');
     expect(whatsapp).not.toBeNull();
+    expect(whatsapp?.textContent).toContain('Cotizar por WhatsApp');
+    expect(decodeURIComponent(whatsapp?.getAttribute('href') ?? '')).toContain('quiero cotizar');
   });
 });

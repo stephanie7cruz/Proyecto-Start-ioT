@@ -15,7 +15,7 @@ import { cld } from '../personaliza/configurador.data';
   template: `
     <div class="page-container flex flex-col gap-space-lg py-space-xl lg:py-space-2xl">
       <div>
-        <h1 class="text-headline-xl-mobile text-fg md:text-headline-xl">Tu pedido</h1>
+        <h1 class="text-headline-xl-mobile text-fg md:text-headline-xl">Tu cotización</h1>
       </div>
 
       @if (!cart.list().length) {
@@ -104,20 +104,20 @@ import { cld } from '../personaliza/configurador.data';
             <div class="mt-space-md flex flex-col gap-space-sm rounded-md bg-surface-2 p-space-sm" role="note">
               <p class="flex items-start gap-space-xs text-body-md text-fg">
                 <ui-icon name="schedule" [size]="20" class="mt-0.5 text-highlight" />
-                <span><span class="block font-semibold">Bajo pedido</span>Te confirmamos la fecha de entrega antes de cobrarte.</span>
+                <span><span class="block font-semibold">Bajo pedido</span>Consulta la fecha de entrega al cotizar.</span>
               </p>
               <p class="flex items-start gap-space-xs text-body-md text-fg">
                 <ui-icon name="lock_clock" [size]="20" class="mt-0.5 text-highlight" />
-                <span><span class="block font-semibold">El pago en línea aún no está habilitado</span>Envíanos tu pedido y te decimos cómo pagar.</span>
+                <span><span class="block font-semibold">El pago en línea aún no está habilitado</span>Consulta el precio y la disponibilidad sin compromiso.</span>
               </p>
             </div>
             @if (sinGps() || sinExistencias()) {
-              <button uiButton size="lg" block class="mt-space-md" type="button" disabled><ui-icon name="chat" />Pedir por WhatsApp</button>
+              <button uiButton size="lg" block class="mt-space-md" type="button" disabled><ui-icon name="chat" />Cotizar por WhatsApp</button>
               <p class="mt-space-xs text-body-sm text-danger">
                 {{ sinExistencias() ? 'Baja la cantidad a las unidades disponibles.' : 'Agrega lo que falta o quita el equipo que lo necesita.' }}
               </p>
             } @else {
-              <a uiButton size="lg" block class="mt-space-md" [href]="pedidoWhatsapp()" target="_blank" rel="noopener"><ui-icon name="chat" />Pedir por WhatsApp</a>
+              <a uiButton size="lg" block class="mt-space-md" [href]="pedidoWhatsapp()" target="_blank" rel="noopener"><ui-icon name="chat" />Cotizar por WhatsApp</a>
             }
             <a uiButton variant="link" size="sm" class="mt-space-sm" routerLink="/personaliza">
               <ui-icon name="tune" [size]="16" />Armar otro kit
@@ -137,7 +137,7 @@ export class Carrito {
   protected readonly pedidoWhatsapp = computed(() => {
     const cop = (n: number) => '$' + Math.round(n).toLocaleString('es-CO');
     const lineas = this.cart.list().map((i) => `- ${i.cantidad} x ${i.nombre} (${cop(i.precio * i.cantidad)})`);
-    return whatsapp(['Hola, quiero hacer este pedido en la tienda de Start:', ...lineas, `Total: ${cop(this.cart.total())}`].join('\n'));
+    return whatsapp(['Hola, quiero cotizar estos productos en la tienda de Start:', ...lineas, `Total: ${cop(this.cart.total())}`].join('\n'));
   });
 
   /** Unidades informadas del producto; null = bajo pedido, sin límite. */

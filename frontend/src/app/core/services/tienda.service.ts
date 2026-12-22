@@ -262,7 +262,7 @@ export class TiendaService {
           (p) =>
             p?.id?.trim() &&
             p.nombre &&
-            Math.round(Number(p.precio)) > 0 &&
+            Number.isFinite(p.precio) && Math.round(p.precio) > 0 &&
             (p.disponibilidad ?? '').trim().toUpperCase() !== 'AGOTADO' &&
             // 0 unidades informadas: agotado aunque no venga marcado AGOTADO (decisión de Cristian, 2026-12-21).
             (p.stock == null || (Number.isInteger(p.stock) && p.stock > 0 && p.stock <= 2147483647)) &&

@@ -13,7 +13,7 @@ export type MarcaLogo = 'start' | 'startiot' | 'startai' | 'edifica' | 'driveflo
   template: `
     @switch (marca()) {
       @case ('edifica') {
-        <img [src]="claro() ? '/marcas/edifica/edifica-logo-oscuro.svg' : '/marcas/edifica/edifica-logo.svg'" alt="Edifica" class="block h-full w-auto" />
+        <span class="inline-flex h-full items-center font-bold tracking-tight" [class.text-white]="claro()">MAX</span>
       }
       @case ('driveflow') {
         <svg viewBox="0 0 372 80" class="block h-full w-auto" role="img" aria-label="DriveFlow">
