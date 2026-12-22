@@ -74,6 +74,8 @@ public class Precios {
                 List<String> requiere = Arrays.stream(p.path("requiere").asText("").split(","))
                         .map(s -> s.trim().toLowerCase()).filter(s -> !s.isEmpty()).toList();
                 Integer stock = p.path("stock").isNumber() ? p.path("stock").intValue() : null;
+                // 0 unidades informadas: agotado aunque no venga marcado AGOTADO (decisión de Cristian, 2026-12-21).
+                if (stock != null && stock <= 0) continue;
                 m.put(id, new Linea(id, nombre, categoriaDe(p.path("categoria").asText(""), nombre), precio, requiere, stock));
             }
             if (!repetidos.isEmpty()) {

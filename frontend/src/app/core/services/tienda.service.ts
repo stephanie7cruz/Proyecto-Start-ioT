@@ -46,6 +46,8 @@ export interface Producto {
   disponibilidad: string;
   /** true si no hay stock propio: se compra bajo pedido y la fecha de entrega se confirma después. */
   bajoPedido: boolean;
+  /** Unidades informadas por el CRM; null = bajo pedido, sin límite (el carrito no deja pedir más de esto). */
+  stock?: number | null;
   instalacion?: string;
   voltaje?: string | null;
   medios: Medio[];
@@ -169,6 +171,7 @@ export function desdeFeed(p: ProductoFeed): Producto {
     sku: p.sku,
     disponibilidad,
     bajoPedido: !(typeof p.stock === 'number' && p.stock > 0),
+    stock: typeof p.stock === 'number' ? p.stock : null,
     medios: [],
   };
 }
@@ -261,6 +264,8 @@ export class TiendaService {
             p.nombre &&
             Math.round(Number(p.precio)) > 0 &&
             (p.disponibilidad ?? '').toUpperCase() !== 'AGOTADO' &&
+            // 0 unidades informadas: agotado aunque no venga marcado AGOTADO (decisión de Cristian, 2026-12-21).
+            !(typeof p.stock === 'number' && p.stock <= 0) &&
             veces.get(p.id.toLowerCase()) === 1,
         );
       }),

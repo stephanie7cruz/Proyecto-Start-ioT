@@ -66,8 +66,10 @@ public class PedidoService {
 
     @Transactional
     public Dto.CheckoutOut crear(Dto.CheckoutIn in, String cuentaCorreo) {
-        // Feed caído (503) o producto ausente (400): la transacción se revierte y no queda nada guardado.
+        // Feed caído (503), producto ausente (400) o sin existencias (422): se valida antes de guardar nada.
         Map<String, Precios.Linea> vigentes = precios.vigentes();
+        List<Precios.Linea> lineas = in.items().stream().map(i -> Precios.de(vigentes, i.slug())).toList();
+        validarExistencias(in.items(), lineas);
         Cliente c = new Cliente();
         c.setNombre(in.cliente().nombre().trim());
         c.setEmail(in.cliente().email().trim().toLowerCase());
@@ -91,8 +93,9 @@ public class PedidoService {
         p.setOrigen(in.origen());
         p.setCuentaCorreo(cuentaCorreo == null ? null : cuentaCorreo.trim().toLowerCase());
         BigDecimal subtotal = BigDecimal.ZERO;
-        for (Dto.ItemIn i : in.items()) {
-            Precios.Linea linea = Precios.de(vigentes, i.slug());
+        for (int n = 0; n < in.items().size(); n++) {
+            Dto.ItemIn i = in.items().get(n);
+            Precios.Linea linea = lineas.get(n);
             PedidoItem item = new PedidoItem();
             item.setPedido(p);
             item.setSlug(linea.slug());
@@ -106,7 +109,6 @@ public class PedidoService {
         }
         if (subtotal.signum() <= 0) throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "El pedido no tiene valor a pagar.");
         validarKits(p, vigentes);
-        validarExistencias(p, vigentes);
         p.setSubtotal(subtotal);
         p.setEnvio(costoEnvio);
         p.setTotal(subtotal.add(costoEnvio));
@@ -304,15 +306,17 @@ public class PedidoService {
         }
     }
 
-    /** Si el feed informa existencias, no se vende más de lo que hay (la misma referencia en varias líneas suma). */
-    static void validarExistencias(Pedido p, Map<String, Precios.Linea> vigentes) {
-        Map<String, Integer> pedidas = new LinkedHashMap<>();
-        for (PedidoItem i : p.getItems()) pedidas.merge(i.getSlug(), i.getCantidad(), Integer::sum);
-        pedidas.forEach((slug, cantidad) -> {
-            Precios.Linea l = vigentes.get(slug);
+    /**
+     * Si el feed informa existencias, no se vende más de lo que hay (la misma referencia en varias líneas suma) y el
+     * mensaje dice cuántas quedan. Sin existencias informadas (bajo pedido) se acepta (decisión de Cristian, 2026-12-21).
+     */
+    static void validarExistencias(List<Dto.ItemIn> items, List<Precios.Linea> lineas) {
+        Map<Precios.Linea, Integer> pedidas = new LinkedHashMap<>();
+        for (int n = 0; n < items.size(); n++) pedidas.merge(lineas.get(n), items.get(n).cantidad(), Integer::sum);
+        pedidas.forEach((l, cantidad) -> {
             if (l.stock() != null && cantidad > l.stock()) {
-                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
-                        "No hay unidades suficientes de " + l.nombre() + ". Reduce la cantidad o escríbenos.");
+                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, (l.stock() == 1
+                        ? "Solo queda 1 unidad de " : "Solo quedan " + l.stock() + " unidades de ") + l.nombre() + ".");
             }
         });
     }

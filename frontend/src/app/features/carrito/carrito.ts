@@ -49,7 +49,7 @@ import { cld } from '../personaliza/configurador.data';
                     <ui-icon name="remove" />
                   </button>
                   <span class="tnum w-7 text-center text-title-md text-fg">{{ i.cantidad }}</span>
-                  <button uiIconButton variant="ghost" type="button" class="size-9" [attr.aria-label]="'Uno más de ' + i.nombre" (click)="cart.setCantidad(i.slug, i.cantidad + 1)">
+                  <button uiIconButton variant="ghost" type="button" class="size-9" [attr.aria-label]="'Uno más de ' + i.nombre" [disabled]="alTope(i.slug, i.cantidad)" (click)="cart.setCantidad(i.slug, i.cantidad + 1)">
                     <ui-icon name="add" />
                   </button>
                 </div>
@@ -61,6 +61,12 @@ import { cld } from '../personaliza/configurador.data';
             }
           </ul>
 
+          @if (sinExistencias(); as aviso) {
+            <div role="alert" class="flex items-start gap-space-sm rounded-lg border border-danger/40 bg-danger/10 p-space-md">
+              <ui-icon name="inventory_2" class="mt-0.5 text-danger" />
+              <p class="flex-1 text-body-md text-fg"><span class="block text-title-md">No hay tantas unidades</span>{{ aviso }} Baja la cantidad para poder pedir.</p>
+            </div>
+          }
           @if (sinGps(); as aviso) {
             <div role="alert" class="flex flex-col gap-space-sm rounded-lg border border-danger/40 bg-danger/10 p-space-md sm:flex-row sm:items-center">
               <ui-icon name="error" class="text-danger" />
@@ -105,9 +111,11 @@ import { cld } from '../personaliza/configurador.data';
                 <span><span class="block font-semibold">El pago en línea aún no está habilitado</span>Envíanos tu pedido y te decimos cómo pagar.</span>
               </p>
             </div>
-            @if (sinGps()) {
+            @if (sinGps() || sinExistencias()) {
               <button uiButton size="lg" block class="mt-space-md" type="button" disabled><ui-icon name="chat" />Pedir por WhatsApp</button>
-              <p class="mt-space-xs text-body-sm text-danger">Agrega lo que falta o quita el equipo que lo necesita.</p>
+              <p class="mt-space-xs text-body-sm text-danger">
+                {{ sinExistencias() ? 'Baja la cantidad a las unidades disponibles.' : 'Agrega lo que falta o quita el equipo que lo necesita.' }}
+              </p>
             } @else {
               <a uiButton size="lg" block class="mt-space-md" [href]="pedidoWhatsapp()" target="_blank" rel="noopener"><ui-icon name="chat" />Pedir por WhatsApp</a>
             }
@@ -131,6 +139,27 @@ export class Carrito {
     const lineas = this.cart.list().map((i) => `- ${i.cantidad} x ${i.nombre} (${cop(i.precio * i.cantidad)})`);
     return whatsapp(['Hola, quiero hacer este pedido en la tienda de Start:', ...lineas, `Total: ${cop(this.cart.total())}`].join('\n'));
   });
+
+  /** Unidades informadas del producto; null = bajo pedido, sin límite. */
+  protected stockDe(slug: string): number | null {
+    return this.productos().find((p) => p.slug === slug)?.stock ?? null;
+  }
+
+  /** true si ya se pidieron todas las unidades informadas (el botón «uno más» se apaga). */
+  protected alTope(slug: string, cantidad: number): boolean {
+    const stock = this.stockDe(slug);
+    return stock !== null && cantidad >= stock;
+  }
+
+  /** Con existencias informadas no se pide más de lo que hay (el backend también lo rechaza con 422). */
+  protected readonly sinExistencias = computed(() =>
+    this.cart
+      .list()
+      .map((i) => ({ i, stock: this.stockDe(i.slug) }))
+      .filter(({ i, stock }) => stock !== null && i.cantidad > stock)
+      .map(({ i, stock }) => (stock === 1 ? `Solo queda 1 unidad de ${i.nombre}.` : `Solo quedan ${stock} unidades de ${i.nombre}.`))
+      .join(' '),
+  );
 
   private readonly gps = computed(() =>
     this.cart.list().filter((i) => this.productos().find((p) => p.slug === i.slug)?.categoria === 'GPS'),
