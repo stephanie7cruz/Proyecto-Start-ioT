@@ -430,6 +430,8 @@ def probar(e):
             e.visitante = '198.51.100.9'
             r = crear('vecino@example.invalid')
             ok('API: otro visitante conserva su cupo', r[0] == 202 and len(e.buzon('vecino@example.invalid')) == 1, r[0])
+        else:
+            sondear_cloudrun(e, ok)
     else:
         r = verificar(correo, 'x'); s = completar(correo, 'x')
         ok('API: rutas verificadas apagadas', r[0] == s[0] == 404, f'{r[0]}/{s[0]}')
@@ -445,6 +447,46 @@ def probar(e):
     return {'servicio': e.nombre, 'revision': getattr(e, 'revision', None), 'sin_credencial': getattr(e, 'sin_credencial', None),
             'chrome': version, 'segundos': round(time.time() - inicio, 1), 'bytes_respuesta': e.bytes, 'pruebas': pruebas,
             'traza': e.traza, '_secretos': codigos + [token, e.interno]}
+
+
+def tapar(x):
+    """Oculta las direcciones propias en las evidencias; deja las de documentación (RFC 5737)."""
+    return re.sub(r'\b(?!198\.51\.100\.|192\.0\.2\.|203\.0\.113\.)\d{1,3}(\.\d{1,3}){3}\b|\b[0-9a-f]{1,4}(:[0-9a-f]{0,4}){2,7}(/64)?',
+                  '<propia>', str(x))
+
+
+def sondear_cloudrun(e, ok):
+    """Peticiones directas a Cloud Run por IPv4 y por IPv6 (dos visitantes reales), sin el relé, con 0, 1 o 2 líneas
+    de X-Forwarded-For. El relé usa una de las dos familias y ya agotó su cupo de 30 en la prueba anterior."""
+    def curl(familia, ruta, cuerpo=None, xff=()):
+        a = ['curl.exe' if os.name == 'nt' else 'curl', '-s', '--http1.1', familia, '-m', '40', '-w', '\n%{http_code}',
+             '-H', 'X-Serverless-Authorization: ' + e.cred['X-Serverless-Authorization'], '-H', 'X-Internal-Token: ' + e.interno]
+        for v in xff: a += ['-H', 'X-Forwarded-For: ' + v]
+        if cuerpo is not None: a += ['-H', 'Content-Type: application/json', '--data-binary', json.dumps(cuerpo)]
+        salida = subprocess.run(a + [f'https://{e.destino[1]}{ruta}'], capture_output=True, text=True).stdout
+        e.bytes += len(salida)
+        cuerpo, _, estado = salida.rpartition('\n')
+        return int(estado or 0), cuerpo
+    def sonda(familia, *xff):
+        r = curl(familia, '/internal/e2e/origen', xff=xff)
+        assert r[0] == 200, r
+        return json.loads(r[1])
+    v4, v6 = sonda('-4'), sonda('-6')
+    ok('Cloud Run: IPv4 e IPv6 son visitantes distintos con una sola línea', v4['origen'] != v6['origen']
+       and len(v4['lineas']) == len(v6['lineas']) == 1 and v4['origen'] != 'varias-cabeceras', tapar([v4, v6]))
+    una = sonda('-4', '198.51.100.9')
+    ok('Cloud Run: con una línea falsa, la plataforma añade la real al final', una['origen'] == v4['origen'], tapar(una))
+    dos = sonda('-4', '198.51.100.9', '192.0.2.4')
+    ok('Cloud Run: con dos líneas falsas no cuenta un valor falso', dos['origen'] in (v4['origen'], 'varias-cabeceras'), tapar(dos))
+    rele = e.interna('GET', '/origen')['origen']
+    agotada, libre = ('-4', '-6') if rele == v4['origen'] else ('-6', '-4')
+    def crear(familia, correo, *xff): return curl(familia, '/usuarios/crear', {'correo': correo, 'aceptaDatos': True}, xff)[0]
+    r = crear(libre, 'vecino@example.invalid')
+    ok(f'Cloud Run: otro visitante real ({libre}) conserva su cupo', r == 202 and len(e.buzon('vecino@example.invalid')) == 1, r)
+    for i, xff in enumerate([(), ('198.51.100.77',), ('198.51.100.78', '192.0.2.5'), ('198.51.100.79, 192.0.2.6',)]):
+        c = f'evasion{i}@example.invalid'
+        r = crear(agotada, c, *xff)
+        ok(f'Cloud Run: el visitante agotado ({agotada}) no evade el cupo con {len(xff)} línea(s) {xff}', r == 202 and not e.buzon(c), r)
 
 
 def ciclo(e):

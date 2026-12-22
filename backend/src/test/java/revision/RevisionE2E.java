@@ -28,8 +28,10 @@ public class RevisionE2E implements CorreoAlta {
     private final Set<String> fallados = ConcurrentHashMap.newKeySet();
     private final JdbcTemplate db;
     private final String token;
+    private final com.StartIot.StartIot.Origen origen;
 
-    public RevisionE2E(JdbcTemplate db, @Value("${app.internal-token}") String token) {
+    public RevisionE2E(JdbcTemplate db, com.StartIot.StartIot.Origen origen, @Value("${app.internal-token}") String token) {
+        this.origen = origen;
         if (token.length() < 32) throw new IllegalStateException("INTERNAL_TOKEN debe ser aleatorio");
         this.db = db;
         this.token = token;
@@ -59,6 +61,15 @@ public class RevisionE2E implements CorreoAlta {
     public int vencer(@RequestHeader(value = "X-Internal-Token", required = false) String t) {
         autorizar(t);
         return db.update("UPDATE alta_correo SET vence = CURRENT_TIMESTAMP - INTERVAL '1' SECOND");
+    }
+
+    /** Las líneas de X-Forwarded-For tal como llegan y el visitante que cuenta el límite. */
+    @GetMapping("/origen")
+    public Map<String, Object> origen(@RequestHeader(value = "X-Internal-Token", required = false) String t, HttpServletRequest req) {
+        autorizar(t);
+        ServletRequest par = req;
+        while (par instanceof ServletRequestWrapper w) par = w.getRequest();
+        return Map.of("lineas", Collections.list(((HttpServletRequest) par).getHeaders("X-Forwarded-For")), "origen", origen.de(req));
     }
 
     @GetMapping("/estado")
