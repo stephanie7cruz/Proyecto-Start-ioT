@@ -4,6 +4,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
+import { TiendaService } from '../../core/services/tienda.service';
 import { Carrito } from './carrito';
 
 /** Decisión de Cristian (2026-12-21): con existencias informadas no se pide más de lo que hay; bajo pedido sí. */
@@ -15,6 +16,31 @@ describe('Carrito: existencias', () => {
     });
   });
   afterEach(() => localStorage.removeItem('siot-carrito-v1'));
+
+  it('bloquea mientras carga o falla, conserva al fallar y retira al confirmar cero unidades', () => {
+    const cart = TestBed.inject(CartService);
+    cart.add({ slug: 'gps', nombre: 'GPS', precio: 100000, imagen: '' });
+    const f = TestBed.createComponent(Carrito);
+    const enlace = () => {
+      f.detectChanges();
+      return f.nativeElement.querySelector('a[href*="wa.me"], a[href*="whatsapp"]');
+    };
+    const feed = () => TestBed.inject(HttpTestingController).expectOne(r => r.params.get('action') === 'productos');
+    expect(enlace()).toBeNull();
+    feed().flush(null, { status: 503, statusText: 'Unavailable' });
+    expect(enlace()).toBeNull();
+    expect(cart.count()).toBe(1);
+    const tienda = TestBed.inject(TiendaService);
+    tienda.recargar();
+    const producto = { id: 'gps', nombre: 'GPS', categoria: 'GPS', precio: 100000, stock: 1 };
+    feed().flush({ success: true, data: [producto] });
+    expect(enlace()).not.toBeNull();
+    tienda.recargar();
+    expect(enlace()).toBeNull();
+    feed().flush({ success: true, data: [{ ...producto, stock: 0 }] });
+    expect(cart.count()).toBe(0);
+    expect(enlace()).toBeNull();
+  });
 
   async function montar(cantidadConStock: number) {
     const cart = TestBed.inject(CartService);

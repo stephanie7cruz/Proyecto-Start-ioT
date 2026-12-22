@@ -493,6 +493,10 @@ class StartIotApplicationTests {
         String cliente = token(mvc.perform(alta("{\"nombre\":\"Ana\",\"correo\":\"ana@example.com\",\"contrasena\":\"una-clave-larga\"}"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
         String bearer = "Bearer " + cliente;
+        // Una fila hist?rica marcada como publicada no implica que exista un cat?logo HTTP.
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM producto WHERE publicado = TRUE", Long.class)).isPositive();
+        for (String ruta : java.util.List.of("/api/tienda/productos", "/api/tienda/productos/d194094"))
+            mvc.perform(get(ruta).header("Authorization", bearer)).andExpect(status().isNotFound());
         String res = mvc.perform(post("/api/pedidos").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.total").value(2 * 153051 + 7997 + 2 * 19200))
@@ -560,6 +564,7 @@ class StartIotApplicationTests {
         String admin = token(mvc.perform(post("/usuarios/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"correo\":\"admin@startiot.co\",\"contrasena\":\"clave-admin-de-prueba\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        mvc.perform(get("/api/admin/productos").header("Authorization", "Bearer " + admin)).andExpect(status().isNotFound());
         mvc.perform(get("/api/admin/resumen").header("Authorization", "Bearer " + admin)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.ventas").value(352499)).andExpect(jsonPath("$.porDespachar").value(1))
                 // El feed no trae costo (IOT-CAT-06): 3 líneas vendidas sin costo, y el admin lo dice.

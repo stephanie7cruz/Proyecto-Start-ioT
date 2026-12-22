@@ -30,8 +30,9 @@ export class CartService {
 
   constructor() {
     if (this.browser) {
-      inject(TiendaService).productos$.pipe(takeUntilDestroyed()).subscribe((catalogo) => {
-        if (!catalogo.length) return; // el feed no respondió: se deja el carrito como está
+      const tienda = inject(TiendaService);
+      tienda.productos$.pipe(takeUntilDestroyed()).subscribe((catalogo) => {
+        if (tienda.catalogoCaido()) return; // Un éxito vacío sí retira todos los artículos.
         const porSlug = new Map(catalogo.map((p) => [p.slug.toLowerCase(), p]));
         this.items.update((list) =>
           list

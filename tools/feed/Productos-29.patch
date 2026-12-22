@@ -1,0 +1,46 @@
+diff --git a/Productos.js b/Productos.js
+index fe5df6e..962b4e8 100644
+--- a/Productos.js
++++ b/Productos.js
+@@ -139,5 +139,6 @@ function _prdDesdeStartIot_() {
+       const sk = _prdKey_(p.SKU);
+-      if (!sk || sk === _prdKey_(vistos[id].sku)) { omitidos.push(ref); return; }
++      // Duplicado real omitido: la fila que queda no hereda publicado al reconstruir (riesgo de catálogo, 2026-12-21).
++      if (!sk || sk === _prdKey_(vistos[id].sku)) { vistos[id]._idRepetido = true; omitidos.push(ref); return; }
+       id = id + '-' + sk;
+-      if (vistos[id]) { omitidos.push(ref); return; }
++      if (vistos[id]) { vistos[id]._idRepetido = true; omitidos.push(ref); return; }
+     }
+@@ -190,3 +191,4 @@ function _prdReconstruir_() {
+     _prdAsegurarPublicado_();
+-    const prev = {}; _prdRead_(ss, PRD_CFG.SHEET).forEach(function (o) { prev[o.id] = o; });
++    const prev = {}, repetidoEnHoja = {};
++    _prdRead_(ss, PRD_CFG.SHEET).forEach(function (o) { if (prev[o.id]) repetidoEnHoja[o.id] = true; prev[o.id] = o; });
+     /* START-008 (CEO, 2026-12-14): el catálogo físico no usa Dropi como fuente ni respaldo; sus 169
+@@ -211,2 +213,5 @@ function _prdReconstruir_() {
+         o.publicado = _prdBool_(p.publicado, false);
++        /* Con un id repetido (en el maestro o en esta hoja) no se sabe qué fila se aprobó: la que queda puede
++           ser la barata y sin costo. Arranca sin publicar hasta que una persona la revise. */
++        if (o._idRepetido || repetidoEnHoja[o.id]) o.publicado = false;
+       }
+@@ -406,5 +411,5 @@ function _prdEsPrueba_(o) {
+  * Catálogo público para landing/tienda (sin costos ni contactos). Usado por doGet?action=productos.
+- * Lista de permitidos (START-008): solo publicado=TRUE, activo, con precio, origen START IOT y sin
+- * marcas de prueba. Antes bastaba con activo y precio, así que todo lo que llegaba del maestro o de
+- * Dropi salía al público sin aprobación.
++ * Lista de permitidos (START-008): solo publicado=TRUE, activo, con precio, origen START IOT, sin
++ * marcas de prueba y no AGOTADO ni con 0 unidades informadas (no se ofrece lo que no hay). Antes bastaba con activo y precio, así
++ * que todo lo que llegaba del maestro o de Dropi salía al público sin aprobación.
+  */
+@@ -416,4 +421,9 @@ function productosPublicos_() {
+   return filas.filter(function (o) {
+-    return veces[o.id] === 1 && _prdBool_(o.publicado, false) && _prdBool_(o.activo, true) && Number(o.precio_venta) > 0 &&
+-      o.origen !== 'DROPI' && !_prdEsPrueba_(o);
++    // La decisión de margen se toma aquí: el costo nunca sale en el DTO público.
++    const precio = Number(o.precio_venta), costo = _prdNum_(o.costo);
++    if (!Number.isFinite(precio) || Math.round(precio) <= 0) return false;
++    if (costo > 0 && (precio <= costo || Math.round(precio) <= costo)) return false;
++    return veces[o.id] === 1 && _prdBool_(o.publicado, false) && _prdBool_(o.activo, true) &&
++      o.origen !== 'DROPI' && !_prdEsPrueba_(o) && _prdStr_(o.disponibilidad).toUpperCase() !== 'AGOTADO' &&
++      !(_prdNum_(o.stock) !== null && _prdNum_(o.stock) <= 0); // 0 unidades informadas = agotado (Cristian, 2026-12-21)
+   })

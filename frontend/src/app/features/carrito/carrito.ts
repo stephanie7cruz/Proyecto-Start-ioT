@@ -1,5 +1,5 @@
-import { NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { NgOptimizedImage, isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, PLATFORM_ID } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
@@ -111,7 +111,15 @@ import { cld } from '../personaliza/configurador.data';
                 <span><span class="block font-semibold">El pago en línea aún no está habilitado</span>Consulta el precio y la disponibilidad sin compromiso.</span>
               </p>
             </div>
-            @if (sinGps() || sinExistencias()) {
+            @if (!confirmado()) {
+              <button uiButton size="lg" block type="button" disabled>Cotizar por WhatsApp</button>
+              @if (tienda.catalogoCaido()) {
+                <p role="alert">No pudimos confirmar precios y existencias.</p>
+                <button uiButton type="button" (click)="tienda.recargar()">Reintentar</button>
+              } @else {
+                <p role="status">Confirmando precios y existencias…</p>
+              }
+            } @else if (sinGps() || sinExistencias()) {
               <button uiButton size="lg" block class="mt-space-md" type="button" disabled><ui-icon name="chat" />Cotizar por WhatsApp</button>
               <p class="mt-space-xs text-body-sm text-danger">
                 {{ sinExistencias() ? 'Baja la cantidad a las unidades disponibles.' : 'Agrega lo que falta o quita el equipo que lo necesita.' }}
@@ -131,7 +139,19 @@ import { cld } from '../personaliza/configurador.data';
 export class Carrito {
   protected readonly cart = inject(CartService);
   protected readonly cld = cld;
-  private readonly productos = toSignal(inject(TiendaService).productos$, { initialValue: [] as Producto[] });
+  protected readonly tienda = inject(TiendaService);
+  private readonly productos = toSignal(this.tienda.productos$, { initialValue: [] as Producto[] });
+  protected readonly confirmado = computed(() =>
+    this.tienda.estadoCatalogo() === 'listo' &&
+    this.cart.list().every(i => this.productos().some(p => p.slug === i.slug && p.precio === i.precio)),
+  );
+
+  constructor() {
+    // Al volver desde otra ruta o hidratar SSR, confirmar el carrito contra el feed actual.
+    if (isPlatformBrowser(inject(PLATFORM_ID)) && this.cart.list().length && this.tienda.estadoCatalogo() === 'listo') {
+      this.tienda.recargar();
+    }
+  }
 
   /** Mensaje con el pedido completo: así no hay que volver a escribirlo en el chat. */
   protected readonly pedidoWhatsapp = computed(() => {

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { isPlatformBrowser } from '@angular/common';
-import { Injectable, PLATFORM_ID, TransferState, inject, makeStateKey, signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, TransferState, computed, inject, makeStateKey, signal } from '@angular/core';
 import { BehaviorSubject, Observable, catchError, forkJoin, map, of, shareReplay, switchMap, tap, throwError, timer } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
@@ -214,18 +214,20 @@ export class TiendaService {
   private readonly estado = inject(TransferState);
 
   /** true si la última carga del catálogo falló: las vistas muestran «No pudimos cargar» y Reintentar, nunca productos de respaldo. */
-  readonly catalogoCaido = signal(false);
+  readonly estadoCatalogo = signal<'cargando' | 'listo' | 'error'>('cargando');
+  readonly catalogoCaido = computed(() => this.estadoCatalogo() === 'error');
   private readonly recarga$ = new BehaviorSubject<void>(undefined);
   private version: number | null = null;
 
   // El catálogo y los precios vienen solo del feed público del CRM. Sin respaldo: si falla, lista vacía + catalogoCaido.
   readonly productos$: Observable<Producto[]> = this.recarga$.pipe(
+    tap(() => this.estadoCatalogo.set('cargando')),
     switchMap(() =>
       this.feed().pipe(
         map((l) => l.map(desdeFeed)),
-        tap(() => this.catalogoCaido.set(false)),
+        tap(() => this.estadoCatalogo.set('listo')),
         catchError(() => {
-          this.catalogoCaido.set(true);
+          this.estadoCatalogo.set('error');
           return of([] as Producto[]);
         }),
       ),
