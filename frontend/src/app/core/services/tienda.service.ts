@@ -251,7 +251,18 @@ export class TiendaService {
     return this.http.get<{ success: boolean; data?: ProductoFeed[] }>(this.crm, { params: { action: 'productos' } }).pipe(
       map((r) => {
         if (!r?.success || !Array.isArray(r.data)) throw new Error('feed sin datos');
-        return r.data.filter((p) => p?.id && p.nombre && Number(p.precio) > 0);
+        // Mismas reglas que el cobro (Precios.java): precio entero > 0, no AGOTADO y sin ids repetidos
+        // (con un id repetido la ficha mostraría una fila y el servidor cobraría otra).
+        const veces = new Map<string, number>();
+        r.data.forEach((p) => p?.id && veces.set(p.id.toLowerCase(), (veces.get(p.id.toLowerCase()) ?? 0) + 1));
+        return r.data.filter(
+          (p) =>
+            p?.id &&
+            p.nombre &&
+            Math.round(Number(p.precio)) > 0 &&
+            (p.disponibilidad ?? '').toUpperCase() !== 'AGOTADO' &&
+            veces.get(p.id.toLowerCase()) === 1,
+        );
       }),
     );
   }

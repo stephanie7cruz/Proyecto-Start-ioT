@@ -106,6 +106,7 @@ public class PedidoService {
         }
         if (subtotal.signum() <= 0) throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "El pedido no tiene valor a pagar.");
         validarKits(p, vigentes);
+        validarExistencias(p, vigentes);
         p.setSubtotal(subtotal);
         p.setEnvio(costoEnvio);
         p.setTotal(subtotal.add(costoEnvio));
@@ -301,6 +302,19 @@ public class PedidoService {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
                     "Falta lo que necesita para funcionar: " + String.join("; ", faltan) + ".");
         }
+    }
+
+    /** Si el feed informa existencias, no se vende más de lo que hay (la misma referencia en varias líneas suma). */
+    static void validarExistencias(Pedido p, Map<String, Precios.Linea> vigentes) {
+        Map<String, Integer> pedidas = new LinkedHashMap<>();
+        for (PedidoItem i : p.getItems()) pedidas.merge(i.getSlug(), i.getCantidad(), Integer::sum);
+        pedidas.forEach((slug, cantidad) -> {
+            Precios.Linea l = vigentes.get(slug);
+            if (l.stock() != null && cantidad > l.stock()) {
+                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                        "No hay unidades suficientes de " + l.nombre() + ". Reduce la cantidad o escríbenos.");
+            }
+        });
     }
 
     public List<Pedido> recientes() {

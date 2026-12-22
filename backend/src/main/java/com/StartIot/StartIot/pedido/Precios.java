@@ -30,8 +30,11 @@ public class Precios {
 
     private static final Logger log = LoggerFactory.getLogger(Precios.class);
 
-    /** slug = id del feed en minúsculas, como lo arma la tienda (desdeFeed). categoria: la agrupada de la tienda. */
-    public record Linea(String slug, String nombre, String categoria, BigDecimal precio, List<String> requiere) {}
+    /**
+     * slug = id del feed en minúsculas, como lo arma la tienda (desdeFeed). categoria: la agrupada de la tienda.
+     * stock: existencias del feed; null si el CRM no las informa (BAJO PEDIDO).
+     */
+    public record Linea(String slug, String nombre, String categoria, BigDecimal precio, List<String> requiere, Integer stock) {}
 
     private final CrmClient crm;
     private final ObjectMapper mapper;
@@ -55,17 +58,27 @@ public class Precios {
             JsonNode data = r.path("data");
             if (!r.path("success").asBoolean(false) || !data.isArray() || data.isEmpty()) throw new IllegalStateException("feed sin datos");
             Map<String, Linea> m = new HashMap<>();
+            Set<String> vistos = new HashSet<>(), repetidos = new TreeSet<>();
             for (JsonNode p : data) {
                 String id = p.path("id").asText("").trim().toLowerCase();
-                // Sin precio o en 0: no se vende (el feed ya trae solo lo publicado en ProductosTienda).
-                if (id.isEmpty() || !p.path("precio").isNumber() || p.path("precio").decimalValue().signum() <= 0) continue;
+                if (id.isEmpty()) continue;
+                // Id repetido: la ficha muestra la primera fila y aquí quedaría la última. No se vende ninguna.
+                if (!vistos.add(id)) { repetidos.add(id); continue; }
+                if (!p.path("precio").isNumber()) continue;
+                // El CRM guarda decimales de su fórmula (721067.01): en COP se cobra el peso entero, igual que la tienda.
+                BigDecimal precio = p.path("precio").decimalValue().setScale(0, RoundingMode.HALF_UP);
+                // Sin precio, en 0 o menor a medio peso (queda en 0 al redondear): no se vende, ni en un carrito mixto.
+                if (precio.signum() <= 0) continue;
                 String nombre = p.path("nombre").asText("").trim();
                 // El feed v27 no trae «requiere»; si el CRM lo agrega (CSV de ids), validarKits lo exige sin más cambios.
                 List<String> requiere = Arrays.stream(p.path("requiere").asText("").split(","))
                         .map(s -> s.trim().toLowerCase()).filter(s -> !s.isEmpty()).toList();
-                // El CRM guarda decimales de su fórmula (721067.01): en COP se cobra el peso entero, igual que la tienda.
-                m.put(id, new Linea(id, nombre, categoriaDe(p.path("categoria").asText(""), nombre),
-                        p.path("precio").decimalValue().setScale(0, RoundingMode.HALF_UP), requiere));
+                Integer stock = p.path("stock").isNumber() ? p.path("stock").intValue() : null;
+                m.put(id, new Linea(id, nombre, categoriaDe(p.path("categoria").asText(""), nombre), precio, requiere, stock));
+            }
+            if (!repetidos.isEmpty()) {
+                log.warn("Feed del CRM con ids repetidos; no se venden: {}", repetidos);
+                m.keySet().removeAll(repetidos);
             }
             cache = Map.copyOf(m);
             descargadoEn = ahora;
